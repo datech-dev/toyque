@@ -1,10 +1,9 @@
 import type { NextAuthConfig } from "next-auth";
 
 /**
- * Auth.js configuration — edge-compatible.
- * This file does NOT import Prisma (not edge-safe).
+ * Auth.js configuration — Edge-compatible.
+ * Defines JWT strategy and route protection rules.
  */
-
 export const authConfig: NextAuthConfig = {
   trustHost: true,
   providers: [],
@@ -23,20 +22,17 @@ export const authConfig: NextAuthConfig = {
         return true;
       }
 
-      // Explicit list of internal boutique operations routes that require staff login
+      // Explicit list of internal operations routes requiring staff login
       const internalRoutePrefixes = [
         "/dashboard",
         "/inbox",
         "/customers",
-        "/leads",
         "/products",
         "/orders",
-        "/production",
-        "/quotations",
-        "/measurements",
-        "/payments",
         "/inventory",
-        "/deliveries",
+        "/scan-to-pack",
+        "/returns",
+        "/payments",
         "/reports",
         "/staff",
         "/settings",
@@ -61,7 +57,7 @@ export const authConfig: NextAuthConfig = {
       if (user) {
         token.id = user.id;
         token.role = (user as { role?: string }).role;
-        token.branchId = (user as { branchId?: string }).branchId;
+        token.tokenVersion = (user as { tokenVersion?: number }).tokenVersion ?? 1;
       }
       return token;
     },
@@ -69,7 +65,7 @@ export const authConfig: NextAuthConfig = {
       if (session.user) {
         session.user.id = token.id as string;
         (session.user as { role?: string }).role = token.role as string;
-        (session.user as { branchId?: string }).branchId = token.branchId as string;
+        (session.user as { tokenVersion?: number }).tokenVersion = token.tokenVersion as number;
       }
       return session;
     },

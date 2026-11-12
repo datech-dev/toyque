@@ -4,6 +4,8 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { authConfig } from "@/lib/auth.config";
+import { AuthenticationError, AuthorizationError } from "@/lib/errors";
+import { UserRole } from "@prisma/client";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -35,8 +37,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             hashedPassword: true,
             role: true,
             isActive: true,
-            branchId: true,
-            avatarUrl: true,
+            tokenVersion: true,
           },
         });
 
@@ -57,9 +58,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           id: user.id,
           email: user.email,
           name: user.name,
-          image: user.avatarUrl,
           role: user.role,
-          branchId: user.branchId,
+          tokenVersion: user.tokenVersion,
         };
       },
     }),
@@ -67,30 +67,93 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 });
 
 /**
- * Get the current authenticated user with role info.
- * Use in Server Components and Server Actions.
+ * Get the current authenticated user with mandatory per-request
+ * database validation of `is_active` and `token_version`.
+ *
+ * If account is deactivated or token_version incremented (password reset/revocation),
+ * returns null immediately.
  */
 export async function getCurrentUser() {
   const session = await auth();
   if (!session?.user?.id) return null;
 
-  return {
-    id: session.user.id,
-    email: session.user.email!,
-    name: session.user.name!,
-    role: (session.user as { role?: string }).role as string,
-    branchId: (session.user as { branchId?: string }).branchId as string | null,
-  };
+  try {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        isActive: true,
+        tokenVersion: true,
+      },
+    });
+
+    if (!dbUser || !dbUser.isActive) {
+      return null;
+    }
+
+    // Per-request token_version invalidation check
+    const sessionTokenVersion = (session.user as { tokenVersion?: number }).tokenVersion ?? 1;
+    if (dbUser.tokenVersion !== sessionTokenVersion) {
+      return null;
+    }
+
+    return {
+      id: dbUser.id,
+      email: dbUser.email,
+      name: dbUser.name,
+      role: dbUser.role as UserRole,
+      tokenVersion: dbUser.tokenVersion,
+    };
+  } catch (err) {
+    console.error("Failed to validate user session against database:", err);
+    return null;
+  }
 }
 
 /**
- * Require authentication — throws if not logged in.
- * Use at the top of server actions and API routes.
+ * Require valid authenticated user. Throws 401 AuthenticationError if not logged in
+ * or if session has been revoked.
  */
 export async function requireAuth() {
   const user = await getCurrentUser();
   if (!user) {
-    throw new Error("Authentication required");
+    throw new AuthenticationError("Authentication required or session revoked");
+  }
+  return user;
+}
+
+/**
+ * Require STAFF, ADMIN, or OWNER role.
+ */
+export async function requireStaff() {
+  const user = await requireAuth();
+  // All internal user roles (STAFF, ADMIN, OWNER) meet the baseline
+  return user;
+}
+
+/**
+ * Require ADMIN or OWNER role.
+ * Throws 403 AuthorizationError for STAFF.
+ */
+export async function requireAdmin() {
+  const user = await requireAuth();
+  if (user.role !== UserRole.ADMIN && user.role !== UserRole.OWNER) {
+    throw new AuthorizationError("Administrative privileges required");
+  }
+  return user;
+}
+
+/**
+ * Require OWNER role.
+ * Throws 403 AuthorizationError for STAFF and ADMIN.
+ */
+export async function requireOwner() {
+  const user = await requireAuth();
+  if (user.role !== UserRole.OWNER) {
+    throw new AuthorizationError("Owner access required for this sensitive action");
   }
   return user;
 }
