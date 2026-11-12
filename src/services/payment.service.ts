@@ -1,430 +1,386 @@
 import { prisma } from "@/lib/prisma";
-import { Prisma, PaymentMethod, PaymentType, PaymentStatus } from "@prisma/client";
-import { PaymentCreateInput, PaymentSearchInput } from "@/lib/validations/payment";
-import { logAudit } from "./audit.service";
+import crypto from "crypto";
+import {
+  PaymentRecordStatus,
+  PaymentStatus,
+  OrderStatus,
+  RefundStatus,
+  OutboxJobType,
+} from "@prisma/client";
+import { allocateReservedStock } from "./inventory.service";
+import { ConflictError, NotFoundError, ValidationError, AuthenticationError } from "@/lib/errors";
 
-/**
- * Decimal-Safe Payment & Financial Service
- */
-
-export async function generatePaymentNumber(): Promise<string> {
-  const currentYear = new Date().getFullYear();
-  const count = await prisma.payment.count();
-  const nextNum = (count + 1).toString().padStart(4, "0");
-  return `PAY-${currentYear}-${nextNum}`;
+export interface CreatePaymentIntentInput {
+  orderId: string;
+  provider: "RAZORPAY" | "CASHFREE" | "PHONEPE";
 }
 
-export async function recordPayment(data: PaymentCreateInput, actorId: string) {
-  const { orderId, customerId, amount, method, type, referenceNumber, notes } = data;
-  const paymentAmount = new Prisma.Decimal(amount);
+/**
+ * Ruha Aura Payment & Two-Step Refund Service
+ * Ensures cryptographic webhook verification, amount mismatch fraud detection,
+ * and strict two-step refund capacity reservation under database parent row locks.
+ */
+
+/**
+ * Create Payment Intent validating server-calculated amount_due snapshot
+ */
+export async function createPaymentIntent(input: CreatePaymentIntentInput) {
+  const { orderId, provider } = input;
+
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { items: true },
+  });
+
+  if (!order) {
+    throw new NotFoundError("Order", orderId);
+  }
+
+  if (order.paymentStatus === PaymentStatus.PAID) {
+    throw new ConflictError("Order has already been paid");
+  }
+
+  const amountDue = Number(order.amountDue);
+  if (amountDue <= 0) {
+    throw new ValidationError("Invalid order amount due");
+  }
 
   return await prisma.$transaction(async (tx) => {
-    // 1. Fetch current order
-    const order = await tx.order.findUnique({
-      where: { id: orderId },
-      include: { customer: true },
+    let payment = await tx.payment.findFirst({
+      where: { orderId, provider, status: PaymentRecordStatus.PENDING },
+    });
+
+    if (!payment) {
+      const paymentNumber = `RA-PAY-${order.orderNumber.replace("RA-ORD-", "")}`;
+      payment = await tx.payment.create({
+        data: {
+          orderId,
+          paymentNumber,
+          provider,
+          amount: amountDue,
+          status: PaymentRecordStatus.PENDING,
+        },
+      });
+    }
+
+    const attemptCount = await tx.paymentAttempt.count({
+      where: { paymentId: payment.id },
+    });
+
+    const attempt = await tx.paymentAttempt.create({
+      data: {
+        paymentId: payment.id,
+        attemptNumber: attemptCount + 1,
+        gatewayOrderId: `gateway_ord_${order.orderNumber}`,
+        status: "INITIATED",
+      },
+    });
+
+    return {
+      paymentId: payment.id,
+      paymentNumber: payment.paymentNumber,
+      orderNumber: order.orderNumber,
+      amount: amountDue,
+      currency: "INR",
+      attemptId: attempt.id,
+      gatewayOrderId: attempt.gatewayOrderId,
+    };
+  });
+}
+
+/**
+ * Webhook Cryptographic HMAC SHA-256 Signature Verification
+ */
+export function verifyWebhookSignature(
+  payloadString: string,
+  signatureHeader: string,
+  secret: string
+): boolean {
+  try {
+    const expectedSignature = crypto
+      .createHmac("sha256", secret)
+      .update(payloadString)
+      .digest("hex");
+
+    const signatureBuffer = Buffer.from(signatureHeader, "utf-8");
+    const expectedBuffer = Buffer.from(expectedSignature, "utf-8");
+
+    if (signatureBuffer.length !== expectedBuffer.length) {
+      return false;
+    }
+
+    return crypto.timingSafeEqual(signatureBuffer, expectedBuffer);
+  } catch (err) {
+    return false;
+  }
+}
+
+/**
+ * Process Verified Payment Gateway Webhook
+ * Checks amount mismatch against immutable amountDue snapshot.
+ */
+export async function processPaymentWebhook(params: {
+  provider: string;
+  eventId: string;
+  orderNumber: string;
+  gatewayTransactionId: string;
+  paidAmount: number;
+  paidCurrency: string;
+  rawPayload: any;
+}) {
+  const {
+    provider,
+    eventId,
+    orderNumber,
+    gatewayTransactionId,
+    paidAmount,
+    paidCurrency,
+    rawPayload,
+  } = params;
+
+  // 1. Idempotency store check
+  const existingEvent = await prisma.webhookEvent.findUnique({
+    where: { provider_eventId: { provider, eventId } },
+  });
+
+  if (existingEvent && existingEvent.status === "COMPLETED") {
+    return { status: "ALREADY_PROCESSED" };
+  }
+
+  const webhookRecord = await prisma.webhookEvent.upsert({
+    where: { provider_eventId: { provider, eventId } },
+    update: { status: "PROCESSING" },
+    create: {
+      provider,
+      eventId,
+      payload: rawPayload,
+      status: "PROCESSING",
+    },
+  });
+
+  try {
+    const order = await prisma.order.findUnique({
+      where: { orderNumber },
+      include: { items: true },
     });
 
     if (!order) {
-      throw new Error("Order not found");
+      throw new NotFoundError("Order", orderNumber);
     }
 
-    const paymentNumber = await generatePaymentNumber();
+    const expectedAmount = Number(order.amountDue);
 
-    // 2. Create Payment record
-    const payment = await tx.payment.create({
-      data: {
-        paymentNumber,
-        orderId,
-        customerId: customerId || order.customerId,
-        amount: paymentAmount,
-        method,
-        type,
-        referenceNumber: referenceNumber || null,
-        notes: notes || null,
-        recordedById: actorId,
-      },
-    });
+    // 2. Strict Fraud Guard: Amount and Currency Mismatch
+    if (paidAmount !== expectedAmount || paidCurrency !== "INR") {
+      await prisma.webhookEvent.update({
+        where: { id: webhookRecord.id },
+        data: {
+          status: "FAILED",
+          errorMessage: `FRAUD_MISMATCH: Paid amount ${paidCurrency} ${paidAmount} does not match expected INR ${expectedAmount}`,
+        },
+      });
 
-    // 3. Recalculate order payment totals
-    const existingPayments = await tx.payment.findMany({
-      where: {
-        orderId,
-        isVoided: false,
-      },
-    });
+      return {
+        status: "REJECTED_AMOUNT_MISMATCH",
+        expected: expectedAmount,
+        received: paidAmount,
+      };
+    }
 
-    const totalPaidNum = existingPayments.reduce(
-      (sum, p) => sum + Number(p.amount),
-      0
-    );
+    // 3. Confirm payment and allocate stock in transaction
+    await prisma.$transaction(async (tx) => {
+      // Find or update payment record
+      let payment = await tx.payment.findFirst({
+        where: { orderId: order.id, provider },
+      });
 
-    const orderTotalNum = Number(order.total);
-    const newAdvancePaid = new Prisma.Decimal(totalPaidNum);
-    const newBalanceNum = Math.max(0, orderTotalNum - totalPaidNum);
-    const newBalance = new Prisma.Decimal(newBalanceNum);
-
-    let newPaymentStatus: PaymentStatus = PaymentStatus.UNPAID;
-    if (totalPaidNum >= orderTotalNum && orderTotalNum > 0) {
-      newPaymentStatus = PaymentStatus.FULLY_PAID;
-    } else if (totalPaidNum > 0) {
-      if (type === "ADVANCE" && totalPaidNum < orderTotalNum) {
-        newPaymentStatus = PaymentStatus.ADVANCE_PAID;
+      if (payment) {
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: {
+            status: PaymentRecordStatus.PAID,
+            providerTransactionId: gatewayTransactionId,
+          },
+        });
       } else {
-        newPaymentStatus = PaymentStatus.PARTIALLY_PAID;
+        payment = await tx.payment.create({
+          data: {
+            orderId: order.id,
+            paymentNumber: `RA-PAY-${order.orderNumber.replace("RA-ORD-", "")}`,
+            provider,
+            providerTransactionId: gatewayTransactionId,
+            amount: expectedAmount,
+            status: PaymentRecordStatus.PAID,
+          },
+        });
       }
-    }
 
-    // 4. Update order payment status & balance
-    await tx.order.update({
-      where: { id: orderId },
-      data: {
-        advancePaid: newAdvancePaid,
-        balance: newBalance,
-        paymentStatus: newPaymentStatus,
-      },
+      // Transition Reserved Stock -> Allocated Stock
+      const stockItems = order.items.map((i) => ({
+        variantId: i.variantId,
+        quantity: i.quantity,
+      }));
+      await allocateReservedStock(order.id, stockItems, tx);
+
+      // Transition order status
+      await tx.order.update({
+        where: { id: order.id },
+        data: {
+          status: OrderStatus.CONFIRMED,
+          paymentStatus: PaymentStatus.PAID,
+        },
+      });
+
+      // Enqueue Outbox notification
+      await tx.outboxJob.create({
+        data: {
+          jobType: OutboxJobType.WHATSAPP_CONFIRMATION,
+          orderId: order.id,
+          payload: { orderNumber: order.orderNumber, phone: order.shippingPhone },
+        },
+      });
+
+      // Mark webhook completed
+      await tx.webhookEvent.update({
+        where: { id: webhookRecord.id },
+        data: { status: "COMPLETED", processedAt: new Date() },
+      });
     });
 
-    // 5. Update customer lifetime value
-    const targetCustomerId = customerId || order.customerId;
-    const allCustomerPayments = await tx.payment.findMany({
-      where: {
-        customerId: targetCustomerId,
-        isVoided: false,
-      },
+    return { status: "SUCCESS" };
+  } catch (err: any) {
+    await prisma.webhookEvent.update({
+      where: { id: webhookRecord.id },
+      data: { status: "FAILED", errorMessage: err.message },
     });
-
-    const totalLifetimeValueNum = allCustomerPayments.reduce(
-      (sum, p) => sum + Number(p.amount),
-      0
-    );
-
-    await tx.customer.update({
-      where: { id: targetCustomerId },
-      data: {
-        totalLifetimeValue: new Prisma.Decimal(totalLifetimeValueNum),
-        lastInteractionAt: new Date(),
-      },
-    });
-
-    // 6. Audit Log
-    await logAudit({
-      userId: actorId,
-      action: "payment_recorded",
-      entityType: "payment",
-      entityId: payment.id,
-      newValue: {
-        paymentNumber,
-        amount: Number(paymentAmount),
-        method,
-        orderNumber: order.orderNumber,
-      },
-    });
-
-    return payment;
-  });
+    throw err;
+  }
 }
 
-export async function voidPayment(paymentId: string, reason: string, actorId: string) {
-  return await prisma.$transaction(async (tx) => {
-    const payment = await tx.payment.findUnique({
-      where: { id: paymentId },
-      include: { order: true },
-    });
+/**
+ * Two-Step Refund Sequence
+ * 1. Reserve refund capacity in DB as PENDING under row lock (Trigger B enforces capacity).
+ * 2. Execute gateway call outside the transaction.
+ * 3. Update status to COMPLETED or FAILED.
+ */
+export async function processTwoStepRefund(params: {
+  paymentId: string;
+  amount: number;
+  reason: string;
+  actorUserId?: string;
+  gatewayCall: () => Promise<{ success: boolean; providerRefundId?: string; error?: string }>;
+}) {
+  const { paymentId, amount, reason, actorUserId, gatewayCall } = params;
 
-    if (!payment) {
-      throw new Error("Payment not found");
-    }
-
-    if (payment.isVoided) {
-      throw new Error("Payment is already voided");
-    }
-
-    // 1. Mark as voided
-    const updatedPayment = await tx.payment.update({
-      where: { id: paymentId },
-      data: {
-        isVoided: true,
-        voidedAt: new Date(),
-        voidedReason: reason,
-      },
-    });
-
-    // 2. Recalculate order balance
-    const activePayments = await tx.payment.findMany({
-      where: {
-        orderId: payment.orderId,
-        isVoided: false,
-      },
-    });
-
-    const totalPaidNum = activePayments.reduce(
-      (sum, p) => sum + Number(p.amount),
-      0
-    );
-
-    const orderTotalNum = Number(payment.order.total);
-    const newBalanceNum = Math.max(0, orderTotalNum - totalPaidNum);
-
-    let newPaymentStatus: PaymentStatus = PaymentStatus.UNPAID;
-    if (totalPaidNum >= orderTotalNum && orderTotalNum > 0) {
-      newPaymentStatus = PaymentStatus.FULLY_PAID;
-    } else if (totalPaidNum > 0) {
-      newPaymentStatus = PaymentStatus.PARTIALLY_PAID;
-    }
-
-    await tx.order.update({
-      where: { id: payment.orderId },
-      data: {
-        advancePaid: new Prisma.Decimal(totalPaidNum),
-        balance: new Prisma.Decimal(newBalanceNum),
-        paymentStatus: newPaymentStatus,
-      },
-    });
-
-    // 3. Recalculate Customer lifetime value
-    const customerPayments = await tx.payment.findMany({
-      where: {
-        customerId: payment.customerId,
-        isVoided: false,
-      },
-    });
-
-    const totalLtvNum = customerPayments.reduce(
-      (sum, p) => sum + Number(p.amount),
-      0
-    );
-
-    await tx.customer.update({
-      where: { id: payment.customerId },
-      data: {
-        totalLifetimeValue: new Prisma.Decimal(totalLtvNum),
-      },
-    });
-
-    // 4. Audit Log
-    await logAudit({
-      userId: actorId,
-      action: "payment_voided",
-      entityType: "payment",
-      entityId: payment.id,
-      newValue: { voidedReason: reason, amount: Number(payment.amount) },
-    });
-
-    return updatedPayment;
-  });
-}
-
-export async function processRefund(
-  paymentId: string,
-  refundAmount: number,
-  reason: string,
-  actorId: string
-) {
-  return await prisma.$transaction(async (tx) => {
-    const payment = await tx.payment.findUnique({
-      where: { id: paymentId },
-    });
-
-    if (!payment) {
-      throw new Error("Payment record not found");
-    }
-
-    if (payment.isVoided) {
-      throw new Error("Cannot process refund on voided payment");
-    }
-
-    const refund = await tx.paymentRefund.create({
-      data: {
-        paymentId,
-        amount: new Prisma.Decimal(refundAmount),
-        reason: reason || "Customer Refund",
-        processedBy: actorId,
-      },
-    });
-
-    await logAudit({
-      userId: actorId,
-      action: "payment_refunded",
-      entityType: "payment_refund",
-      entityId: refund.id,
-      newValue: { refundAmount, paymentId, reason },
-    });
-
-    return refund;
-  });
-}
-
-export async function getPaymentsList(input: Partial<PaymentSearchInput> = {}) {
-  const {
-    search,
-    orderId,
-    customerId,
-    method,
-    type,
-    startDate,
-    endDate,
-    page = 1,
-    pageSize = 20,
-    sortBy = "createdAt",
-    sortOrder = "desc",
-  } = input;
-
-  const where: Prisma.PaymentWhereInput = {
-    isVoided: false,
-    ...(orderId ? { orderId } : {}),
-    ...(customerId ? { customerId } : {}),
-    ...(method ? { method: method as PaymentMethod } : {}),
-    ...(type ? { type: type as PaymentType } : {}),
-    ...(startDate || endDate
-      ? {
-          createdAt: {
-            ...(startDate ? { gte: startDate } : {}),
-            ...(endDate ? { lte: endDate } : {}),
-          },
-        }
-      : {}),
-    ...(search
-      ? {
-          OR: [
-            { paymentNumber: { contains: search, mode: "insensitive" } },
-            { referenceNumber: { contains: search, mode: "insensitive" } },
-            { order: { orderNumber: { contains: search, mode: "insensitive" } } },
-            { customer: { fullName: { contains: search, mode: "insensitive" } } },
-            { customer: { phone: { contains: search, mode: "insensitive" } } },
-          ],
-        }
-      : {}),
-  };
-
-  const skip = (page - 1) * pageSize;
-
-  const [items, total] = await Promise.all([
-    prisma.payment.findMany({
-      where,
-      skip,
-      take: pageSize,
-      orderBy: { [sortBy]: sortOrder },
-      include: {
-        order: {
-          select: {
-            id: true,
-            orderNumber: true,
-            total: true,
-            balance: true,
-            status: true,
-          },
-        },
-        customer: {
-          select: {
-            id: true,
-            fullName: true,
-            phone: true,
-            whatsappNumber: true,
-          },
-        },
-        recordedBy: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-      },
-    }),
-    prisma.payment.count({ where }),
-  ]);
-
-  return {
-    items,
-    pagination: {
-      page,
-      pageSize,
-      total,
-      totalPages: Math.ceil(total / pageSize),
-    },
-  };
-}
-
-export async function getPaymentDetails(id: string) {
-  const payment = await prisma.payment.findUnique({
-    where: { id },
-    include: {
-      order: {
-        include: {
-          items: true,
-          customer: true,
-          salesperson: { select: { id: true, name: true } },
-        },
-      },
-      customer: {
-        include: {
-          addresses: true,
-        },
-      },
-      recordedBy: {
-        select: { id: true, name: true, email: true },
-      },
-      refunds: true,
-    },
-  });
-
-  if (!payment) {
-    throw new Error("Payment not found");
+  if (amount <= 0) {
+    throw new ValidationError("Refund amount must be positive");
   }
 
-  return payment;
+  // STEP 1: Reserve PENDING refund under DB transaction. Trigger B verifies capacity.
+  const refundNumber = `RA-REF-${Date.now().toString().slice(-6)}`;
+  const pendingRefund = await prisma.$transaction(async (tx) => {
+    const payment = await tx.payment.findUnique({
+      where: { id: paymentId },
+    });
+
+    if (!payment) {
+      throw new NotFoundError("Payment", paymentId);
+    }
+
+    return await tx.paymentRefund.create({
+      data: {
+        paymentId,
+        refundNumber,
+        amount,
+        reason,
+        status: RefundStatus.PENDING,
+        processedById: actorUserId || null,
+      },
+    });
+  });
+
+  // STEP 2: Execute gateway API call OUTSIDE the database transaction
+  let gatewayResult;
+  try {
+    gatewayResult = await gatewayCall();
+  } catch (err: any) {
+    gatewayResult = { success: false, error: err.message };
+  }
+
+  // STEP 3: Settle refund in DB based on gateway outcome
+  if (gatewayResult.success) {
+    const completedRefund = await prisma.paymentRefund.update({
+      where: { id: pendingRefund.id },
+      data: {
+        status: RefundStatus.COMPLETED,
+        providerRefundId: gatewayResult.providerRefundId || `gw_ref_${Date.now()}`,
+      },
+    });
+
+    // Update parent order and payment status
+    const allRefunds = await prisma.paymentRefund.findMany({
+      where: { paymentId, status: RefundStatus.COMPLETED },
+    });
+    const totalRefunded = allRefunds.reduce((sum, r) => sum + Number(r.amount), 0);
+
+    const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
+    if (payment) {
+      const isFullRefund = totalRefunded >= Number(payment.amount);
+      await prisma.payment.update({
+        where: { id: paymentId },
+        data: {
+          status: isFullRefund ? PaymentRecordStatus.REFUNDED : PaymentRecordStatus.PARTIALLY_REFUNDED,
+        },
+      });
+
+      await prisma.order.update({
+        where: { id: payment.orderId },
+        data: {
+          paymentStatus: isFullRefund ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED,
+        },
+      });
+    }
+
+    return completedRefund;
+  } else {
+    // Gateway call failed — mark FAILED to free up refundable capacity in Trigger B
+    return await prisma.paymentRefund.update({
+      where: { id: pendingRefund.id },
+      data: {
+        status: RefundStatus.FAILED,
+      },
+    });
+  }
 }
 
-export async function getFinancialSummary(branchId?: string) {
-  const whereClause: Prisma.PaymentWhereInput = {
-    isVoided: false,
-    ...(branchId ? { order: { branchId } } : {}),
-  };
+/**
+ * Generate Secure Expiring Order-Scoped Invoice URL
+ */
+export function generateInvoiceUrl(orderId: string, orderNumber: string, secret: string): string {
+  const expiresAt = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
+  const payload = `${orderId}:${orderNumber}:${expiresAt}`;
+  const token = crypto.createHmac("sha256", secret).update(payload).digest("hex");
 
-  const payments = await prisma.payment.findMany({
-    where: whereClause,
-    select: {
-      amount: true,
-      method: true,
-      type: true,
-    },
-  });
+  return `/api/invoices/${orderId}?token=${token}&expires=${expiresAt}`;
+}
 
-  const totalCollected = payments.reduce((sum, p) => sum + Number(p.amount), 0);
-  const totalAdvance = payments
-    .filter((p) => p.type === "ADVANCE")
-    .reduce((sum, p) => sum + Number(p.amount), 0);
+/**
+ * Verify Secure Expiring Invoice Token
+ */
+export function verifyInvoiceToken(
+  orderId: string,
+  orderNumber: string,
+  token: string,
+  expiresAtStr: string,
+  secret: string
+): boolean {
+  const expiresAt = parseInt(expiresAtStr, 10);
+  if (isNaN(expiresAt) || Date.now() > expiresAt) {
+    return false; // Expired
+  }
 
-  const byMethod = {
-    CASH: payments.filter((p) => p.method === "CASH").reduce((sum, p) => sum + Number(p.amount), 0),
-    UPI: payments.filter((p) => p.method === "UPI").reduce((sum, p) => sum + Number(p.amount), 0),
-    BANK_TRANSFER: payments.filter((p) => p.method === "BANK_TRANSFER").reduce((sum, p) => sum + Number(p.amount), 0),
-    CARD: payments.filter((p) => p.method === "CARD").reduce((sum, p) => sum + Number(p.amount), 0),
-    OTHER: payments.filter((p) => p.method === "OTHER").reduce((sum, p) => sum + Number(p.amount), 0),
-  };
+  const payload = `${orderId}:${orderNumber}:${expiresAt}`;
+  const expectedToken = crypto.createHmac("sha256", secret).update(payload).digest("hex");
 
-  // Outstanding balances across open orders
-  const openOrders = await prisma.order.findMany({
-    where: {
-      isArchived: false,
-      status: { notIn: ["CANCELLED", "COMPLETED"] },
-      ...(branchId ? { branchId } : {}),
-    },
-    select: {
-      balance: true,
-    },
-  });
-
-  const totalOutstanding = openOrders.reduce(
-    (sum, o) => sum + Number(o.balance),
-    0
-  );
-
-  return {
-    totalCollected,
-    totalAdvance,
-    totalOutstanding,
-    transactionCount: payments.length,
-    byMethod,
-  };
+  return crypto.timingSafeEqual(Buffer.from(token, "utf-8"), Buffer.from(expectedToken, "utf-8"));
 }
