@@ -1,0 +1,37 @@
+import { NextRequest, NextResponse } from "next/server";
+import { trackStorefrontOrder } from "@/services/storefront.service";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const order = searchParams.get("order") || "";
+    const contact = searchParams.get("contact") || "";
+
+    if (!order.trim() || !contact.trim()) {
+      return NextResponse.json(
+        { error: "Order number and phone/email are required." },
+        { status: 400 }
+      );
+    }
+
+    const orderData = await trackStorefrontOrder(order, contact);
+
+    if (!orderData) {
+      return NextResponse.json(
+        { error: "No matching order found. Please check order number and contact details." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json(orderData);
+  } catch (error: any) {
+    console.error("Order tracking error:", error);
+    return NextResponse.json(
+      { error: "Failed to retrieve order tracking details." },
+      { status: 500 }
+    );
+  }
+}
+
