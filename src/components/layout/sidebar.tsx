@@ -4,18 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
-  Inbox,
   Users,
-  Target,
   Package,
   ShoppingBag,
-  FileText,
-  Ruler,
-  Kanban,
-  Scissors,
   CreditCard,
   Warehouse,
-  Truck,
+  Barcode,
+  RotateCcw,
   BarChart3,
   UserCog,
   Settings,
@@ -28,20 +23,15 @@ import { useState } from "react";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/inbox", label: "Inbox", icon: Inbox },
-  { href: "/customers", label: "Customers", icon: Users },
-  { href: "/leads", label: "Leads", icon: Target },
-  { href: "/products", label: "Products", icon: Package },
   { href: "/orders", label: "Orders", icon: ShoppingBag },
-  { href: "/production", label: "Production Pipeline", icon: Kanban },
-  { href: "/quotations", label: "Quotations", icon: FileText },
-  { href: "/measurements", label: "Measurements", icon: Ruler },
-  { href: "/production/my-tasks", label: "Tailor Workbench", icon: Scissors },
+  { href: "/products", label: "Products & Catalog", icon: Package },
+  { href: "/inventory", label: "Inventory & Stock", icon: Warehouse },
+  { href: "/scan-to-pack", label: "Scan to Pack", icon: Barcode },
+  { href: "/returns", label: "Returns & Restock", icon: RotateCcw },
+  { href: "/customers", label: "Customers & CRM", icon: Users },
   { href: "/payments", label: "Payments", icon: CreditCard },
-  { href: "/inventory", label: "Inventory", icon: Warehouse },
-  { href: "/deliveries", label: "Deliveries", icon: Truck },
-  { href: "/reports", label: "Reports", icon: BarChart3 },
-  { href: "/staff", label: "Staff", icon: UserCog },
+  { href: "/reports", label: "Profitability Reports", icon: BarChart3 },
+  { href: "/staff", label: "Staff & RBAC", icon: UserCog },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -66,16 +56,16 @@ export function Sidebar({ className }: SidebarProps) {
         <Link href="/dashboard" className="flex items-center gap-3 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-sidebar-primary flex items-center justify-center flex-shrink-0">
             <span className="text-sm font-bold text-sidebar-primary-foreground font-heading">
-              A
+              R
             </span>
           </div>
           {!collapsed && (
             <div className="min-w-0">
               <h1 className="text-sm font-semibold text-sidebar-primary-foreground font-heading truncate">
-                Aazhi
+                Ruha Aura
               </h1>
               <p className="text-[10px] text-sidebar-foreground/60 truncate">
-                Boutique Suite
+                Retail Management
               </p>
             </div>
           )}
@@ -98,24 +88,24 @@ export function Sidebar({ className }: SidebarProps) {
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive =
-            item.href === "/dashboard"
-              ? pathname === "/dashboard"
-              : pathname.startsWith(item.href);
+            pathname === item.href ||
+            (item.href !== "/dashboard" && pathname.startsWith(item.href));
 
           return (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
+                "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
                 isActive
-                  ? "bg-sidebar-accent text-sidebar-primary-foreground"
-                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
+                  : "text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground",
+                collapsed && "justify-center px-2"
               )}
               title={collapsed ? item.label : undefined}
             >
               <Icon className="w-4 h-4 flex-shrink-0" />
-              {!collapsed && <span>{item.label}</span>}
+              {!collapsed && <span className="truncate">{item.label}</span>}
             </Link>
           );
         })}
@@ -125,7 +115,8 @@ export function Sidebar({ className }: SidebarProps) {
       <div className="p-2 border-t border-sidebar-border">
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="flex items-center justify-center w-full py-2 rounded-md text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-colors text-xs"
+          className="w-full flex items-center justify-center p-2 rounded-md text-sidebar-foreground/60 hover:text-sidebar-primary-foreground hover:bg-sidebar-accent/50 transition-colors text-xs"
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? (
             <ChevronRight className="w-4 h-4" />

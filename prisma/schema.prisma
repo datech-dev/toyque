@@ -1,5 +1,6 @@
-// Aazhi Designer Studio — Prisma Schema
-// Production-ready database schema for boutique business management
+// Ruha Aura — Prisma Schema
+// E-Commerce Platform for Children's Toys, Hair Accessories & Jewellery
+// Fully aligned with docs/DATABASE.md
 
 generator client {
   provider = "prisma-client-js"
@@ -11,15 +12,13 @@ datasource db {
 }
 
 // ============================================================
-// AUTHENTICATION & USERS
+// 1. AUTHENTICATION & ACCESS CONTROL
 // ============================================================
 
 enum UserRole {
   OWNER
   ADMIN
   STAFF
-  TAILOR
-  SALES
 }
 
 model User {
@@ -27,471 +26,103 @@ model User {
   email          String    @unique
   name           String
   phone          String?
-  hashedPassword String
+  hashedPassword String    @map("hashed_password")
   role           UserRole  @default(STAFF)
-  avatarUrl      String?
-  isActive       Boolean   @default(true)
-  branchId       String?
-  lastLoginAt    DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  tokenVersion   Int       @default(1) @map("token_version")
+  isActive       Boolean   @default(true) @map("is_active")
+  lastLoginAt    DateTime? @map("last_login_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  branch             Branch?              @relation(fields: [branchId], references: [id])
-  sessions           Session[]
-  accounts           Account[]
-  assignedLeads      Lead[]               @relation("AssignedStaff")
-  assignedOrders     Order[]              @relation("Salesperson")
-  tailoredOrders     Order[]              @relation("AssignedTailor")
-  productionJobs     ProductionJob[]      @relation("AssignedTailor")
-  qualityChecks      QualityCheck[]
-  recordedPayments   Payment[]
-  conversations      Conversation[]       @relation("AssignedStaff")
-  notifications      Notification[]
-  auditLogs          AuditLog[]
-  customerNotes      CustomerNote[]
-  leadActivities     LeadActivity[]
-  measurementProfiles MeasurementProfile[] @relation("CreatedByUser")
-  rolePermissions    UserPermission[]
-  triggeredBackups   InstagramBackup[]    @relation("BackupTrigger")
-  restoreActions     InstagramRestoreLog[] @relation("RestoreActor")
+  inventoryTransactions InventoryTransaction[]
+  inspectedReturnItems  ReturnItem[]
+  processedRefunds      PaymentRefund[]
 
   @@index([email])
-  @@index([branchId])
   @@map("users")
 }
 
-model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("sessions")
-}
-
-model Account {
-  id                String  @id @default(cuid())
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String? @db.Text
-  session_state     String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([provider, providerAccountId])
-  @@map("accounts")
-}
-
-model VerificationToken {
-  identifier String
-  token      String   @unique
-  expires    DateTime
-
-  @@unique([identifier, token])
-  @@map("verification_tokens")
-}
-
 // ============================================================
-// PERMISSIONS
+// 2. CUSTOMER CRM, ADDRESSES & CONSENT AUDIT
 // ============================================================
-
-model Permission {
-  id          String @id @default(cuid())
-  code        String @unique  // e.g., "customers.view", "orders.create"
-  name        String          // Human-readable name
-  description String?
-  module      String          // e.g., "customers", "orders"
-
-  rolePermissions RolePermission[]
-  userPermissions UserPermission[]
-
-  @@index([module])
-  @@map("permissions")
-}
-
-model RolePermission {
-  id           String   @id @default(cuid())
-  role         UserRole
-  permissionId String
-
-  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
-
-  @@unique([role, permissionId])
-  @@map("role_permissions")
-}
-
-model UserPermission {
-  id           String  @id @default(cuid())
-  userId       String
-  permissionId String
-  granted      Boolean @default(true)  // false = explicitly denied (override role)
-
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, permissionId])
-  @@map("user_permissions")
-}
-
-// ============================================================
-// BRANCH
-// ============================================================
-
-model Branch {
-  id        String   @id @default(cuid())
-  name      String
-  code      String   @unique  // e.g., "AZ-MAS" for Aazhi Mastery branch
-  address   String?
-  city      String?
-  state     String?
-  pincode   String?
-  phone     String?
-  email     String?
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  users           User[]
-  customers       Customer[]
-  orders          Order[]
-  leads           Lead[]
-  inventoryItems  InventoryItem[]
-  conversations   Conversation[]
-  numberSequences NumberSequence[]
-
-  @@map("branches")
-}
-
-// ============================================================
-// CUSTOMERS / CRM
-// ============================================================
-
-enum CustomerSource {
-  INSTAGRAM
-  WHATSAPP
-  WALK_IN
-  REFERRAL
-  PHONE
-  WEBSITE
-  OTHER
-}
 
 model Customer {
-  id                    String         @id @default(cuid())
-  fullName              String
-  preferredName         String?
-  phone                 String?
-  whatsappNumber        String?
-  instagramUsername      String?
-  email                 String?
-  dateOfBirth           DateTime?
-  anniversary           DateTime?
-  preferredChannel      CustomerSource @default(WHATSAPP)
-  source                CustomerSource @default(WALK_IN)
-  totalOrders           Int            @default(0)
-  totalLifetimeValue    Decimal        @default(0) @db.Decimal(12, 2)
-  lastInteractionAt     DateTime?
-  lastOrderAt           DateTime?
-  notes                 String?        @db.Text
-  isArchived            Boolean        @default(false)
-  archivedAt            DateTime?
-  passwordHash          String?
-  branchId              String?
-  createdAt             DateTime       @default(now())
-  updatedAt             DateTime       @updatedAt
+  id                   String   @id @default(cuid())
+  fullName             String   @map("full_name")
+  phone                String   @unique
+  email                String?
+  whatsappNumber       String?  @map("whatsapp_number")
+  transactionalOptIn   Boolean  @default(false) @map("transactional_opt_in")
+  marketingOptIn       Boolean  @default(false) @map("marketing_opt_in")
+  vipCommunityJoined   Boolean  @default(false) @map("vip_community_joined")
+  totalOrders          Int      @default(0) @map("total_orders")
+  lifetimeValue        Decimal  @default(0.00) @map("lifetime_value") @db.Decimal(12, 2)
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
 
-  branch              Branch?              @relation(fields: [branchId], references: [id])
-  addresses           CustomerAddress[]
-  tags                CustomerTag[]
-  customerNotes       CustomerNote[]
-  leads               Lead[]
-  conversations       Conversation[]
-  orders              Order[]
-  quotations          Quotation[]
-  payments            Payment[]
-  measurementProfiles MeasurementProfile[]
-  deliveries          Delivery[]
-  wishlistItems       WishlistItem[]
+  addresses      CustomerAddress[]
+  consentHistory CustomerConsentHistory[]
+  orders         Order[]
 
   @@index([phone])
-  @@index([whatsappNumber])
-  @@index([instagramUsername])
-  @@index([fullName])
-  @@index([email])
-  @@index([branchId])
-  @@index([isArchived])
   @@map("customers")
 }
 
 model CustomerAddress {
-  id         String  @id @default(cuid())
-  customerId String
-  label      String  @default("Home")  // "Home", "Office", "Delivery"
-  line1      String
-  line2      String?
-  city       String
-  state      String?
-  pincode    String
-  isDefault  Boolean @default(false)
+  id            String   @id @default(cuid())
+  customerId    String   @map("customer_id")
+  recipientName String   @map("recipient_name")
+  phone         String
+  line1         String
+  line2         String?
+  city          String
+  state         String
+  pincode       String
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at")
 
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
+  @@index([customerId])
   @@map("customer_addresses")
 }
 
-model Tag {
-  id        String @id @default(cuid())
-  name      String @unique
-  color     String @default("#A69B8D")
-  createdAt DateTime @default(now())
-
-  customers CustomerTag[]
-  leads     LeadTag[]
-
-  @@map("tags")
+enum ConsentType {
+  TRANSACTIONAL_WHATSAPP
+  MARKETING_WHATSAPP
 }
 
-model CustomerTag {
-  customerId String
-  tagId      String
+enum ConsentAction {
+  GRANTED
+  REVOKED
+}
+
+enum ConsentSource {
+  STOREFRONT_CHECKOUT
+  WHATSAPP_KEYWORD_STOP
+  POS_VERBAL_CONSENT
+  CUSTOMER_PORTAL
+  ADMIN_OVERRIDE
+}
+
+model CustomerConsentHistory {
+  id          String        @id @default(cuid())
+  customerId  String        @map("customer_id")
+  consentType ConsentType   @map("consent_type")
+  action      ConsentAction
+  source      ConsentSource
+  ipAddress   String?       @map("ip_address")
+  userAgent   String?       @map("user_agent")
+  createdAt   DateTime      @default(now()) @map("created_at")
 
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
-
-  @@id([customerId, tagId])
-  @@map("customer_tags")
-}
-
-model CustomerNote {
-  id         String   @id @default(cuid())
-  customerId String
-  userId     String
-  content    String   @db.Text
-  createdAt  DateTime @default(now())
-
-  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  user     User     @relation(fields: [userId], references: [id])
-
-  @@map("customer_notes")
-}
-
-// ============================================================
-// LEADS / ENQUIRIES
-// ============================================================
-
-enum LeadStatus {
-  NEW
-  CONTACTED
-  INTERESTED
-  QUOTE_SENT
-  NEGOTIATION
-  CONFIRMED
-  LOST
-  CONVERTED
-}
-
-enum Priority {
-  LOW
-  MEDIUM
-  HIGH
-  URGENT
-}
-
-model Lead {
-  id              String       @id @default(cuid())
-  leadNumber      String       @unique   // LD-2026-0001
-  customerId      String
-  source          CustomerSource @default(WHATSAPP)
-  enquiryMessage  String?      @db.Text
-  interestedProductId String?
-  estimatedValue  Decimal?     @db.Decimal(12, 2)
-  assignedStaffId String?
-  status          LeadStatus   @default(NEW)
-  priority        Priority     @default(MEDIUM)
-  followUpDate    DateTime?
-  notes           String?      @db.Text
-  convertedAt     DateTime?
-  convertedOrderId String?
-  branchId        String?
-  isArchived      Boolean      @default(false)
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
-
-  customer         Customer      @relation(fields: [customerId], references: [id])
-  interestedProduct Product?     @relation(fields: [interestedProductId], references: [id])
-  assignedStaff    User?         @relation("AssignedStaff", fields: [assignedStaffId], references: [id])
-  branch           Branch?       @relation(fields: [branchId], references: [id])
-  activities       LeadActivity[]
-  tags             LeadTag[]
-  conversations    Conversation[]
-
-  @@index([status])
-  @@index([assignedStaffId])
-  @@index([followUpDate])
-  @@index([branchId])
-  @@index([leadNumber])
-  @@map("leads")
-}
-
-model LeadActivity {
-  id        String   @id @default(cuid())
-  leadId    String
-  userId    String?
-  action    String   // "status_changed", "note_added", "followed_up"
-  details   String?  @db.Text
-  oldValue  String?
-  newValue  String?
-  createdAt DateTime @default(now())
-
-  lead Lead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  user User? @relation(fields: [userId], references: [id])
-
-  @@index([leadId])
-  @@map("lead_activities")
-}
-
-model LeadTag {
-  leadId String
-  tagId  String
-
-  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
-
-  @@id([leadId, tagId])
-  @@map("lead_tags")
-}
-
-// ============================================================
-// CONVERSATIONS & MESSAGING
-// ============================================================
-
-enum ChannelType {
-  WHATSAPP
-  INSTAGRAM
-  PHONE
-  WALK_IN
-  WEBSITE
-  EMAIL
-  MANUAL
-}
-
-enum ConversationStatus {
-  NEW
-  OPEN
-  WAITING_FOR_CUSTOMER
-  FOLLOW_UP
-  CONVERTED
-  CLOSED
-}
-
-enum MessageDirection {
-  INBOUND
-  OUTBOUND
-}
-
-enum MessageStatus {
-  PENDING
-  SENT
-  DELIVERED
-  READ
-  FAILED
-}
-
-model Conversation {
-  id              String             @id @default(cuid())
-  customerId      String?
-  channel         ChannelType
-  externalId      String?            // External conversation/thread ID
-  assignedStaffId String?
-  status          ConversationStatus @default(NEW)
-  priority        Priority           @default(MEDIUM)
-  subject         String?
-  lastMessageAt   DateTime?
-  lastMessagePreview String?
-  relatedLeadId   String?
-  relatedOrderId  String?
-  branchId        String?
-  isArchived      Boolean            @default(false)
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
-
-  customer      Customer?     @relation(fields: [customerId], references: [id])
-  assignedStaff User?         @relation("AssignedStaff", fields: [assignedStaffId], references: [id])
-  relatedLead   Lead?         @relation(fields: [relatedLeadId], references: [id])
-  relatedOrder  Order?        @relation(fields: [relatedOrderId], references: [id])
-  branch        Branch?       @relation(fields: [branchId], references: [id])
-  messages      Message[]
 
   @@index([customerId])
-  @@index([channel])
-  @@index([status])
-  @@index([lastMessageAt])
-  @@index([assignedStaffId])
-  @@index([branchId])
-  @@map("conversations")
-}
-
-model Message {
-  id              String           @id @default(cuid())
-  conversationId  String
-  direction       MessageDirection
-  content         String?          @db.Text
-  externalId      String?          // Provider message ID
-  status          MessageStatus    @default(PENDING)
-  senderName      String?
-  senderIdentifier String?         // Phone, IG username, etc.
-  metadata        Json?            // Provider-specific data
-  createdAt       DateTime         @default(now())
-
-  conversation Conversation       @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  attachments  MessageAttachment[]
-
-  @@index([conversationId])
-  @@index([createdAt])
-  @@map("messages")
-}
-
-model MessageAttachment {
-  id         String @id @default(cuid())
-  messageId  String
-  type       String // "image", "video", "document", "audio"
-  url        String?
-  filename   String?
-  mimeType   String?
-  size       Int?
-  externalId String? // Provider media ID
-
-  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
-
-  @@map("message_attachments")
-}
-
-model MessageTemplate {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  slug      String   @unique // "order_confirmation", "payment_received"
-  channel   ChannelType?     // null = all channels
-  subject   String?
-  body      String   @db.Text  // "Hello {{customer_name}}, your order {{order_number}} is confirmed."
-  variables String[] // ["customer_name", "order_number"]
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("message_templates")
+  @@map("customer_consent_history")
 }
 
 // ============================================================
-// PRODUCTS & CATALOG
+// 3. PRODUCT CATALOG & VARIANT MATRIX
 // ============================================================
 
 model ProductCategory {
@@ -499,786 +130,487 @@ model ProductCategory {
   name        String
   slug        String   @unique
   description String?
-  parentId    String?
-  sortOrder   Int      @default(0)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
-  parent   ProductCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
-  children ProductCategory[] @relation("CategoryHierarchy")
   products Product[]
 
+  @@index([slug])
   @@map("product_categories")
 }
 
 model Product {
-  id                String   @id @default(cuid())
-  sku               String   @unique
-  name              String
-  description       String?  @db.Text
-  categoryId        String?
-  collection        String?
-  price             Decimal  @db.Decimal(12, 2)
-  costPrice         Decimal? @db.Decimal(12, 2)
-  salePrice         Decimal? @db.Decimal(12, 2)
-  availableQuantity Int      @default(0)
-  lowStockThreshold Int      @default(5)
-  fabric            String?
-  color             String?
-  sizeOptions       String[] // ["S", "M", "L", "XL"]
-  isCustomizable    Boolean  @default(false)
-  isActive          Boolean  @default(true)
-  isOnline          Boolean  @default(true)
-  isFeatured        Boolean  @default(false)
-  isNewArrival      Boolean  @default(false)
-  isBestseller      Boolean  @default(false)
-  isArchived        Boolean  @default(false)
-  archivedAt        DateTime?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id             String   @id @default(cuid())
+  categoryId     String   @map("category_id")
+  name           String
+  slug           String   @unique
+  description    String?
+  material       String?
+  dimensions     String?
+  targetAgeGroup String?  @map("target_age_group")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
-  category        ProductCategory?  @relation(fields: [categoryId], references: [id])
-  images          ProductImage[]
-  variants        ProductVariant[]
-  orderItems      OrderItem[]
-  quotationItems  QuotationItem[]
-  leads           Lead[]
-  wishlistItems   WishlistItem[]
+  category ProductCategory  @relation(fields: [categoryId], references: [id])
+  variants ProductVariant[]
+  images   ProductImage[]
 
-  @@index([sku])
   @@index([categoryId])
-  @@index([isActive, isArchived])
-  @@index([name])
+  @@index([slug])
   @@map("products")
 }
 
-model ProductImage {
-  id        String  @id @default(cuid())
-  productId String
-  url       String
-  altText   String?
-  sortOrder Int     @default(0)
-  isPrimary Boolean @default(false)
-  createdAt DateTime @default(now())
+model ProductVariant {
+  id                        String   @id @default(cuid())
+  productId                 String   @map("product_id")
+  sku                       String   @unique
+  variantName               String   @map("variant_name")
+  color                     String?
+  sizeOrStyle               String?  @map("size_or_style")
+  packCount                 Int      @default(1) @map("pack_count")
+  attributes                Json?
+  costPrice                 Decimal  @map("cost_price") @db.Decimal(12, 2)
+  sellingPrice              Decimal  @map("selling_price") @db.Decimal(12, 2)
+  mrp                       Decimal? @db.Decimal(12, 2)
+  barcode                   String?  @unique
+  availableQuantity         Int      @default(0) @map("available_quantity")
+  reservedQuantity          Int      @default(0) @map("reserved_quantity")
+  allocatedQuantity         Int      @default(0) @map("allocated_quantity")
+  returnPendingQuantity     Int      @default(0) @map("return_pending_quantity")
+  damagedQuarantineQuantity Int      @default(0) @map("damaged_quarantine_quantity")
+  isActive                  Boolean  @default(true) @map("is_active")
+  createdAt                 DateTime @default(now()) @map("created_at")
+  updatedAt                 DateTime @updatedAt @map("updated_at")
 
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product               Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems            OrderItem[]
+  returnItems           ReturnItem[]
+  inventoryTransactions InventoryTransaction[]
+  images                ProductImage[]
+
+  @@index([productId])
+  @@index([sku])
+  @@index([barcode])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String   @map("product_id")
+  variantId String?  @map("variant_id")
+  imageUrl  String   @map("image_url")
+  altText   String?  @map("alt_text")
+  isPrimary Boolean  @default(false) @map("is_primary")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
 
   @@index([productId])
   @@map("product_images")
 }
 
-model ProductVariant {
-  id        String  @id @default(cuid())
-  productId String
-  name      String  // "Red - Large"
-  sku       String  @unique
-  size      String?
-  color     String?
-  price     Decimal? @db.Decimal(12, 2) // Override base price
-  stock     Int     @default(0)
-  isActive  Boolean @default(true)
+// ============================================================
+// 4. ORDERS & ORDER ITEMS
+// ============================================================
 
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@map("product_variants")
+enum OrderChannel {
+  WEBSITE_DIRECT
+  AMAZON_INDIA
+  MEESHO
+  WHATSAPP_CONCIERGE
+  INSTAGRAM_MANUAL
+  POS_STORE
 }
 
-// ============================================================
-// ORDERS
-// ============================================================
-
 enum OrderStatus {
-  DRAFT
+  PENDING_PAYMENT
   CONFIRMED
-  MEASUREMENT_PENDING
-  CUTTING
-  STITCHING
-  FINISHING
-  QUALITY_CHECK
-  ALTERATION
-  READY
+  PACKED
+  DISPATCHED
   DELIVERED
-  COMPLETED
+  RETURN_PENDING
+  RETURNED
   CANCELLED
 }
 
 enum PaymentStatus {
-  UNPAID
-  ADVANCE_PAID
-  PARTIALLY_PAID
-  FULLY_PAID
+  PENDING
+  AUTHORIZED
+  PAID
+  PARTIALLY_REFUNDED
   REFUNDED
+  FAILED
+  UNPAID_COD
 }
 
 model Order {
-  id                  String        @id @default(cuid())
-  orderNumber         String        @unique   // AZ-2026-0001
-  customerId          String
-  salespersonId       String?
-  assignedTailorId    String?
-  source              CustomerSource @default(WALK_IN)
-  orderDate           DateTime      @default(now())
-  expectedDeliveryDate DateTime?
-  subtotal            Decimal       @db.Decimal(12, 2) @default(0)
-  discountAmount      Decimal       @db.Decimal(12, 2) @default(0)
-  discountPercent     Decimal?      @db.Decimal(5, 2)
-  taxAmount           Decimal       @db.Decimal(12, 2) @default(0)
-  taxPercent          Decimal?      @db.Decimal(5, 2)
-  total               Decimal       @db.Decimal(12, 2) @default(0)
-  advancePaid         Decimal       @db.Decimal(12, 2) @default(0)
-  balance             Decimal       @db.Decimal(12, 2) @default(0)
-  status              OrderStatus   @default(DRAFT)
-  paymentStatus       PaymentStatus @default(UNPAID)
-  priority            Priority      @default(MEDIUM)
-  notes               String?       @db.Text
-  internalNotes       String?       @db.Text
-  quotationId         String?       // If converted from quotation
-  isArchived          Boolean       @default(false)
-  archivedAt          DateTime?
-  branchId            String?
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  id                  String       @id @default(cuid())
+  orderNumber         String       @unique @map("order_number")
+  customerId          String       @map("customer_id")
+  channel             OrderChannel
+  channelOrderId      String?      @map("channel_order_id")
+  amountDue           Decimal      @map("amount_due") @db.Decimal(12, 2)
+  totalAmount         Decimal      @map("total_amount") @db.Decimal(12, 2)
+  subtotalAmount      Decimal      @map("subtotal_amount") @db.Decimal(12, 2)
+  discountAmount      Decimal      @default(0) @map("discount_amount") @db.Decimal(12, 2)
+  shippingAmount      Decimal      @default(0) @map("shipping_amount") @db.Decimal(12, 2)
+  cogsDispatched      Decimal      @default(0) @map("cogs_dispatched") @db.Decimal(12, 2)
+  status              OrderStatus  @default(PENDING_PAYMENT)
+  paymentStatus       PaymentStatus @default(PENDING) @map("payment_status")
 
-  customer         Customer           @relation(fields: [customerId], references: [id])
-  salesperson      User?              @relation("Salesperson", fields: [salespersonId], references: [id])
-  assignedTailor   User?              @relation("AssignedTailor", fields: [assignedTailorId], references: [id])
-  quotation        Quotation?         @relation(fields: [quotationId], references: [id])
-  branch           Branch?            @relation(fields: [branchId], references: [id])
-  items            OrderItem[]
-  statusHistory    OrderStatusHistory[]
-  payments         Payment[]
-  productionJob    ProductionJob?
-  delivery         Delivery?
-  conversations    Conversation[]
-  measurementProfile MeasurementProfile? @relation("OrderMeasurement")
+  // Immutable address snapshots
+  shippingName        String       @map("shipping_name")
+  shippingPhone       String       @map("shipping_phone")
+  shippingAddressLine1 String      @map("shipping_address_line1")
+  shippingAddressLine2 String?     @map("shipping_address_line2")
+  shippingCity        String       @map("shipping_city")
+  shippingState       String       @map("shipping_state")
+  shippingPincode     String       @map("shipping_pincode")
 
+  courierName         String?      @map("courier_name")
+  trackingNumber      String?      @map("tracking_number")
+  invoiceUrl          String?      @map("invoiceUrl")
+  shippingLabelUrl    String?      @map("shippingLabelUrl")
+  dispatchedAt        DateTime?    @map("dispatched_at")
+  deliveredAt         DateTime?    @map("delivered_at")
+  cancelledAt         DateTime?    @map("cancelled_at")
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+
+  customer            Customer             @relation(fields: [customerId], references: [id])
+  items               OrderItem[]
+  payments            Payment[]
+  returns             Return[]
+  outboxJobs          OutboxJob[]
+  whatsappMessageLogs WhatsappMessageLog[]
+
+  @@unique([channel, channelOrderId])
   @@index([orderNumber])
   @@index([customerId])
   @@index([status])
-  @@index([paymentStatus])
-  @@index([salespersonId])
-  @@index([assignedTailorId])
-  @@index([orderDate])
-  @@index([expectedDeliveryDate])
-  @@index([branchId])
+  @@index([channel])
+  @@index([dispatchedAt])
   @@map("orders")
 }
 
 model OrderItem {
-  id              String  @id @default(cuid())
-  orderId         String
-  productId       String?
-  description     String  // Snapshot of product name or custom description
-  quantity        Int     @default(1)
-  unitPrice       Decimal @db.Decimal(12, 2)  // Price at time of order (historical)
-  totalPrice      Decimal @db.Decimal(12, 2)
-  customizations  String? @db.Text  // JSON or text for custom requirements
-  notes           String?
+  id                 String   @id @default(cuid())
+  orderId            String   @map("order_id")
+  variantId          String   @map("variant_id")
+  externalLineId     String?  @map("external_line_id")
+  quantity           Int
+  packedQuantity     Int      @default(0) @map("packed_quantity")
+  dispatchedQuantity Int      @default(0) @map("dispatched_quantity")
+  isPacked           Boolean  @default(false) @map("is_packed")
+  costPriceSnapshot  Decimal  @map("cost_price_snapshot") @db.Decimal(12, 2)
+  sellingPriceSnapshot Decimal @map("selling_price_snapshot") @db.Decimal(12, 2)
+  createdAt          DateTime @default(now()) @map("created_at")
 
-  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product Product? @relation(fields: [productId], references: [id])
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant     ProductVariant @relation(fields: [variantId], references: [id])
+  returnItems ReturnItem[]
 
+  @@unique([orderId, externalLineId])
+  @@index([orderId])
+  @@index([variantId])
   @@map("order_items")
 }
 
-model OrderStatusHistory {
-  id        String      @id @default(cuid())
-  orderId   String
-  fromStatus OrderStatus?
-  toStatus  OrderStatus
-  changedBy String?     // User ID
-  notes     String?
-  createdAt DateTime    @default(now())
+// ============================================================
+// 5. RETURNS & DISPOSITION LEDGER
+// ============================================================
 
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+enum ReturnReason {
+  DEFECTIVE_PRODUCT
+  WRONG_ITEM_SENT
+  TRANSIT_DAMAGE
+  CUSTOMER_DISLIKE
+  RTO_UNDELIVERED
+}
+
+enum ReturnStatus {
+  REQUESTED
+  RECEIVED
+  INSPECTED
+  CLOSED
+  REJECTED
+}
+
+enum ReturnInspectionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Return {
+  id           String       @id @default(cuid())
+  returnNumber String       @unique @map("return_number")
+  orderId      String       @map("order_id")
+  reason       ReturnReason
+  status       ReturnStatus @default(REQUESTED)
+  notes        String?
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  order Order        @relation(fields: [orderId], references: [id])
+  items ReturnItem[]
 
   @@index([orderId])
-  @@index([createdAt])
-  @@map("order_status_history")
+  @@index([returnNumber])
+  @@map("returns")
+}
+
+model ReturnItem {
+  id               String                 @id @default(cuid())
+  returnId         String                 @map("return_id")
+  orderItemId      String                 @map("order_item_id")
+  variantId        String                 @map("variant_id")
+  receivedQuantity Int                    @map("received_quantity")
+  sellableQuantity Int                    @default(0) @map("sellable_quantity")
+  damagedQuantity  Int                    @default(0) @map("damaged_quantity")
+  inspectionStatus ReturnInspectionStatus @default(PENDING) @map("inspection_status")
+  inspectedById    String?                @map("inspected_by_id")
+  inspectedAt      DateTime?              @map("inspected_at")
+  createdAt        DateTime               @default(now()) @map("created_at")
+
+  return      Return         @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  orderItem   OrderItem      @relation(fields: [orderItemId], references: [id])
+  variant     ProductVariant @relation(fields: [variantId], references: [id])
+  inspectedBy User?          @relation(fields: [inspectedById], references: [id])
+
+  @@index([returnId])
+  @@index([orderItemId])
+  @@index([variantId])
+  @@map("return_items")
 }
 
 // ============================================================
-// QUOTATIONS
+// 6. INVENTORY TRANSACTIONS (AUDIT LEDGER)
 // ============================================================
 
-enum QuotationStatus {
-  DRAFT
-  SENT
-  ACCEPTED
-  REJECTED
-  EXPIRED
-  CONVERTED
+enum InventoryState {
+  NONE
+  AVAILABLE
+  RESERVED
+  ALLOCATED
+  RETURN_PENDING
+  DAMAGED_QUARANTINE
 }
 
-model Quotation {
-  id             String          @id @default(cuid())
-  quoteNumber    String          @unique  // QT-2026-0001
-  customerId     String
-  subtotal       Decimal         @db.Decimal(12, 2) @default(0)
-  discountAmount Decimal         @db.Decimal(12, 2) @default(0)
-  discountPercent Decimal?       @db.Decimal(5, 2)
-  taxAmount      Decimal         @db.Decimal(12, 2) @default(0)
-  taxPercent     Decimal?        @db.Decimal(5, 2)
-  total          Decimal         @db.Decimal(12, 2) @default(0)
-  status         QuotationStatus @default(DRAFT)
-  validUntil     DateTime?
-  notes          String?         @db.Text
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-
-  customer Customer        @relation(fields: [customerId], references: [id])
-  items    QuotationItem[]
-  orders   Order[]
-
-  @@index([quoteNumber])
-  @@index([customerId])
-  @@index([status])
-  @@map("quotations")
+enum InventoryDestinationState {
+  NONE
+  AVAILABLE
+  RESERVED
+  ALLOCATED
+  RETURN_PENDING
+  DAMAGED_QUARANTINE
+  DISPATCHED_EXIT
 }
 
-model QuotationItem {
-  id          String  @id @default(cuid())
-  quotationId String
-  productId   String?
-  description String
-  quantity    Int     @default(1)
-  unitPrice   Decimal @db.Decimal(12, 2)
-  totalPrice  Decimal @db.Decimal(12, 2)
-  notes       String?
+model InventoryTransaction {
+  id                 String                    @id @default(cuid())
+  operationReference String                    @map("operation_reference")
+  variantId          String                    @map("variant_id")
+  sourceState        InventoryState            @map("source_state")
+  destinationState   InventoryDestinationState @map("destination_state")
+  quantity           Int
+  reason             String
+  performedById      String?                   @map("performed_by_id")
+  createdAt          DateTime                  @default(now()) @map("created_at")
 
-  quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
-  product   Product?  @relation(fields: [productId], references: [id])
+  variant     ProductVariant @relation(fields: [variantId], references: [id])
+  performedBy User?          @relation(fields: [performedById], references: [id])
 
-  @@map("quotation_items")
+  @@unique([operationReference, variantId, sourceState, destinationState])
+  @@index([variantId])
+  @@index([operationReference])
+  @@map("inventory_transactions")
 }
 
 // ============================================================
-// MEASUREMENTS
+// 7. PAYMENTS, ATTEMPTS & TWO-STEP REFUNDS
 // ============================================================
 
-enum MeasurementUnit {
-  INCHES
-  CENTIMETERS
-}
-
-model MeasurementTemplate {
-  id        String          @id @default(cuid())
-  name      String          @unique  // "Blouse", "Kurti", "Saree Blouse"
-  category  String?         // "Tops", "Bottoms", "Dresses"
-  isActive  Boolean         @default(true)
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
-
-  fields   MeasurementField[]
-  profiles MeasurementProfile[]
-
-  @@map("measurement_templates")
-}
-
-model MeasurementField {
-  id          String          @id @default(cuid())
-  templateId  String
-  name        String          // "Bust"
-  key         String          // "bust"
-  unit        MeasurementUnit @default(INCHES)
-  isRequired  Boolean         @default(true)
-  description String?
-  sortOrder   Int             @default(0)
-
-  template MeasurementTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
-
-  @@unique([templateId, key])
-  @@map("measurement_fields")
-}
-
-model MeasurementProfile {
-  id          String          @id @default(cuid())
-  customerId  String
-  templateId  String
-  unit        MeasurementUnit @default(INCHES)
-  version     Int             @default(1)
-  notes       String?         @db.Text
-  orderId     String?         @unique // Link to specific order
-  createdById String
-  createdAt   DateTime        @default(now())
-
-  customer  Customer            @relation(fields: [customerId], references: [id])
-  template  MeasurementTemplate @relation(fields: [templateId], references: [id])
-  createdBy User                @relation("CreatedByUser", fields: [createdById], references: [id])
-  order     Order?              @relation("OrderMeasurement", fields: [orderId], references: [id])
-  values    MeasurementValue[]
-
-  @@index([customerId])
-  @@index([templateId])
-  @@map("measurement_profiles")
-}
-
-model MeasurementValue {
-  id        String  @id @default(cuid())
-  profileId String
-  fieldKey  String  // Matches MeasurementField.key
-  value     Decimal @db.Decimal(6, 2)
-
-  profile MeasurementProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@unique([profileId, fieldKey])
-  @@map("measurement_values")
-}
-
-// ============================================================
-// PRODUCTION & QC
-// ============================================================
-
-enum ProductionStage {
-  MEASUREMENT_PENDING
-  CUTTING
-  STITCHING
-  FINISHING
-  QUALITY_CHECK
-  ALTERATION
-  READY
-}
-
-model ProductionJob {
-  id                   String          @id @default(cuid())
-  orderId              String          @unique
-  assignedTailorId     String?
-  stage                ProductionStage @default(MEASUREMENT_PENDING)
-  priority             Priority        @default(MEDIUM)
-  startDate            DateTime?
-  expectedCompletionDate DateTime?
-  actualCompletionDate DateTime?
-  alterationNotes      String?         @db.Text
-  notes                String?         @db.Text
-  createdAt            DateTime        @default(now())
-  updatedAt            DateTime        @updatedAt
-
-  order           Order                   @relation(fields: [orderId], references: [id])
-  assignedTailor  User?                   @relation("AssignedTailor", fields: [assignedTailorId], references: [id])
-  statusHistory   ProductionStatusHistory[]
-  qualityChecks   QualityCheck[]
-
-  @@index([stage])
-  @@index([assignedTailorId])
-  @@index([priority])
-  @@map("production_jobs")
-}
-
-model ProductionStatusHistory {
-  id               String          @id @default(cuid())
-  productionJobId  String
-  fromStage        ProductionStage?
-  toStage          ProductionStage
-  changedBy        String?
-  notes            String?
-  createdAt        DateTime        @default(now())
-
-  productionJob ProductionJob @relation(fields: [productionJobId], references: [id], onDelete: Cascade)
-
-  @@index([productionJobId])
-  @@map("production_status_history")
-}
-
-enum QCResult {
-  PASSED
+enum PaymentRecordStatus {
+  PENDING
+  PAID
   FAILED
-  REQUIRES_ALTERATION
+  REFUNDED
+  PARTIALLY_REFUNDED
 }
 
-model QualityCheck {
-  id              String   @id @default(cuid())
-  productionJobId String
-  checkedById     String
-  result          QCResult
-  notes           String?  @db.Text
-  createdAt       DateTime @default(now())
-
-  productionJob ProductionJob   @relation(fields: [productionJobId], references: [id], onDelete: Cascade)
-  checkedBy     User            @relation(fields: [checkedById], references: [id])
-  items         QualityCheckItem[]
-
-  @@map("quality_checks")
+enum PaymentAttemptStatus {
+  INITIATED
+  SUCCESS
+  FAILED
 }
 
-model QualityCheckItem {
-  id             String  @id @default(cuid())
-  qualityCheckId String
-  checkName      String  // "Measurements verified", "Stitching checked"
-  passed         Boolean
-  notes          String?
-
-  qualityCheck QualityCheck @relation(fields: [qualityCheckId], references: [id], onDelete: Cascade)
-
-  @@map("quality_check_items")
-}
-
-// ============================================================
-// PAYMENTS
-// ============================================================
-
-enum PaymentMethod {
-  CASH
-  UPI
-  BANK_TRANSFER
-  CARD
-  OTHER
-}
-
-enum PaymentType {
-  ADVANCE
-  PARTIAL
-  FINAL
-  REFUND
+enum RefundStatus {
+  PENDING
+  COMPLETED
+  FAILED
 }
 
 model Payment {
-  id              String        @id @default(cuid())
-  paymentNumber   String        @unique  // PAY-2026-0001
-  orderId         String
-  customerId      String
-  amount          Decimal       @db.Decimal(12, 2)
-  method          PaymentMethod
-  type            PaymentType   @default(PARTIAL)
-  referenceNumber String?
-  notes           String?       @db.Text
-  recordedById    String
-  isVoided        Boolean       @default(false)
-  voidedAt        DateTime?
-  voidedReason    String?
-  createdAt       DateTime      @default(now())
+  id                    String              @id @default(cuid())
+  orderId               String              @map("order_id")
+  paymentNumber         String              @unique @map("payment_number")
+  provider              String
+  providerTransactionId String?             @map("provider_transaction_id")
+  amount                Decimal             @db.Decimal(12, 2)
+  status                PaymentRecordStatus @default(PENDING)
+  createdAt             DateTime            @default(now()) @map("created_at")
+  updatedAt             DateTime            @updatedAt @map("updated_at")
 
-  order      Order    @relation(fields: [orderId], references: [id])
-  customer   Customer @relation(fields: [customerId], references: [id])
-  recordedBy User     @relation(fields: [recordedById], references: [id])
-  refunds    PaymentRefund[]
+  order    Order            @relation(fields: [orderId], references: [id])
+  attempts PaymentAttempt[]
+  refunds  PaymentRefund[]
 
-  @@index([paymentNumber])
+  @@unique([provider, providerTransactionId])
   @@index([orderId])
-  @@index([customerId])
-  @@index([createdAt])
+  @@index([paymentNumber])
   @@map("payments")
 }
 
+model PaymentAttempt {
+  id                  String               @id @default(cuid())
+  paymentId           String               @map("payment_id")
+  attemptNumber       Int                  @map("attempt_number")
+  gatewayOrderId      String?              @map("gateway_order_id")
+  gatewayResponseCode String?              @map("gateway_response_code")
+  errorMessage        String?              @map("error_message")
+  status              PaymentAttemptStatus @default(INITIATED)
+  createdAt           DateTime             @default(now()) @map("created_at")
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@map("payment_attempts")
+}
+
 model PaymentRefund {
-  id          String   @id @default(cuid())
-  paymentId   String
-  amount      Decimal  @db.Decimal(12, 2)
-  reason      String?
-  processedBy String?
-  createdAt   DateTime @default(now())
+  id               String       @id @default(cuid())
+  paymentId        String       @map("payment_id")
+  refundNumber     String       @unique @map("refund_number")
+  amount           Decimal      @db.Decimal(12, 2)
+  providerRefundId String?      @unique @map("provider_refund_id")
+  reason           String
+  status           RefundStatus @default(PENDING)
+  processedById    String?      @map("processed_by_id")
+  createdAt        DateTime     @default(now()) @map("created_at")
 
-  payment Payment @relation(fields: [paymentId], references: [id])
+  payment     Payment @relation(fields: [paymentId], references: [id])
+  processedBy User?   @relation(fields: [processedById], references: [id])
 
+  @@index([paymentId])
+  @@index([providerRefundId])
   @@map("payment_refunds")
 }
 
 // ============================================================
-// INVENTORY
+// 8. OPERATIONAL: OUTBOX, WHATSAPP LOGS, WEBHOOKS, SETTINGS
 // ============================================================
 
-enum InventoryItemType {
-  PRODUCT
-  FABRIC
-  LINING
-  LACE
-  BUTTONS
-  ZIPPERS
-  HOOKS
-  THREADS
-  EMBELLISHMENT
-  OTHER
-}
-
-enum InventoryTransactionType {
-  STOCK_IN
-  STOCK_OUT
-  ADJUSTMENT
-  RETURN
-  DAMAGED
-}
-
-model InventoryItem {
-  id              String            @id @default(cuid())
-  name            String
-  sku             String            @unique
-  type            InventoryItemType @default(OTHER)
-  unit            String            @default("pcs")  // "meters", "pcs", "rolls"
-  quantity        Decimal           @db.Decimal(10, 2) @default(0)
-  reorderThreshold Decimal          @db.Decimal(10, 2) @default(5)
-  costPerUnit     Decimal?          @db.Decimal(12, 2)
-  supplierId      String?
-  location        String?
-  branchId        String?
-  isActive        Boolean           @default(true)
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
-
-  supplier     Supplier?              @relation(fields: [supplierId], references: [id])
-  branch       Branch?                @relation(fields: [branchId], references: [id])
-  transactions InventoryTransaction[]
-
-  @@index([sku])
-  @@index([type])
-  @@index([branchId])
-  @@map("inventory_items")
-}
-
-model InventoryTransaction {
-  id              String                   @id @default(cuid())
-  inventoryItemId String
-  type            InventoryTransactionType
-  quantity        Decimal                  @db.Decimal(10, 2)
-  previousQuantity Decimal                @db.Decimal(10, 2)
-  newQuantity     Decimal                  @db.Decimal(10, 2)
-  unitCost        Decimal?                 @db.Decimal(12, 2)
-  reference       String?   // Order ID, supplier PO, etc.
-  notes           String?
-  performedBy     String?   // User ID
-  createdAt       DateTime  @default(now())
-
-  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
-
-  @@index([inventoryItemId])
-  @@index([type])
-  @@index([createdAt])
-  @@map("inventory_transactions")
-}
-
-model Supplier {
-  id            String   @id @default(cuid())
-  name          String
-  contactPerson String?
-  phone         String?
-  whatsapp      String?
-  email         String?
-  address       String?  @db.Text
-  notes         String?  @db.Text
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  inventoryItems InventoryItem[]
-
-  @@map("suppliers")
-}
-
-// ============================================================
-// DELIVERIES
-// ============================================================
-
-enum DeliveryMethod {
-  CUSTOMER_PICKUP
-  LOCAL_DELIVERY
-  COURIER
-}
-
-enum DeliveryStatus {
+enum WhatsappLogStatus {
   PENDING
-  SCHEDULED
-  OUT_FOR_DELIVERY
+  SENT
   DELIVERED
+  READ
   FAILED
-  RETURNED
 }
 
-model Delivery {
-  id              String         @id @default(cuid())
-  orderId         String         @unique
-  customerId      String
-  deliveryMethod  DeliveryMethod @default(CUSTOMER_PICKUP)
-  address         String?        @db.Text
-  scheduledDate   DateTime?
-  deliveredDate   DateTime?
-  status          DeliveryStatus @default(PENDING)
-  trackingNumber  String?
-  courierName     String?
-  deliveryNotes   String?        @db.Text
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+model WhatsappMessageLog {
+  id                String            @id @default(cuid())
+  recipientPhone    String            @map("recipient_phone")
+  templateName      String            @map("template_name")
+  orderId           String?           @map("order_id")
+  externalMessageId String?           @map("external_message_id")
+  status            WhatsappLogStatus @default(PENDING)
+  errorCode         String?           @map("error_code")
+  errorMessage      String?           @map("error_message")
+  sentAt            DateTime?         @map("sent_at")
+  createdAt         DateTime          @default(now()) @map("created_at")
 
-  order    Order    @relation(fields: [orderId], references: [id])
-  customer Customer @relation(fields: [customerId], references: [id])
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
 
+  @@index([recipientPhone])
+  @@index([externalMessageId])
+  @@map("whatsapp_message_logs")
+}
+
+enum OutboxJobType {
+  RESERVATION_EXPIRY
+  PAYMENT_RECONCILIATION
+  WHATSAPP_CONFIRMATION
+  WHATSAPP_DISPATCH
+  WHATSAPP_DELIVERY
+  WHATSAPP_COMMUNITY_INVITE
+}
+
+enum OutboxJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model OutboxJob {
+  id           String          @id @default(cuid())
+  jobType      OutboxJobType   @map("job_type")
+  orderId      String?         @map("order_id")
+  payload      Json
+  status       OutboxJobStatus @default(PENDING)
+  retryCount   Int             @default(0) @map("retry_count")
+  maxRetries   Int             @default(3) @map("max_retries")
+  scheduledFor DateTime        @default(now()) @map("scheduled_for")
+  lockedUntil  DateTime?       @map("locked_until")
+  processedAt  DateTime?       @map("processed_at")
+  lastError    String?         @map("last_error")
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([status, scheduledFor])
+  @@index([lockedUntil])
+  @@map("outbox_jobs")
+}
+
+enum WebhookEventStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model WebhookEvent {
+  id           String             @id @default(cuid())
+  provider     String
+  eventId      String             @map("event_id")
+  payload      Json
+  status       WebhookEventStatus @default(PENDING)
+  lockedAt     DateTime?          @map("locked_at")
+  processedAt  DateTime?          @map("processed_at")
+  errorMessage String?            @map("error_message")
+  createdAt    DateTime           @default(now()) @map("created_at")
+
+  @@unique([provider, eventId])
   @@index([status])
-  @@index([scheduledDate])
-  @@map("deliveries")
+  @@map("webhook_events")
 }
 
-// ============================================================
-// NOTIFICATIONS
-// ============================================================
+model BusinessSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String   @db.Text
+  group     String   @default("general")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-enum NotificationType {
-  NEW_ENQUIRY
-  NEW_ORDER
-  PAYMENT_RECEIVED
-  ORDER_DELAYED
-  ORDER_READY
-  FOLLOW_UP_DUE
-  LOW_STOCK
-  DELIVERY_DUE
-  NEW_MESSAGE
-  GENERAL
-}
-
-model Notification {
-  id         String           @id @default(cuid())
-  userId     String
-  type       NotificationType @default(GENERAL)
-  title      String
-  message    String
-  entityType String?          // "order", "customer", "lead", etc.
-  entityId   String?
-  isRead     Boolean          @default(false)
-  readAt     DateTime?
-  createdAt  DateTime         @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, isRead])
-  @@index([createdAt])
-  @@map("notifications")
-}
-
-// ============================================================
-// AUDIT LOG
-// ============================================================
-
-model AuditLog {
-  id         String   @id @default(cuid())
-  userId     String?
-  action     String   // "create", "update", "delete", "login", "status_change"
-  entityType String   // "customer", "order", "payment"
-  entityId   String?
-  oldValue   Json?
-  newValue   Json?
-  ipAddress  String?
-  userAgent  String?
-  createdAt  DateTime @default(now())
-
-  user User? @relation(fields: [userId], references: [id])
-
-  @@index([entityType, entityId])
-  @@index([userId])
-  @@index([createdAt])
-  @@map("audit_logs")
-}
-
-// ============================================================
-// BUSINESS SETTINGS & CONFIG
-// ============================================================
-
-model BusinessSettings {
-  id    String @id @default(cuid())
-  key   String @unique
-  value String @db.Text
-  group String @default("general")  // "general", "orders", "tax", "communication"
-
-  @@index([group])
+  @@index([key])
   @@map("business_settings")
 }
-
-model NumberSequence {
-  id         String @id @default(cuid())
-  prefix     String // "AZ", "QT", "PAY", "LD"
-  year       Int
-  lastNumber Int    @default(0)
-  branchId   String?
-
-  branch Branch? @relation(fields: [branchId], references: [id])
-
-  @@unique([prefix, year, branchId])
-  @@map("number_sequences")
-}
-
-// ============================================================
-// INSTAGRAM BACKUP & RECOVERY
-// ============================================================
-
-enum BackupStatus {
-  PENDING
-  RUNNING
-  COMPLETED
-  FAILED
-}
-
-enum RestoreStatus {
-  PENDING
-  COMPLETED
-  FAILED
-}
-
-model InstagramBackup {
-  id              String       @id @default(cuid())
-  triggeredById   String?      // User ID who triggered (null = automatic)
-  triggerType     String       @default("manual")  // "manual" | "scheduled"
-  status          BackupStatus @default(PENDING)
-  instagramAccountId String?   // IG account ID snapshotted
-  instagramUsername  String?   // @username at time of backup
-  profileData     Json?        // Full profile snapshot
-  postsData       Json?        // Array of recent posts (up to 100)
-  storiesData     Json?        // Array of recent stories
-  followersCount  Int?
-  followingCount  Int?
-  mediaCount      Int?
-  highlightsData  Json?        // Story highlights
-  biographyText   String?      @db.Text
-  websiteUrl      String?
-  contactEmail    String?
-  businessCategory String?
-  errorMessage    String?      @db.Text
-  backupSizeKb    Int?         // Approximate size
-  startedAt       DateTime?
-  completedAt     DateTime?
-  createdAt       DateTime     @default(now())
-
-  triggeredBy     User?        @relation("BackupTrigger", fields: [triggeredById], references: [id])
-  restoreLogs     InstagramRestoreLog[]
-
-  @@index([status])
-  @@index([createdAt])
-  @@map("instagram_backups")
-}
-
-model InstagramRestoreLog {
-  id          String        @id @default(cuid())
-  backupId    String
-  restoredById String?
-  status      RestoreStatus @default(PENDING)
-  notes       String?       @db.Text
-  restoredAt  DateTime      @default(now())
-
-  backup     InstagramBackup @relation(fields: [backupId], references: [id], onDelete: Cascade)
-  restoredBy User?           @relation("RestoreActor", fields: [restoredById], references: [id])
-
-  @@index([backupId])
-  @@map("instagram_restore_logs")
-}
-
-// ============================================================
-// E-COMMERCE STOREFRONT EXTENSIONS
-// ============================================================
-
-model WishlistItem {
-  id         String   @id @default(cuid())
-  customerId String
-  productId  String
-  createdAt  DateTime @default(now())
-
-  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@unique([customerId, productId])
-  @@map("wishlist_items")
-}
-
-model NewsletterSubscriber {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-
-  @@map("newsletter_subscribers")
-}
-

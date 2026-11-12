@@ -31,13 +31,11 @@ interface TopbarProps {
 }
 
 const quickActions = [
-  { label: "New Customer", href: "/customers/new", icon: Users },
-  { label: "New Enquiry", href: "/leads/new", icon: Target },
   { label: "New Order", href: "/orders/new", icon: ShoppingBag },
-  { label: "New Quotation", href: "/quotations/new", icon: FileText },
-  { label: "Record Payment", href: "/payments/new", icon: CreditCard },
+  { label: "New Customer", href: "/customers/new", icon: Users },
   { label: "New Product", href: "/products/new", icon: Package },
-  { label: "New Measurement", href: "/measurements/new", icon: Ruler },
+  { label: "Stock Intake", href: "/inventory/new", icon: ShoppingBag },
+  { label: "Record Payment", href: "/payments/new", icon: CreditCard },
 ];
 
 export function Topbar({ user }: TopbarProps) {

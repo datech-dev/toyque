@@ -1,50 +1,44 @@
 import { describe, it, expect } from "vitest";
-import { DeliveryStatus, DeliveryMethod, OrderStatus } from "@prisma/client";
+import { OrderStatus } from "@prisma/client";
 
-describe("Delivery & Dispatch Logistics Logic", () => {
-  it("should update order status to COMPLETED when delivery status becomes DELIVERED", () => {
-    const simulateDeliveryTransition = (
-      currentDeliveryStatus: DeliveryStatus,
-      newDeliveryStatus: DeliveryStatus,
-      currentOrderStatus: OrderStatus
+describe("Ruha Aura Order Fulfillment & Delivery Logic", () => {
+  it("should transition order status from DISPATCHED to DELIVERED with delivery timestamp", () => {
+    const simulateDelivery = (
+      currentStatus: OrderStatus,
+      dispatchedAt: Date | null,
+      deliveredAt: Date | null
     ) => {
-      let nextOrderStatus = currentOrderStatus;
-      if (newDeliveryStatus === DeliveryStatus.DELIVERED) {
-        nextOrderStatus = OrderStatus.COMPLETED;
+      if (currentStatus === OrderStatus.DISPATCHED && deliveredAt) {
+        return { status: OrderStatus.DELIVERED, deliveredAt };
       }
-      return { deliveryStatus: newDeliveryStatus, orderStatus: nextOrderStatus };
+      return { status: currentStatus, deliveredAt: null };
     };
 
-    const res1 = simulateDeliveryTransition(
-      DeliveryStatus.SCHEDULED,
-      DeliveryStatus.OUT_FOR_DELIVERY,
-      OrderStatus.READY
-    );
-    expect(res1.deliveryStatus).toBe(DeliveryStatus.OUT_FOR_DELIVERY);
-    expect(res1.orderStatus).toBe(OrderStatus.READY);
+    const dispatchTime = new Date("2026-11-12T10:00:00Z");
+    const deliveryTime = new Date("2026-11-14T14:30:00Z");
 
-    const res2 = simulateDeliveryTransition(
-      DeliveryStatus.OUT_FOR_DELIVERY,
-      DeliveryStatus.DELIVERED,
-      OrderStatus.READY
-    );
-    expect(res2.deliveryStatus).toBe(DeliveryStatus.DELIVERED);
-    expect(res2.orderStatus).toBe(OrderStatus.COMPLETED);
+    const result = simulateDelivery(OrderStatus.DISPATCHED, dispatchTime, deliveryTime);
+    expect(result.status).toBe(OrderStatus.DELIVERED);
+    expect(result.deliveredAt).toEqual(deliveryTime);
   });
 
-  it("should categorize dispatches by method correctly", () => {
-    const queue = [
-      { id: "d1", method: DeliveryMethod.CUSTOMER_PICKUP },
-      { id: "d2", method: DeliveryMethod.LOCAL_DELIVERY },
-      { id: "d3", method: DeliveryMethod.COURIER },
-      { id: "d4", method: DeliveryMethod.COURIER },
+  it("should categorize orders by channel (Direct, Amazon, Meesho, POS)", () => {
+    const orders = [
+      { id: "o1", channel: "WEBSITE_DIRECT" },
+      { id: "o2", channel: "AMAZON_INDIA" },
+      { id: "o3", channel: "MEESHO" },
+      { id: "o4", channel: "WEBSITE_DIRECT" },
+      { id: "o5", channel: "POS_STORE" },
     ];
 
-    const countByMethod = (method: DeliveryMethod) =>
-      queue.filter((d) => d.method === method).length;
+    const directCount = orders.filter((o) => o.channel === "WEBSITE_DIRECT").length;
+    const amazonCount = orders.filter((o) => o.channel === "AMAZON_INDIA").length;
+    const meeshoCount = orders.filter((o) => o.channel === "MEESHO").length;
+    const posCount = orders.filter((o) => o.channel === "POS_STORE").length;
 
-    expect(countByMethod(DeliveryMethod.CUSTOMER_PICKUP)).toBe(1);
-    expect(countByMethod(DeliveryMethod.LOCAL_DELIVERY)).toBe(1);
-    expect(countByMethod(DeliveryMethod.COURIER)).toBe(2);
+    expect(directCount).toBe(2);
+    expect(amazonCount).toBe(1);
+    expect(meeshoCount).toBe(1);
+    expect(posCount).toBe(1);
   });
 });

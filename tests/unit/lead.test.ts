@@ -1,37 +1,28 @@
 import { describe, it, expect } from "vitest";
-import { LeadStatus } from "@prisma/client";
 
-describe("Lead Management & Pipeline Stage Calculations", () => {
-  it("should calculate total estimated pipeline value by status stage", () => {
-    const leads = [
-      { id: "l1", status: LeadStatus.NEW, estimatedValue: 12000 },
-      { id: "l2", status: LeadStatus.QUOTE_SENT, estimatedValue: 25000 },
-      { id: "l3", status: LeadStatus.QUOTE_SENT, estimatedValue: 18000 },
-      { id: "l4", status: LeadStatus.CONVERTED, estimatedValue: 30000 },
+describe("Customer CRM & Lifetime Value Calculations", () => {
+  it("should calculate total customer lifetime value across completed orders", () => {
+    const orders = [
+      { id: "o1", totalAmount: 499, status: "DELIVERED" },
+      { id: "o2", totalAmount: 899, status: "DELIVERED" },
+      { id: "o3", totalAmount: 350, status: "RETURNED" }, // Returned
+      { id: "o4", totalAmount: 1200, status: "DELIVERED" },
     ];
 
-    const quoteSentTotal = leads
-      .filter((l) => l.status === LeadStatus.QUOTE_SENT)
-      .reduce((sum, l) => sum + l.estimatedValue, 0);
+    const lifetimeValue = orders
+      .filter((o) => o.status === "DELIVERED")
+      .reduce((sum, o) => sum + o.totalAmount, 0);
 
-    const totalPipelineValue = leads.reduce((sum, l) => sum + l.estimatedValue, 0);
-
-    expect(quoteSentTotal).toBe(43000);
-    expect(totalPipelineValue).toBe(85000);
+    expect(lifetimeValue).toBe(2598);
   });
 
-  it("should validate lead conversion status update", () => {
-    let lead = { status: LeadStatus.NEGOTIATION, convertedAt: null as Date | null };
-
-    const convertLead = (targetStatus: LeadStatus) => {
-      lead.status = targetStatus;
-      if (targetStatus === LeadStatus.CONVERTED) {
-        lead.convertedAt = new Date();
-      }
+  it("should evaluate VIP community invitation eligibility based on order thresholds", () => {
+    const isVipEligible = (customer: { totalOrders: number; lifetimeValue: number }) => {
+      return customer.totalOrders >= 3 || customer.lifetimeValue >= 2000;
     };
 
-    convertLead(LeadStatus.CONVERTED);
-    expect(lead.status).toBe(LeadStatus.CONVERTED);
-    expect(lead.convertedAt).not.toBeNull();
+    expect(isVipEligible({ totalOrders: 1, lifetimeValue: 500 })).toBe(false);
+    expect(isVipEligible({ totalOrders: 3, lifetimeValue: 900 })).toBe(true);
+    expect(isVipEligible({ totalOrders: 1, lifetimeValue: 2500 })).toBe(true);
   });
 });

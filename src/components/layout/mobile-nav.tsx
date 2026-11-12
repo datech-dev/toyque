@@ -43,11 +43,11 @@ export function MobileNav() {
           />
           <div className="lg:hidden fixed bottom-36 right-4 z-50 bg-card rounded-xl border border-border shadow-2xl w-52 py-2">
             {[
-              { label: "New Customer", href: "/customers/new" },
-              { label: "New Enquiry", href: "/leads/new" },
               { label: "New Order", href: "/orders/new" },
+              { label: "Scan to Pack", href: "/scan-to-pack" },
+              { label: "Stock Intake", href: "/inventory/new" },
+              { label: "New Customer", href: "/customers/new" },
               { label: "Record Payment", href: "/payments/new" },
-              { label: "Update Status", href: "/tailoring" },
             ].map((action) => (
               <Link
                 key={action.href}
