@@ -1,7 +1,7 @@
 module.exports = {
   apps: [
     {
-      name: "aazhi-studio",
+      name: "ruha-aura-web",
       script: "node_modules/next/dist/bin/next",
       args: "start -p 3000",
       cwd: "./",
@@ -13,6 +13,20 @@ module.exports = {
       env: {
         NODE_ENV: "production",
         PORT: 3000,
+      },
+    },
+    {
+      name: "ruha-aura-worker",
+      script: "node_modules/.bin/tsx",
+      args: "scripts/run-outbox-worker.ts",
+      cwd: "./",
+      instances: 1,
+      exec_mode: "fork",
+      autorestart: true,
+      watch: false,
+      max_memory_restart: "512M",
+      env: {
+        NODE_ENV: "production",
       },
     },
   ],
