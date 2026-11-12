@@ -1,311 +1,382 @@
 import { prisma } from "@/lib/prisma";
-import { Prisma, InventoryTransactionType } from "@prisma/client";
-import {
-  InventoryItemCreateInput,
-  InventoryItemUpdateInput,
-  StockAdjustmentInput,
-  InventorySearchInput,
-} from "@/lib/validations/inventory";
-import { logAudit } from "./audit.service";
+import { Prisma, InventoryState, InventoryDestinationState } from "@prisma/client";
+import { ConflictError, NotFoundError } from "@/lib/errors";
+
+export interface StockReservationItem {
+  variantId: string;
+  quantity: number;
+}
 
 /**
- * Raw Material & Fabric Inventory Service for Aazhi Designer Studio
+ * Ruha Aura Finished-Goods Inventory Service
+ * Deterministic multi-item row locking (ORDER BY id ASC FOR UPDATE)
+ * prevents race conditions and deadlocks across concurrent multi-channel checkouts.
  */
 
-export async function getInventoryItems(query: InventorySearchInput, branchId?: string | null) {
-  const {
-    search,
-    type,
-    stockStatus = "all",
-    page = 1,
-    pageSize = 20,
-    sortBy = "name",
-    sortOrder = "asc",
-  } = query;
-
-  const where: Prisma.InventoryItemWhereInput = {
-    isActive: true,
-    ...(branchId ? { branchId } : {}),
-    ...(type ? { type } : {}),
-  };
-
-  if (search && search.trim() !== "") {
-    const term = search.trim();
-    where.OR = [
-      { name: { contains: term, mode: "insensitive" } },
-      { sku: { contains: term, mode: "insensitive" } },
-      { location: { contains: term, mode: "insensitive" } },
-    ];
-  }
-
-  // Stock status filter
-  if (stockStatus === "in_stock") {
-    where.quantity = { gt: 0 };
-  } else if (stockStatus === "out_of_stock") {
-    where.quantity = { equals: 0 };
-  }
-
-  const skip = (page - 1) * pageSize;
-
-  const [items, totalCount] = await Promise.all([
-    prisma.inventoryItem.findMany({
-      where,
-      skip,
-      take: pageSize,
-      orderBy: { [sortBy]: sortOrder },
-      include: {
-        supplier: {
-          select: { id: true, name: true, phone: true },
-        },
-        _count: {
-          select: { transactions: true },
-        },
-      },
-    }),
-    prisma.inventoryItem.count({ where }),
-  ]);
-
-  // Filter low stock in memory if requested (comparing quantity <= reorderThreshold)
-  let resultItems = items;
-  if (stockStatus === "low_stock") {
-    resultItems = items.filter(
-      (item) => Number(item.quantity) > 0 && Number(item.quantity) <= Number(item.reorderThreshold)
-    );
-  }
-
-  return {
-    items: resultItems,
-    pagination: {
-      page,
-      pageSize,
-      totalCount,
-      totalPages: Math.ceil(totalCount / pageSize),
-    },
-  };
+/**
+ * Sorts items by variantId ascending to guarantee consistent acquisition lock order.
+ */
+function sortItems<T extends { variantId: string }>(items: T[]): T[] {
+  return [...items].sort((a, b) => a.variantId.localeCompare(b.variantId));
 }
 
-export async function getInventoryItemById(id: string) {
-  return prisma.inventoryItem.findUnique({
-    where: { id },
-    include: {
-      supplier: true,
-      transactions: {
-        orderBy: { createdAt: "desc" },
-        take: 20,
-      },
-    },
-  });
-}
-
-export async function createInventoryItem(
-  data: InventoryItemCreateInput,
-  actorId: string,
-  branchId?: string | null
+/**
+ * Reserve stock for an online checkout intent (15-minute soft hold).
+ * Decrements Available, increments Reserved.
+ */
+export async function reserveStock(
+  items: StockReservationItem[],
+  operationReference: string,
+  tx?: Prisma.TransactionClient
 ) {
-  const { costPerUnit, ...rest } = data;
+  const client = tx || prisma;
+  const sorted = sortItems(items);
 
-  const item = await prisma.inventoryItem.create({
-    data: {
-      ...rest,
-      branchId: branchId || undefined,
-      costPerUnit: costPerUnit ? new Prisma.Decimal(costPerUnit) : null,
-      quantity: new Prisma.Decimal(rest.quantity),
-      reorderThreshold: new Prisma.Decimal(rest.reorderThreshold),
-    },
-  });
+  const executeInTransaction = async (trx: Prisma.TransactionClient) => {
+    for (const item of sorted) {
+      if (item.quantity <= 0) continue;
 
-  // Initial stock transaction if quantity > 0
-  if (data.quantity > 0) {
-    await prisma.inventoryTransaction.create({
-      data: {
-        inventoryItemId: item.id,
-        type: InventoryTransactionType.STOCK_IN,
-        quantity: new Prisma.Decimal(data.quantity),
-        previousQuantity: new Prisma.Decimal(0),
-        newQuantity: new Prisma.Decimal(data.quantity),
-        unitCost: costPerUnit ? new Prisma.Decimal(costPerUnit) : null,
-        reference: "Initial Stock Record",
-        performedBy: actorId,
-      },
-    });
+      // Deterministic row locking
+      const [variant] = await trx.$queryRaw<
+        { id: string; available_quantity: number; reserved_quantity: number }[]
+      >`
+        SELECT id, available_quantity, reserved_quantity 
+        FROM product_variants 
+        WHERE id = ${item.variantId} 
+        FOR UPDATE
+      `;
+
+      if (!variant) {
+        throw new NotFoundError("ProductVariant", item.variantId);
+      }
+
+      if (variant.available_quantity < item.quantity) {
+        throw new ConflictError(
+          `Insufficient stock available for variant ${item.variantId}. Requested: ${item.quantity}, Available: ${variant.available_quantity}`
+        );
+      }
+
+      await trx.productVariant.update({
+        where: { id: item.variantId },
+        data: {
+          availableQuantity: { decrement: item.quantity },
+          reservedQuantity: { increment: item.quantity },
+        },
+      });
+
+      await trx.inventoryTransaction.create({
+        data: {
+          operationReference,
+          variantId: item.variantId,
+          sourceState: InventoryState.AVAILABLE,
+          destinationState: InventoryDestinationState.RESERVED,
+          quantity: item.quantity,
+          reason: "Checkout reservation hold (15m TTL)",
+        },
+      });
+    }
+  };
+
+  if (tx) {
+    await executeInTransaction(tx);
+  } else {
+    await prisma.$transaction(executeInTransaction);
   }
-
-  await logAudit({
-    userId: actorId,
-    action: "create",
-    entityType: "inventory",
-    entityId: item.id,
-    newValue: { name: item.name, sku: item.sku, quantity: Number(item.quantity) },
-  });
-
-  return item;
 }
 
-export async function updateInventoryItem(
-  id: string,
-  data: InventoryItemUpdateInput,
-  actorId: string
+/**
+ * Transition reserved stock to allocated upon verified payment capture.
+ * Decrements Reserved, increments Allocated. Available quantity is untouched.
+ */
+export async function allocateReservedStock(
+  orderId: string,
+  items: StockReservationItem[],
+  tx: Prisma.TransactionClient
 ) {
-  const { costPerUnit, quantity, reorderThreshold, ...rest } = data;
+  const sorted = sortItems(items);
 
-  const item = await prisma.inventoryItem.update({
-    where: { id },
-    data: {
-      ...rest,
-      ...(costPerUnit !== undefined ? { costPerUnit: costPerUnit ? new Prisma.Decimal(costPerUnit) : null } : {}),
-      ...(quantity !== undefined ? { quantity: new Prisma.Decimal(quantity) } : {}),
-      ...(reorderThreshold !== undefined ? { reorderThreshold: new Prisma.Decimal(reorderThreshold) } : {}),
-    },
-  });
+  for (const item of sorted) {
+    if (item.quantity <= 0) continue;
 
-  await logAudit({
-    userId: actorId,
-    action: "update",
-    entityType: "inventory",
-    entityId: id,
-    newValue: { updatedFields: Object.keys(data) },
-  });
+    // Lock variant row
+    await tx.$queryRaw`
+      SELECT id, reserved_quantity, allocated_quantity 
+      FROM product_variants 
+      WHERE id = ${item.variantId} 
+      FOR UPDATE
+    `;
 
-  return item;
-}
-
-export async function recordStockAdjustment(data: StockAdjustmentInput, actorId: string) {
-  const { inventoryItemId, type, quantity, unitCost, reference, notes } = data;
-
-  const result = await prisma.$transaction(async (tx) => {
-    const currentItem = await tx.inventoryItem.findUnique({
-      where: { id: inventoryItemId },
-    });
-
-    if (!currentItem) {
-      throw new Error("Inventory item not found");
-    }
-
-    const prevQty = Number(currentItem.quantity);
-    let newQty = prevQty;
-
-    switch (type) {
-      case "STOCK_IN":
-      case "RETURN":
-        newQty = prevQty + Number(quantity);
-        break;
-      case "STOCK_OUT":
-      case "DAMAGED":
-        newQty = Math.max(0, prevQty - Number(quantity));
-        break;
-      case "ADJUSTMENT":
-        newQty = Number(quantity); // Set absolute quantity
-        break;
-    }
-
-    // 1. Update Inventory item quantity
-    const updatedItem = await tx.inventoryItem.update({
-      where: { id: inventoryItemId },
+    await tx.productVariant.update({
+      where: { id: item.variantId },
       data: {
-        quantity: new Prisma.Decimal(newQty),
+        reservedQuantity: { decrement: item.quantity },
+        allocatedQuantity: { increment: item.quantity },
       },
     });
 
-    // 2. Create Audit Transaction Record
-    const transaction = await tx.inventoryTransaction.create({
+    await tx.inventoryTransaction.create({
       data: {
-        inventoryItemId,
-        type: type as InventoryTransactionType,
-        quantity: new Prisma.Decimal(quantity),
-        previousQuantity: new Prisma.Decimal(prevQty),
-        newQuantity: new Prisma.Decimal(newQty),
-        unitCost: unitCost ? new Prisma.Decimal(unitCost) : currentItem.costPerUnit,
-        reference: reference || null,
-        notes: notes || null,
-        performedBy: actorId,
+        operationReference: orderId,
+        variantId: item.variantId,
+        sourceState: InventoryState.RESERVED,
+        destinationState: InventoryDestinationState.ALLOCATED,
+        quantity: item.quantity,
+        reason: "Payment verified: allocated for packing",
+      },
+    });
+  }
+}
+
+/**
+ * Direct allocation for COD orders (bypasses Reserved soft hold).
+ * Decrements Available, increments Allocated.
+ */
+export async function allocateCodStock(
+  orderId: string,
+  items: StockReservationItem[],
+  tx: Prisma.TransactionClient
+) {
+  const sorted = sortItems(items);
+
+  for (const item of sorted) {
+    if (item.quantity <= 0) continue;
+
+    const [variant] = await tx.$queryRaw<
+      { id: string; available_quantity: number }[]
+    >`
+      SELECT id, available_quantity 
+      FROM product_variants 
+      WHERE id = ${item.variantId} 
+      FOR UPDATE
+    `;
+
+    if (!variant || variant.available_quantity < item.quantity) {
+      throw new ConflictError(
+        `Insufficient available stock for COD order on variant ${item.variantId}`
+      );
+    }
+
+    await tx.productVariant.update({
+      where: { id: item.variantId },
+      data: {
+        availableQuantity: { decrement: item.quantity },
+        allocatedQuantity: { increment: item.quantity },
       },
     });
 
-    return { updatedItem, transaction };
-  });
-
-  await logAudit({
-    userId: actorId,
-    action: "update",
-    entityType: "inventory",
-    entityId: inventoryItemId,
-    newValue: {
-      type,
-      quantity,
-      newTotalQuantity: Number(result.updatedItem.quantity),
-      reference,
-    },
-  });
-
-  return result;
+    await tx.inventoryTransaction.create({
+      data: {
+        operationReference: orderId,
+        variantId: item.variantId,
+        sourceState: InventoryState.AVAILABLE,
+        destinationState: InventoryDestinationState.ALLOCATED,
+        quantity: item.quantity,
+        reason: "COD order placed: directly allocated for packing",
+      },
+    });
+  }
 }
 
-export async function deleteInventoryItem(id: string, actorId: string) {
-  const item = await prisma.inventoryItem.update({
-    where: { id },
-    data: { isActive: false },
-  });
+/**
+ * Release expired soft hold reservation back to available inventory.
+ * Decrements Reserved, increments Available.
+ */
+export async function releaseReservedStock(
+  operationReference: string,
+  items: StockReservationItem[],
+  tx?: Prisma.TransactionClient
+) {
+  const client = tx || prisma;
+  const sorted = sortItems(items);
 
-  await logAudit({
-    userId: actorId,
-    action: "delete",
-    entityType: "inventory",
-    entityId: id,
-    newValue: { name: item.name, sku: item.sku },
-  });
+  const executeRelease = async (trx: Prisma.TransactionClient) => {
+    for (const item of sorted) {
+      if (item.quantity <= 0) continue;
 
-  return item;
-}
+      await trx.$queryRaw`
+        SELECT id, reserved_quantity, available_quantity 
+        FROM product_variants 
+        WHERE id = ${item.variantId} 
+        FOR UPDATE
+      `;
 
-export async function getInventoryStats(branchId?: string | null) {
-  const where: Prisma.InventoryItemWhereInput = {
-    isActive: true,
-    ...(branchId ? { branchId } : {}),
+      await trx.productVariant.update({
+        where: { id: item.variantId },
+        data: {
+          reservedQuantity: { decrement: item.quantity },
+          availableQuantity: { increment: item.quantity },
+        },
+      });
+
+      await trx.inventoryTransaction.create({
+        data: {
+          operationReference,
+          variantId: item.variantId,
+          sourceState: InventoryState.RESERVED,
+          destinationState: InventoryDestinationState.AVAILABLE,
+          quantity: item.quantity,
+          reason: "Reservation TTL expired: restored to available stock",
+        },
+      });
+    }
   };
 
-  const [allItems, suppliersCount] = await Promise.all([
-    prisma.inventoryItem.findMany({
-      where,
-      select: {
-        quantity: true,
-        reorderThreshold: true,
-        costPerUnit: true,
-        type: true,
-      },
-    }),
-    prisma.supplier.count({ where: { isActive: true } }),
-  ]);
+  if (tx) {
+    await executeRelease(tx);
+  } else {
+    await prisma.$transaction(executeRelease);
+  }
+}
 
-  const totalItems = allItems.length;
-  let lowStockCount = 0;
-  let outOfStockCount = 0;
-  let totalStockValuation = 0;
-  let fabricMetersCount = 0;
+/**
+ * Late payment recovery: Attempt allocation if stock is available;
+ * If exhausted in the interim, flags out-of-stock condition.
+ */
+export async function recheckAndAllocateLateStock(
+  orderId: string,
+  items: StockReservationItem[],
+  tx: Prisma.TransactionClient
+): Promise<{ allocated: boolean; reason?: string }> {
+  const sorted = sortItems(items);
 
-  for (const item of allItems) {
-    const qty = Number(item.quantity);
-    const threshold = Number(item.reorderThreshold);
-    const cost = Number(item.costPerUnit || 0);
+  // Check all items under row lock
+  for (const item of sorted) {
+    const [variant] = await tx.$queryRaw<
+      { id: string; available_quantity: number }[]
+    >`
+      SELECT id, available_quantity 
+      FROM product_variants 
+      WHERE id = ${item.variantId} 
+      FOR UPDATE
+    `;
 
-    totalStockValuation += qty * cost;
-
-    if (qty === 0) {
-      outOfStockCount++;
-    } else if (qty <= threshold) {
-      lowStockCount++;
-    }
-
-    if (item.type === "FABRIC") {
-      fabricMetersCount += qty;
+    if (!variant || variant.available_quantity < item.quantity) {
+      return {
+        allocated: false,
+        reason: "PAYMENT_RECEIVED_OUT_OF_STOCK",
+      };
     }
   }
 
-  return {
-    totalItems,
-    lowStockCount,
-    outOfStockCount,
-    totalStockValuation,
-    fabricMetersCount,
-    suppliersCount,
-  };
+  // All available, allocate directly
+  for (const item of sorted) {
+    await tx.productVariant.update({
+      where: { id: item.variantId },
+      data: {
+        availableQuantity: { decrement: item.quantity },
+        allocatedQuantity: { increment: item.quantity },
+      },
+    });
+
+    await tx.inventoryTransaction.create({
+      data: {
+        operationReference: orderId,
+        variantId: item.variantId,
+        sourceState: InventoryState.AVAILABLE,
+        destinationState: InventoryDestinationState.ALLOCATED,
+        quantity: item.quantity,
+        reason: "Late payment recovery: successfully re-allocated from available stock",
+      },
+    });
+  }
+
+  return { allocated: true };
+}
+
+/**
+ * Order Dispatch: Physical stock exit from warehouse.
+ * Decrements Allocated and transitions to DISPATCHED_EXIT.
+ */
+export async function dispatchOrderStock(
+  orderId: string,
+  items: StockReservationItem[],
+  tx: Prisma.TransactionClient
+) {
+  const sorted = sortItems(items);
+
+  for (const item of sorted) {
+    if (item.quantity <= 0) continue;
+
+    await tx.$queryRaw`
+      SELECT id, allocated_quantity 
+      FROM product_variants 
+      WHERE id = ${item.variantId} 
+      FOR UPDATE
+    `;
+
+    await tx.productVariant.update({
+      where: { id: item.variantId },
+      data: {
+        allocatedQuantity: { decrement: item.quantity },
+      },
+    });
+
+    await tx.inventoryTransaction.create({
+      data: {
+        operationReference: orderId,
+        variantId: item.variantId,
+        sourceState: InventoryState.ALLOCATED,
+        destinationState: InventoryDestinationState.DISPATCHED_EXIT,
+        quantity: item.quantity,
+        reason: "Order dispatched: physical warehouse stock exit",
+      },
+    });
+  }
+}
+
+/**
+ * Return Disposition: Record inspected return items into sellable (Available)
+ * or damaged (DamagedQuarantine).
+ */
+export async function recordReturnDisposition(
+  returnNumber: string,
+  variantId: string,
+  sellableQty: number,
+  damagedQty: number,
+  tx: Prisma.TransactionClient
+) {
+  const total = sellableQty + damagedQty;
+  if (total <= 0) return;
+
+  await tx.$queryRaw`
+    SELECT id, return_pending_quantity, available_quantity, damaged_quarantine_quantity 
+    FROM product_variants 
+    WHERE id = ${variantId} 
+    FOR UPDATE
+  `;
+
+  await tx.productVariant.update({
+    where: { id: variantId },
+    data: {
+      returnPendingQuantity: { decrement: total },
+      ...(sellableQty > 0 ? { availableQuantity: { increment: sellableQty } } : {}),
+      ...(damagedQty > 0 ? { damagedQuarantineQuantity: { increment: damagedQty } } : {}),
+    },
+  });
+
+  if (sellableQty > 0) {
+    await tx.inventoryTransaction.create({
+      data: {
+        operationReference: returnNumber,
+        variantId,
+        sourceState: InventoryState.RETURN_PENDING,
+        destinationState: InventoryDestinationState.AVAILABLE,
+        quantity: sellableQty,
+        reason: "Return inspection approved: restocked to available",
+      },
+    });
+  }
+
+  if (damagedQty > 0) {
+    await tx.inventoryTransaction.create({
+      data: {
+        operationReference: returnNumber,
+        variantId,
+        sourceState: InventoryState.RETURN_PENDING,
+        destinationState: InventoryDestinationState.DAMAGED_QUARANTINE,
+        quantity: damagedQty,
+        reason: "Return inspection completed: damaged quarantined",
+      },
+    });
+  }
 }

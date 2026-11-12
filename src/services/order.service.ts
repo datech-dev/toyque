@@ -1,506 +1,298 @@
 import { prisma } from "@/lib/prisma";
 import {
-  Prisma,
+  OrderChannel,
   OrderStatus,
-  Priority,
   PaymentStatus,
-  PaymentMethod,
-  PaymentType,
-  QuotationStatus,
+  PaymentRecordStatus,
+  OutboxJobType,
 } from "@prisma/client";
 import {
-  OrderCreateInput,
-  OrderStatusUpdateInput,
-  OrderPaymentRecordInput,
-  QuotationCreateInput,
-  OrderSearchInput,
-} from "@/lib/validations/order";
-import { logAudit } from "./audit.service";
+  allocateCodStock,
+  reserveStock,
+  dispatchOrderStock,
+} from "./inventory.service";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+
+export interface CreateOrderInput {
+  channel: OrderChannel;
+  channelOrderId?: string;
+  customerId: string;
+  items: {
+    variantId: string;
+    quantity: number;
+    externalLineId?: string;
+  }[];
+  shippingAddress: {
+    recipientName: string;
+    phone: string;
+    line1: string;
+    line2?: string;
+    city: string;
+    state: string;
+    pincode: string;
+  };
+  discountAmount?: number;
+  shippingAmount?: number;
+  isCod?: boolean;
+}
 
 /**
- * Orders & Quotations Engine for Aazhi Designer Studio
+ * Generate human-readable order number (e.g. RA-ORD-0001)
  */
-
-export async function generateOrderNumber(): Promise<string> {
-  const currentYear = new Date().getFullYear();
+async function generateOrderNumber(): Promise<string> {
   const count = await prisma.order.count();
-  const nextNum = (count + 1).toString().padStart(4, "0");
-  return `AZ-${currentYear}-${nextNum}`;
+  const sequence = String(count + 1).padStart(5, "0");
+  return `RA-ORD-${sequence}`;
 }
 
-export async function generateQuotationNumber(): Promise<string> {
-  const currentYear = new Date().getFullYear();
-  const count = await prisma.quotation.count();
-  const nextNum = (count + 1).toString().padStart(4, "0");
-  return `QT-${currentYear}-${nextNum}`;
-}
-
-export async function generatePaymentNumber(): Promise<string> {
-  const currentYear = new Date().getFullYear();
-  const count = await prisma.payment.count();
-  const nextNum = (count + 1).toString().padStart(4, "0");
-  return `PAY-${currentYear}-${nextNum}`;
-}
-
-export async function createOrder(data: OrderCreateInput, actorId: string) {
+/**
+ * Create Order with immutable financial and address snapshots
+ */
+export async function createOrder(input: CreateOrderInput) {
   const {
+    channel,
+    channelOrderId,
     customerId,
-    branchId,
-    salespersonId,
-    priority = "MEDIUM",
-    expectedDeliveryDate,
-    notes,
-    taxPercent = 5,
-    discountAmount = 0,
     items,
-    advancePayment,
-  } = data;
+    shippingAddress,
+    discountAmount = 0,
+    shippingAmount = 0,
+    isCod = false,
+  } = input;
 
-  // 1. Calculate line totals
-  let rawSubtotal = 0;
-  const processedItems = items.map((item) => {
-    const itemSubtotal = item.unitPrice * item.quantity;
-    rawSubtotal += itemSubtotal;
-
-    return {
-      description: item.name,
-      productId: item.productId || null,
-      customizations: item.customizations || null,
-      notes: item.notes || null,
-      unitPrice: new Prisma.Decimal(item.unitPrice),
-      quantity: item.quantity,
-      totalPrice: new Prisma.Decimal(itemSubtotal),
-    };
-  });
-
-  const orderTaxable = Math.max(0, rawSubtotal - discountAmount);
-  const totalTaxAmount = (orderTaxable * taxPercent) / 100;
-  const orderTotalAmount = orderTaxable + totalTaxAmount;
-
-  const initialPaidAmount = advancePayment?.amount ? Number(advancePayment.amount) : 0;
-  let paymentStatus: PaymentStatus = PaymentStatus.UNPAID;
-  if (initialPaidAmount >= orderTotalAmount && orderTotalAmount > 0) {
-    paymentStatus = PaymentStatus.FULLY_PAID;
-  } else if (initialPaidAmount > 0) {
-    paymentStatus = PaymentStatus.PARTIALLY_PAID;
+  if (items.length === 0) {
+    throw new ValidationError("Order must contain at least one item");
   }
 
-  const balance = Math.max(0, orderTotalAmount - initialPaidAmount);
-  const orderNumber = await generateOrderNumber();
+  return await prisma.$transaction(async (tx) => {
+    // 1. Fetch variant prices and details under transaction
+    const variantIds = items.map((i) => i.variantId);
+    const variants = await tx.productVariant.findMany({
+      where: { id: { in: variantIds } },
+    });
 
-  // 2. Atomic Database Transaction
-  const order = await prisma.$transaction(async (tx) => {
-    let effectiveBranchId = branchId;
-    if (!effectiveBranchId) {
-      const defaultBranch = await tx.branch.findFirst();
-      effectiveBranchId = defaultBranch?.id || null;
+    if (variants.length !== items.length) {
+      throw new NotFoundError("One or more product variants were not found");
     }
 
-    // A. Create Order
-    const createdOrder = await tx.order.create({
+    let subtotalAmount = 0;
+    const orderItemsData = items.map((item) => {
+      const v = variants.find((varItem) => varItem.id === item.variantId)!;
+      const unitSelling = Number(v.sellingPrice);
+      const unitCost = Number(v.costPrice);
+      subtotalAmount += unitSelling * item.quantity;
+
+      return {
+        variantId: item.variantId,
+        externalLineId: item.externalLineId || null,
+        quantity: item.quantity,
+        packedQuantity: 0,
+        dispatchedQuantity: 0,
+        isPacked: false,
+        costPriceSnapshot: unitCost,
+        sellingPriceSnapshot: unitSelling,
+      };
+    });
+
+    const totalAmount = Math.max(0, subtotalAmount - discountAmount + shippingAmount);
+    const amountDue = totalAmount; // Immutable snapshot
+    const orderNumber = await generateOrderNumber();
+
+    // 2. Create the Order
+    const order = await tx.order.create({
       data: {
         orderNumber,
         customerId,
-        branchId: effectiveBranchId,
-        salespersonId: salespersonId || actorId,
-        status: OrderStatus.CONFIRMED,
-        priority: priority as Priority,
-        expectedDeliveryDate: expectedDeliveryDate || null,
-        notes: notes || null,
-        subtotal: new Prisma.Decimal(rawSubtotal),
-        discountAmount: new Prisma.Decimal(discountAmount),
-        taxPercent: new Prisma.Decimal(taxPercent),
-        taxAmount: new Prisma.Decimal(totalTaxAmount),
-        total: new Prisma.Decimal(orderTotalAmount),
-        advancePaid: new Prisma.Decimal(initialPaidAmount),
-        balance: new Prisma.Decimal(balance),
-        paymentStatus,
+        channel,
+        channelOrderId: channelOrderId || null,
+        amountDue,
+        totalAmount,
+        subtotalAmount,
+        discountAmount,
+        shippingAmount,
+        cogsDispatched: 0,
+        status: isCod ? OrderStatus.CONFIRMED : OrderStatus.PENDING_PAYMENT,
+        paymentStatus: isCod ? PaymentStatus.UNPAID_COD : PaymentStatus.PENDING,
+        shippingName: shippingAddress.recipientName,
+        shippingPhone: shippingAddress.phone,
+        shippingAddressLine1: shippingAddress.line1,
+        shippingAddressLine2: shippingAddress.line2 || null,
+        shippingCity: shippingAddress.city,
+        shippingState: shippingAddress.state,
+        shippingPincode: shippingAddress.pincode,
         items: {
-          create: processedItems,
+          create: orderItemsData,
         },
       },
       include: {
-        customer: true,
         items: true,
       },
     });
 
-    // B. Record initial advance payment if provided
-    if (initialPaidAmount > 0 && advancePayment) {
-      const paymentNumber = await generatePaymentNumber();
+    // 3. Stock Transition & Payment Initialization
+    const reservationItems = items.map((i) => ({
+      variantId: i.variantId,
+      quantity: i.quantity,
+    }));
+
+    if (isCod) {
+      // Direct stock allocation for COD
+      await allocateCodStock(order.id, reservationItems, tx);
+
+      // Create COD payment record in PENDING state
       await tx.payment.create({
         data: {
-          paymentNumber,
-          orderId: createdOrder.id,
-          customerId,
-          amount: new Prisma.Decimal(initialPaidAmount),
-          method: advancePayment.method as PaymentMethod,
-          type: PaymentType.ADVANCE,
-          referenceNumber: advancePayment.referenceNumber || null,
-          notes: advancePayment.notes || "Advance payment received at booking",
-          recordedById: actorId,
+          orderId: order.id,
+          paymentNumber: `RA-PAY-${order.orderNumber.replace("RA-ORD-", "")}`,
+          provider: "COD",
+          amount: amountDue,
+          status: PaymentRecordStatus.PENDING,
         },
+      });
+
+      // Enqueue order confirmation outbox job
+      await tx.outboxJob.create({
+        data: {
+          jobType: OutboxJobType.WHATSAPP_CONFIRMATION,
+          orderId: order.id,
+          payload: { orderNumber: order.orderNumber, phone: shippingAddress.phone },
+        },
+      });
+    } else {
+      // 15-minute soft hold for online checkout
+      await reserveStock(reservationItems, order.id, tx);
+    }
+
+    return order;
+  });
+}
+
+/**
+ * Scan-to-Pack item verification
+ */
+export async function packOrderItem(orderId: string, orderItemId: string, barcodeOrSku: string) {
+  return await prisma.$transaction(async (tx) => {
+    const item = await tx.orderItem.findUnique({
+      where: { id: orderItemId },
+      include: { variant: true },
+    });
+
+    if (!item || item.orderId !== orderId) {
+      throw new NotFoundError("OrderItem", orderItemId);
+    }
+
+    // Verify barcode or SKU match
+    const isMatch =
+      item.variant.barcode === barcodeOrSku || item.variant.sku === barcodeOrSku;
+
+    if (!isMatch) {
+      throw new ConflictError(
+        `Scanned barcode/SKU '${barcodeOrSku}' does not match expected variant '${item.variant.sku}'`
+      );
+    }
+
+    if (item.packedQuantity >= item.quantity) {
+      throw new ConflictError("Item has already been fully packed");
+    }
+
+    const newPackedQty = item.packedQuantity + 1;
+    const isNowPacked = newPackedQty === item.quantity;
+
+    await tx.orderItem.update({
+      where: { id: orderItemId },
+      data: {
+        packedQuantity: newPackedQty,
+        isPacked: isNowPacked,
+      },
+    });
+
+    // Check if entire order is now packed
+    const allItems = await tx.orderItem.findMany({ where: { orderId } });
+    const isEntireOrderPacked = allItems.every((i) =>
+      i.id === orderItemId ? isNowPacked : i.isPacked
+    );
+
+    if (isEntireOrderPacked) {
+      await tx.order.update({
+        where: { id: orderId },
+        data: { status: OrderStatus.PACKED },
       });
     }
 
-    // C. Update Customer Lifetime Metrics
-    await tx.customer.update({
-      where: { id: customerId },
-      data: {
-        totalOrders: { increment: 1 },
-        totalLifetimeValue: { increment: orderTotalAmount },
-      },
-    });
-
-    return createdOrder;
-  });
-
-  await logAudit({
-    userId: actorId,
-    action: "create",
-    entityType: "order",
-    entityId: order.id,
-    newValue: {
-      orderNumber: order.orderNumber,
-      customerId: order.customerId,
-      total: orderTotalAmount,
-      itemsCount: items.length,
-    },
-  });
-
-  return order;
-}
-
-export async function getOrders(query: OrderSearchInput) {
-  const {
-    search,
-    status,
-    priority,
-    paymentStatus,
-    customerId,
-    page = 1,
-    pageSize = 20,
-    sortBy = "createdAt",
-    sortOrder = "desc",
-  } = query;
-
-  const where: Prisma.OrderWhereInput = {
-    ...(status && status !== "ALL" ? { status: status as OrderStatus } : {}),
-    ...(priority && priority !== "ALL" ? { priority: priority as Priority } : {}),
-    ...(paymentStatus && paymentStatus !== "ALL"
-      ? { paymentStatus: paymentStatus as PaymentStatus }
-      : {}),
-    ...(customerId ? { customerId } : {}),
-  };
-
-  if (search && search.trim() !== "") {
-    const term = search.trim();
-    where.OR = [
-      { orderNumber: { contains: term, mode: "insensitive" } },
-      { customer: { fullName: { contains: term, mode: "insensitive" } } },
-      { customer: { phone: { contains: term } } },
-      { customer: { whatsappNumber: { contains: term } } },
-      { notes: { contains: term, mode: "insensitive" } },
-      { items: { some: { description: { contains: term, mode: "insensitive" } } } },
-    ];
-  }
-
-  const skip = (page - 1) * pageSize;
-
-  const [orders, totalCount] = await Promise.all([
-    prisma.order.findMany({
-      where,
-      skip,
-      take: pageSize,
-      orderBy: { [sortBy]: sortOrder },
-      include: {
-        customer: {
-          select: {
-            id: true,
-            fullName: true,
-            phone: true,
-            whatsappNumber: true,
-            instagramUsername: true,
-          },
-        },
-        items: {
-          select: {
-            id: true,
-            description: true,
-            quantity: true,
-            totalPrice: true,
-          },
-        },
-        salesperson: {
-          select: { id: true, name: true },
-        },
-      },
-    }),
-    prisma.order.count({ where }),
-  ]);
-
-  return {
-    orders,
-    pagination: {
-      page,
-      pageSize,
-      totalCount,
-      totalPages: Math.ceil(totalCount / pageSize),
-    },
-  };
-}
-
-export async function getOrderById(id: string) {
-  return prisma.order.findUnique({
-    where: { id },
-    include: {
-      customer: {
-        include: {
-          addresses: { where: { isDefault: true } },
-          tags: { include: { tag: true } },
-        },
-      },
-      branch: true,
-      salesperson: {
-        select: { id: true, name: true, role: true },
-      },
-      assignedTailor: {
-        select: { id: true, name: true, role: true },
-      },
-      items: {
-        include: {
-          product: {
-            include: { images: true },
-          },
-        },
-      },
-      payments: {
-        orderBy: { createdAt: "desc" },
-        include: {
-          recordedBy: {
-            select: { id: true, name: true },
-          },
-        },
-      },
-      measurementProfile: {
-        include: {
-          template: true,
-          values: true,
-        },
-      },
-    },
+    return { success: true, itemPacked: isNowPacked, orderPacked: isEntireOrderPacked };
   });
 }
 
-export async function updateOrderStatus(
-  id: string,
-  newStatus: OrderStatus,
-  notes: string | null | undefined,
-  actorId: string
+/**
+ * Dispatch Order with recorded fulfillment COGS and Outbox Notification
+ */
+export async function dispatchOrder(
+  orderId: string,
+  courierName: string,
+  trackingNumber: string
 ) {
-  const order = await prisma.order.update({
-    where: { id },
-    data: {
-      status: newStatus,
-      ...(notes ? { notes } : {}),
-    },
-    include: { customer: true },
-  });
-
-  await logAudit({
-    userId: actorId,
-    action: "status_change",
-    entityType: "order",
-    entityId: id,
-    newValue: { status: newStatus, notes },
-  });
-
-  return order;
-}
-
-export async function recordOrderPayment(data: OrderPaymentRecordInput, actorId: string) {
-  const { orderId, amount, method, type, referenceNumber, notes } = data;
-
-  const paymentNumber = await generatePaymentNumber();
-
-  const payment = await prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUniqueOrThrow({
+  return await prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({
       where: { id: orderId },
-      select: { customerId: true, total: true, advancePaid: true },
+      include: { items: true },
     });
 
-    const newAdvanceTotal = Number(order.advancePaid) + Number(amount);
-    const orderTotal = Number(order.total);
-    const newBalance = Math.max(0, orderTotal - newAdvanceTotal);
-
-    let paymentStatus: PaymentStatus = PaymentStatus.PARTIALLY_PAID;
-    if (newAdvanceTotal >= orderTotal) {
-      paymentStatus = PaymentStatus.FULLY_PAID;
+    if (!order) {
+      throw new NotFoundError("Order", orderId);
     }
 
-    // 1. Create payment record
-    const createdPayment = await tx.payment.create({
-      data: {
-        paymentNumber,
-        orderId,
-        customerId: order.customerId,
-        amount: new Prisma.Decimal(amount),
-        method: method as PaymentMethod,
-        type: type as PaymentType,
-        referenceNumber: referenceNumber || null,
-        notes: notes || null,
-        recordedById: actorId,
-      },
-    });
+    if (order.status !== OrderStatus.PACKED) {
+      throw new ConflictError(
+        `Order ${order.orderNumber} cannot be dispatched from status '${order.status}'. Must be PACKED.`
+      );
+    }
 
-    // 2. Update order advance, balance, and status
-    await tx.order.update({
+    // Update line item dispatched quantities and compute total dispatched COGS
+    let totalCogs = 0;
+    const dispatchItems = [];
+
+    for (const item of order.items) {
+      await tx.orderItem.update({
+        where: { id: item.id },
+        data: { dispatchedQuantity: item.packedQuantity },
+      });
+
+      totalCogs += Number(item.costPriceSnapshot) * item.packedQuantity;
+      dispatchItems.push({
+        variantId: item.variantId,
+        quantity: item.packedQuantity,
+      });
+    }
+
+    // Physical stock exit
+    await dispatchOrderStock(order.id, dispatchItems, tx);
+
+    const now = new Date();
+    const updatedOrder = await tx.order.update({
       where: { id: orderId },
       data: {
-        advancePaid: new Prisma.Decimal(newAdvanceTotal),
-        balance: new Prisma.Decimal(newBalance),
-        paymentStatus,
+        status: OrderStatus.DISPATCHED,
+        dispatchedAt: now,
+        cogsDispatched: totalCogs,
+        courierName,
+        trackingNumber,
       },
     });
 
-    return createdPayment;
-  });
-
-  await logAudit({
-    userId: actorId,
-    action: "update",
-    entityType: "payment",
-    entityId: payment.id,
-    newValue: { orderId, amount, method },
-  });
-
-  return payment;
-}
-
-export async function getOrderStats() {
-  const [
-    activeOrders,
-    inProduction,
-    readyForTrial,
-    urgentOrders,
-    monthlyDelivered,
-  ] = await Promise.all([
-    prisma.order.count({
-      where: {
-        status: {
-          notIn: [OrderStatus.DELIVERED, OrderStatus.CANCELLED, OrderStatus.COMPLETED],
+    // Durable Outbox notification
+    await tx.outboxJob.create({
+      data: {
+        jobType: OutboxJobType.WHATSAPP_DISPATCH,
+        orderId: order.id,
+        payload: {
+          orderNumber: order.orderNumber,
+          courier: courierName,
+          trackingNumber,
+          phone: order.shippingPhone,
         },
       },
-    }),
-    prisma.order.count({
-      where: {
-        status: {
-          in: [OrderStatus.CUTTING, OrderStatus.STITCHING, OrderStatus.FINISHING],
-        },
-      },
-    }),
-    prisma.order.count({
-      where: {
-        status: OrderStatus.READY,
-      },
-    }),
-    prisma.order.count({
-      where: {
-        priority: Priority.URGENT,
-        status: { notIn: [OrderStatus.DELIVERED, OrderStatus.CANCELLED, OrderStatus.COMPLETED] },
-      },
-    }),
-    prisma.order.count({
-      where: {
-        status: OrderStatus.DELIVERED,
-        updatedAt: {
-          gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-        },
-      },
-    }),
-  ]);
+    });
 
-  return {
-    activeOrders,
-    inProduction,
-    readyForTrial,
-    urgentOrders,
-    monthlyDelivered,
-  };
-}
-
-// Quotations Service
-
-export async function getQuotations() {
-  return prisma.quotation.findMany({
-    orderBy: { createdAt: "desc" },
-    include: {
-      customer: {
-        select: {
-          id: true,
-          fullName: true,
-          phone: true,
-          whatsappNumber: true,
-        },
-      },
-      items: true,
-    },
+    return updatedOrder;
   });
-}
-
-export async function createQuotation(data: QuotationCreateInput, actorId: string) {
-  const { customerId, validUntil, notes, taxPercent = 5, discountAmount = 0, items } = data;
-
-  let rawSubtotal = 0;
-  const processedItems = items.map((item) => {
-    const itemSubtotal = item.unitPrice * item.quantity;
-    rawSubtotal += itemSubtotal;
-
-    return {
-      description: item.description,
-      productId: item.productId || null,
-      notes: item.notes || null,
-      unitPrice: new Prisma.Decimal(item.unitPrice),
-      quantity: item.quantity,
-      totalPrice: new Prisma.Decimal(itemSubtotal),
-    };
-  });
-
-  const quoteTaxable = Math.max(0, rawSubtotal - discountAmount);
-  const totalTaxAmount = (quoteTaxable * taxPercent) / 100;
-  const quoteTotalAmount = quoteTaxable + totalTaxAmount;
-
-  const quoteNumber = await generateQuotationNumber();
-
-  const quotation = await prisma.quotation.create({
-    data: {
-      quoteNumber,
-      customerId,
-      status: QuotationStatus.DRAFT,
-      validUntil: validUntil || null,
-      notes: notes || null,
-      subtotal: new Prisma.Decimal(rawSubtotal),
-      discountAmount: new Prisma.Decimal(discountAmount),
-      taxPercent: new Prisma.Decimal(taxPercent),
-      taxAmount: new Prisma.Decimal(totalTaxAmount),
-      total: new Prisma.Decimal(quoteTotalAmount),
-      items: {
-        create: processedItems,
-      },
-    },
-    include: {
-      customer: true,
-      items: true,
-    },
-  });
-
-  await logAudit({
-    userId: actorId,
-    action: "create",
-    entityType: "order",
-    entityId: quotation.id,
-    newValue: { quoteNumber, total: quoteTotalAmount },
-  });
-
-  return quotation;
 }
