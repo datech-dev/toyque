@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
-import { getProductById, getProductCategories } from "@/services/product.service";
+import { getProductById, getCategories } from "@/services/product.service";
 import { ProductForm } from "@/components/products/product-form";
-import { PageHeader } from "@/components/shared/page-header";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   const { id } = await params;
   const [product, categories] = await Promise.all([
     getProductById(id),
-    getProductCategories(),
+    getCategories(),
   ]);
 
   if (!product) {
@@ -25,49 +26,57 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   const initialData = {
     id: product.id,
     name: product.name,
-    sku: product.sku,
+    slug: product.slug,
     description: product.description || "",
-    categoryId: product.categoryId || "",
-    collection: product.collection || "",
-    price: Number(product.price),
-    costPrice: product.costPrice ? Number(product.costPrice) : undefined,
-    salePrice: product.salePrice ? Number(product.salePrice) : undefined,
-    availableQuantity: product.availableQuantity,
-    lowStockThreshold: product.lowStockThreshold,
-    fabric: product.fabric || "",
-    color: product.color || "",
-    sizeOptions: product.sizeOptions,
-    isCustomizable: product.isCustomizable,
+    categoryId: product.categoryId,
+    targetAgeGroup: product.targetAgeGroup || "All Ages",
+    material: product.material || "",
+    dimensions: product.dimensions || "",
     isActive: product.isActive,
     images: product.images.map((img) => ({
       id: img.id,
-      url: img.url,
+      url: img.imageUrl,
       altText: img.altText,
       isPrimary: img.isPrimary,
       sortOrder: img.sortOrder,
     })),
     variants: product.variants.map((v) => ({
       id: v.id,
-      name: v.name,
       sku: v.sku,
-      size: v.size,
-      color: v.color,
-      price: v.price ? Number(v.price) : undefined,
-      stock: v.stock,
+      variantName: v.variantName,
+      color: v.color || "",
+      sizeOrStyle: v.sizeOrStyle || "",
+      packCount: v.packCount,
+      costPrice: Number(v.costPrice),
+      sellingPrice: Number(v.sellingPrice),
+      mrp: v.mrp ? Number(v.mrp) : undefined,
+      barcode: v.barcode || "",
+      availableQuantity: v.availableQuantity,
       isActive: v.isActive,
     })),
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={`Edit Design: ${product.name}`}
-        subtitle={`SKU: ${product.sku} • Update design details, fabric options, images, and variant prices.`}
-      />
+    <div className="p-6 space-y-6 max-w-4xl mx-auto">
+      <Link
+        href={`/products/${product.id}`}
+        className="text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-1"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" /> Back to Product
+      </Link>
+
+      <div>
+        <h1 className="text-xl font-bold font-heading text-foreground">
+          Edit Product: {product.name}
+        </h1>
+        <p className="text-xs text-muted-foreground">
+          Update product descriptions, specifications, pricing, and variants.
+        </p>
+      </div>
 
       <ProductForm
         categories={categories}
-        initialData={initialData}
+        initialData={initialData as any}
         isEditing={true}
       />
     </div>

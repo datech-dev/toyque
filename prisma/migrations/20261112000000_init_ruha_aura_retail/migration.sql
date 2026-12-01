@@ -575,3 +575,4 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER trg_check_cumulative_refunds
 BEFORE INSERT OR UPDATE ON "payment_refunds"
 FOR EACH ROW EXECUTE FUNCTION check_cumulative_refund_amount();
+

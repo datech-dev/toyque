@@ -101,3 +101,4 @@ describe("Inventory State Machine Transitions", () => {
     expect(stock.damagedQuarantine).toBe(1);
   });
 });
+

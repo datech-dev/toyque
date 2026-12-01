@@ -55,3 +55,4 @@ describe("Storefront Filters & Variant Attribute Resolution", () => {
     expect(getStockBadge(0)).toEqual({ label: "Out of Stock", variant: "ruby" });
   });
 });
+

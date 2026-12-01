@@ -7,7 +7,6 @@ import {
   createStaffUser,
   updateStaffRole,
   toggleStaffStatus,
-  updateUserPermissions,
   CreateStaffUserInput,
 } from "@/services/staff.service";
 
@@ -68,25 +67,6 @@ export async function toggleStaffStatusAction(userId: string, isActive: boolean)
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to update status",
-    };
-  }
-}
-
-export async function updateUserPermissionsAction(userId: string, permissionIds: string[]) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return { success: false, error: "Unauthorized. Please sign in." };
-  }
-
-  try {
-    await updateUserPermissions(userId, permissionIds, session.user.id);
-    revalidatePath("/staff");
-    return { success: true };
-  } catch (error) {
-    console.error("Error updating user permissions:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to update permissions",
     };
   }
 }

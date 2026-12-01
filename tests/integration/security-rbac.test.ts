@@ -47,3 +47,4 @@ describe("Server-Side RBAC Enforcement Gates", () => {
     expect(() => assertRoleAccess(UserRole.OWNER, "OWNER")).not.toThrow();
   });
 });
+

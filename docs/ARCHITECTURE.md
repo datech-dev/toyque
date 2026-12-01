@@ -85,8 +85,9 @@ All versions are strictly resolved from `package-lock.json` with zero version ra
 ┌────────────────────────────────────────────────────────────────────────┐           │
 │                         EXTERNAL GATEWAYS & APIS                       │           │
 │  - Payment Gateway (Razorpay/Cashfree/PhonePe) ────────────────────────────────────┘
-│  - Meta WhatsApp Cloud API                                             │
-│  - Amazon / Meesho Portals (CSV Ingest)                                │
+│  - Meta WhatsApp Cloud & Instagram Graph API (EAA & IGAA tokens)       │
+│  - Amazon India SP-API (LWA OAuth 2.0 + /api/webhooks/amazon)          │
+│  - Meesho Supplier Partner API (/api/webhooks/meesho & CSV fallback)   │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 

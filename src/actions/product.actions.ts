@@ -12,7 +12,10 @@ import {
   createProduct,
   updateProduct,
   deleteProduct,
+  createCategory,
 } from "@/services/product.service";
+import { getNextSequentialSku } from "@/services/barcode.service";
+import { prisma } from "@/lib/prisma";
 
 export async function createProductAction(data: ProductCreateInput) {
   const session = await auth();
@@ -87,6 +90,53 @@ export async function deleteProductAction(id: string) {
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to delete product.",
+    };
+  }
+}
+
+export async function createCategoryAction(name: string, description?: string) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { success: false, error: "Unauthorized. Please sign in." };
+  }
+
+  if (!name || name.trim().length < 2) {
+    return { success: false, error: "Category name must be at least 2 characters." };
+  }
+
+  try {
+    const category = await createCategory(name, description);
+    revalidatePath("/products");
+    revalidatePath("/products/new");
+    return { success: true, data: category };
+  } catch (error) {
+    console.error("Failed to create category:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to create category.",
+    };
+  }
+}
+
+export async function getNextSkuAction(
+  categoryId: string,
+  variantIndex: number = 0,
+  totalCount: number = 1
+) {
+  try {
+    const category = await prisma.productCategory.findUnique({
+      where: { id: categoryId },
+      select: { slug: true, name: true },
+    });
+
+    const categorySlugOrName = category?.slug || category?.name || "general";
+    const sku = await getNextSequentialSku(categorySlugOrName, variantIndex, totalCount);
+    return { success: true, sku, barcode: sku };
+  } catch (error) {
+    console.error("Failed to generate next SKU:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to compute next SKU.",
     };
   }
 }

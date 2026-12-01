@@ -55,6 +55,11 @@ export const pincodeSchema = z
   .optional()
   .or(z.literal(""));
 
+export const pincodeRequiredSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, "Enter a valid 6-digit pincode");
+
 // Pagination query params
 export const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

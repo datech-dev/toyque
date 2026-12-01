@@ -1,96 +1,96 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Sparkles, Scissors, Heart, ArrowRight } from "lucide-react";
+import { Sparkles, ShieldCheck, Heart, ArrowRight } from "lucide-react";
 
 export const metadata = {
-  title: "About Our Atelier & Craftsmanship | AAZHI",
-  description: "Learn about AAZHI's heritage craftsmanship, pure handloom silks, and bespoke bridal tailoring based in Chennai.",
+  title: "About Ruha Aura | Playful Elegance & Joyful Retail",
+  description: "Learn about Ruha Aura's world of joyful children's toys, handcrafted hair accessories, and sparkling jewellery designed for childhood wonder.",
 };
 
 export default function AboutPage() {
   return (
-    <div className="bg-[#F5F0E8] min-h-screen py-16">
+    <div className="bg-[#FDFBF7] min-h-screen py-16">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <span className="text-xs uppercase tracking-[0.3em] text-[#806C59] font-medium font-sans block">
-            The Atelier Story
+          <span className="text-xs uppercase tracking-[0.3em] text-[#6B7280] font-medium font-sans block">
+            The Ruha Aura Story
           </span>
-          <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-normal text-[#352A24] tracking-tight">
-            Tradition, Handcrafted with Soul.
+          <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-normal text-[#1F2421] tracking-tight">
+            Curating Joy, Wonder & Everyday Sparkle.
           </h1>
-          <div className="w-16 h-px bg-[#713D45] mx-auto mt-4" />
+          <div className="w-16 h-px bg-[#1F2421] mx-auto mt-4" />
         </div>
 
         {/* Hero Editorial Image */}
-        <div className="relative h-[420px] sm:h-[520px] rounded-xl overflow-hidden shadow-xl bg-[#352A24]">
+        <div className="relative h-[420px] sm:h-[520px] rounded-xl overflow-hidden shadow-xl bg-[#1F2421]">
           <Image
-            src="https://images.unsplash.com/photo-1596783074418-c999c853114d?w=1400&q=85"
-            alt="AAZHI Atelier Chennai"
+            src="/products/catalog/brand_story.webp"
+            alt="Ruha Aura Children's Collection"
             fill
             priority
             sizes="100vw"
             className="object-cover"
           />
-          <div className="absolute inset-0 bg-[#352A24]/20" />
+          <div className="absolute inset-0 bg-[#1F2421]/10" />
         </div>
 
         {/* Narrative Section */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 text-sm text-[#806C59] font-light leading-relaxed">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 text-sm text-[#6B7280] font-light leading-relaxed">
           <div className="space-y-4">
-            <h2 className="font-heading text-2xl font-normal text-[#352A24]">
-              Rooted in Chennai&apos;s Textile Heart
+            <h2 className="font-heading text-2xl font-normal text-[#1F2421]">
+              Playful Luxury for Growing Smiles
             </h2>
             <p>
-              AAZHI was established with a singular vision: to honour South India&apos;s extraordinary textile legacy while sculpting modern, contemporary silhouettes for the discerning woman.
+              Ruha Aura was born from a simple conviction: childhood should be filled with wholesome joy, tactile discovery, and whimsical beauty.
             </p>
             <p>
-              Located on TTK Road in Alwarpet, our studio brings together master pattern-makers, traditional zardosi artisans, and handloom weavers from Kanchipuram, Chanderi, and Banaras.
+              From handcrafted wooden developmental puzzles to buttery-soft satin scrunchies and delicate kid-safe jewellery, every product in our collection is curated with love and obsessive attention to quality.
             </p>
           </div>
 
           <div className="space-y-4">
-            <h2 className="font-heading text-2xl font-normal text-[#352A24]">
-              The Bespoke Philosophy
+            <h2 className="font-heading text-2xl font-normal text-[#1F2421]">
+              Safety, Craft & Timeless Charm
             </h2>
             <p>
-              We reject mass production and fleeting trends. Every bridal blouse, customized kurti, and silk saree is tailored to individual measurements with generous inner margins and hand-finished hems.
+              We believe everyday playthings and accessories should withstand the boundless energy of growing little ones. That is why our toys use certified non-toxic paints, smooth organic wood, and rounded corners.
             </p>
             <p>
-              Whether it is an intricate peacock zardosi border or a handwoven gold tissue drape, our creations are designed to be treasured as heirlooms passed across generations.
+              Whether you are curating birthday return hampers or gifting a timeless keepsake, Ruha Aura turns simple moments into cherished memories.
             </p>
           </div>
         </div>
 
         {/* Values Pillar Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-[#927B6B]/20">
-          <div className="p-6 bg-white rounded-lg border border-[#927B6B]/20 shadow-sm space-y-2">
-            <Sparkles className="w-6 h-6 text-[#713D45]" />
-            <h3 className="font-heading text-lg font-semibold text-[#352A24]">
-              Pure Silk Certification
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-[#EAE4DC]">
+          <div className="p-6 bg-white rounded-lg border border-[#EAE4DC] shadow-sm space-y-2">
+            <ShieldCheck className="w-6 h-6 text-[#9A6B00]" />
+            <h3 className="font-heading text-lg font-semibold text-[#1F2421]">
+              100% Child-Safe Materials
             </h3>
-            <p className="text-xs text-[#806C59] font-light">
-              Only authentic raw silk, Kanchipuram mulberry silk, and hand-loomed textiles are curated.
+            <p className="text-xs text-[#6B7280] font-light">
+              Every toy and hair accessory complies with stringent child-safe standards and BPA-free finishes.
             </p>
           </div>
 
-          <div className="p-6 bg-white rounded-lg border border-[#927B6B]/20 shadow-sm space-y-2">
-            <Scissors className="w-6 h-6 text-[#713D45]" />
-            <h3 className="font-heading text-lg font-semibold text-[#352A24]">
-              Master Pattern Cut
+          <div className="p-6 bg-white rounded-lg border border-[#EAE4DC] shadow-sm space-y-2">
+            <Sparkles className="w-6 h-6 text-[#9A6B00]" />
+            <h3 className="font-heading text-lg font-semibold text-[#1F2421]">
+              Handcrafted Charm
             </h3>
-            <p className="text-xs text-[#806C59] font-light">
-              Precision 10-point measurement templates guaranteeing a glove-like contour and comfortable fit.
+            <p className="text-xs text-[#6B7280] font-light">
+              Intricately detailed hair bows, gemstone clips, and delightful jewellery that inspire confidence.
             </p>
           </div>
 
-          <div className="p-6 bg-white rounded-lg border border-[#927B6B]/20 shadow-sm space-y-2">
-            <Heart className="w-6 h-6 text-[#713D45]" />
-            <h3 className="font-heading text-lg font-semibold text-[#352A24]">
-              Artisan Sustenance
+          <div className="p-6 bg-white rounded-lg border border-[#EAE4DC] shadow-sm space-y-2">
+            <Heart className="w-6 h-6 text-[#9A6B00]" />
+            <h3 className="font-heading text-lg font-semibold text-[#1F2421]">
+              Curated with Care
             </h3>
-            <p className="text-xs text-[#806C59] font-light">
-              Supporting traditional embroiderers and weavers through ethical studio partnerships.
+            <p className="text-xs text-[#6B7280] font-light">
+              Thoughtful gifting and quick dispatch so every celebration arrives right on time.
             </p>
           </div>
         </div>
@@ -99,9 +99,9 @@ export default function AboutPage() {
         <div className="text-center pt-8">
           <Link
             href="/shop"
-            className="inline-flex items-center gap-3 bg-[#713D45] text-white px-8 py-3.5 text-xs font-semibold tracking-widest uppercase rounded shadow hover:bg-[#713D45]/90 transition-colors"
+            className="inline-flex items-center gap-3 bg-[#1F2421] text-white px-8 py-3.5 text-xs font-semibold tracking-widest uppercase rounded shadow hover:bg-[#1F2421]/90 transition-colors"
           >
-            <span>Explore Our Creations</span>
+            <span>Explore The Collection</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -109,4 +109,3 @@ export default function AboutPage() {
     </div>
   );
 }
-

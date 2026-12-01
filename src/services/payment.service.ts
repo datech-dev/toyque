@@ -384,3 +384,86 @@ export function verifyInvoiceToken(
 
   return crypto.timingSafeEqual(Buffer.from(token, "utf-8"), Buffer.from(expectedToken, "utf-8"));
 }
+
+export async function getPaymentsList(query: { search?: string; page?: number; pageSize?: number } = {}) {
+  const { search, page = 1, pageSize = 20 } = query;
+  const where: any = {};
+
+  if (search && search.trim() !== "") {
+    const term = search.trim();
+    where.OR = [
+      { paymentNumber: { contains: term, mode: "insensitive" } },
+      { provider: { contains: term, mode: "insensitive" } },
+      { providerTransactionId: { contains: term, mode: "insensitive" } },
+      { order: { orderNumber: { contains: term, mode: "insensitive" } } },
+      { order: { customer: { fullName: { contains: term, mode: "insensitive" } } } },
+    ];
+  }
+
+  const skip = (page - 1) * pageSize;
+
+  const [items, totalCount, aggregatePaid] = await Promise.all([
+    prisma.payment.findMany({
+      where,
+      skip,
+      take: pageSize,
+      orderBy: { createdAt: "desc" },
+      include: {
+        order: {
+          include: {
+            customer: true,
+          },
+        },
+        refunds: true,
+      },
+    }),
+    prisma.payment.count({ where }),
+    prisma.payment.aggregate({
+      where: { status: "PAID" },
+      _sum: { amount: true },
+      _count: { id: true },
+    }),
+  ]);
+
+  return {
+    items,
+    pagination: {
+      page,
+      pageSize,
+      totalCount,
+      totalPages: Math.ceil(totalCount / pageSize),
+    },
+    totalPaidAmount: Number(aggregatePaid._sum.amount || 0),
+    totalPaidCount: aggregatePaid._count.id,
+  };
+}
+
+export async function getPaymentDetails(id: string) {
+  const payment = await prisma.payment.findUnique({
+    where: { id },
+    include: {
+      order: {
+        include: {
+          customer: true,
+          items: {
+            include: {
+              variant: {
+                include: {
+                  product: true,
+                },
+              },
+            },
+          },
+        },
+      },
+      refunds: true,
+      attempts: true,
+    },
+  });
+
+  if (!payment) {
+    throw new Error("Payment record not found");
+  }
+
+  return payment;
+}

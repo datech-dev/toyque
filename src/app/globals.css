@@ -33,6 +33,13 @@
   --accent-gold-decorative: #D4AF37;
   --accent-gold-text: #9A6B00;
 
+  /* Section Palette Tokens */
+  --section-blush: #F7E8EC;
+  --section-blush-accent: #873F55;
+  --section-sage: #EDF3E8;
+  --section-charcoal: #202321;
+  --section-ivory: #FAF8F4;
+
   /* Functional Feedback Tokens */
   --success: #2D6A4F;
   --warning: #B45309;
@@ -71,9 +78,21 @@
   --chart-5: #BE185D;
 
   /* Fonts */
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
   --font-heading: 'Plus Jakarta Sans', sans-serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
+
+  /* Reference Storefront Palette */
+  --cream: #fbf7f0;
+  --paper: #fffcf6;
+  --plum: #460329;
+  --plum-dark: #32021d;
+  --ink: #3e2934;
+  --copper: #c58b72;
+  --blush: #efddd5;
+  --line: #e3d7cd;
+  --muted-brand: #968078;
 }
 
 .dark {
@@ -138,6 +157,12 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-gold-decorative: var(--accent-gold-decorative);
   --color-accent-gold-text: var(--accent-gold-text);
+  --color-gold-decorative: var(--accent-gold-decorative);
+  --color-gold-text: var(--accent-gold-text);
+  --color-gold: var(--accent-gold-decorative);
+  --color-ivory: var(--background);
+  --color-charcoal: var(--foreground);
+  --color-cream: var(--surface-subtle);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
@@ -228,6 +253,47 @@
   background: linear-gradient(90deg, var(--muted) 25%, transparent 50%, var(--muted) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* --- Floating & 3D Depth Animations --- */
+@keyframes float-gentle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes float-delayed {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(8px);
+  }
+}
+
+@keyframes bounce-subtle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-bounce-subtle {
+  animation: bounce-subtle 3s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: float-gentle 6s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float-delayed 7s ease-in-out infinite;
+  animation-delay: -3s;
 }
 
 /* --- Safe area for mobile bottom nav --- */

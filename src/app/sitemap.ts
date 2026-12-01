@@ -2,7 +2,7 @@ import { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://aazhistore.zetalink.cloud";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://ruhaaura.com";
 
   // Static core routes
   const routes: MetadataRoute.Sitemap = [
@@ -47,7 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Dynamic Product routes
   try {
     const products = await prisma.product.findMany({
-      where: { isArchived: false, isActive: true },
+      where: { isActive: true },
       select: { id: true, updatedAt: true },
     });
 

@@ -23,3 +23,4 @@ describe("Barcode & SKU Formatting (Code 128 Thermal Specs)", () => {
     expect(isCode128Compliant("RA-CL-01-🔥")).toBe(false); // Non-ASCII emoji rejected
   });
 });
+

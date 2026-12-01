@@ -1,41 +1,34 @@
 import Link from "next/link";
 import { formatCurrency } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Phone,
   MessageSquare,
+  MapPin,
   Eye,
   Plus,
-  Scissors,
-  MapPin,
+  Users,
+  CheckCircle2,
+  Sparkles,
 } from "lucide-react";
-import { InstagramIcon } from "@/components/shared/icons";
-import { buttonVariants } from "@/components/ui/button";
 
 interface CustomerWithDetails {
   id: string;
   fullName: string;
-  preferredName: string | null;
-  phone: string | null;
+  phone: string;
   whatsappNumber: string | null;
-  instagramUsername: string | null;
   email: string | null;
-  source: string;
+  transactionalOptIn: boolean;
+  marketingOptIn: boolean;
+  vipCommunityJoined: boolean;
   totalOrders: number;
-  totalLifetimeValue: unknown;
-  tags: {
-    tag: {
-      id: string;
-      name: string;
-      color: string;
-    };
-  }[];
+  lifetimeValue: unknown;
   addresses: {
     city: string;
-    state: string | null;
+    state: string;
   }[];
-  _count: {
+  _count?: {
     orders: number;
-    measurementProfiles: number;
   };
 }
 
@@ -48,13 +41,13 @@ export function CustomerListTable({ customers }: CustomerListTableProps) {
     return (
       <div className="bg-card rounded-xl border border-border p-12 text-center shadow-sm">
         <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
-          <Scissors className="w-6 h-6" />
+          <Users className="w-6 h-6" />
         </div>
         <h3 className="text-base font-semibold font-heading text-foreground">
-          No clients found
+          No customers found
         </h3>
         <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
-          No boutique customer profiles match the current filter or search criteria.
+          No customer records match the current filter or search criteria.
         </p>
         <div className="mt-4">
           <Link
@@ -65,7 +58,7 @@ export function CustomerListTable({ customers }: CustomerListTableProps) {
             })}
           >
             <Plus className="w-4 h-4 mr-1.5" />
-            Register New Client
+            Add Customer
           </Link>
         </div>
       </div>
@@ -78,12 +71,12 @@ export function CustomerListTable({ customers }: CustomerListTableProps) {
         <table className="w-full text-sm text-left">
           <thead className="text-xs uppercase bg-muted/40 text-muted-foreground border-b border-border">
             <tr>
-              <th className="py-3 px-4 font-semibold">Client</th>
-              <th className="py-3 px-4 font-semibold">Contact & Social</th>
+              <th className="py-3 px-4 font-semibold">Customer</th>
+              <th className="py-3 px-4 font-semibold">Contact</th>
+              <th className="py-3 px-4 font-semibold">Consent &amp; VIP</th>
               <th className="py-3 px-4 font-semibold">Location</th>
-              <th className="py-3 px-4 font-semibold">Tags</th>
               <th className="py-3 px-4 font-semibold text-center">Orders</th>
-              <th className="py-3 px-4 font-semibold text-right">Lifetime Spend</th>
+              <th className="py-3 px-4 font-semibold text-right">Lifetime Value</th>
               <th className="py-3 px-4 font-semibold text-right">Actions</th>
             </tr>
           </thead>
@@ -95,14 +88,11 @@ export function CustomerListTable({ customers }: CustomerListTableProps) {
                 ? `91${whatsappClean}`
                 : whatsappClean;
 
-              const cleanInsta = customer.instagramUsername?.replace(/^@/, "");
-
               return (
                 <tr
                   key={customer.id}
                   className="hover:bg-muted/30 transition-colors group"
                 >
-                  {/* Client Name & Avatar */}
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center flex-shrink-0 text-sm font-heading border border-primary/20">
@@ -115,33 +105,22 @@ export function CustomerListTable({ customers }: CustomerListTableProps) {
                         >
                           {customer.fullName}
                         </Link>
-                        <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
-                          <span className="capitalize">{customer.source.toLowerCase().replace("_", " ")}</span>
-                          {customer._count.measurementProfiles > 0 && (
-                            <>
-                              <span>•</span>
-                              <span className="text-primary font-medium">
-                                {customer._count.measurementProfiles} measurement profile(s)
-                              </span>
-                            </>
-                          )}
-                        </div>
+                        {customer.email && (
+                          <p className="text-[11px] text-muted-foreground">{customer.email}</p>
+                        )}
                       </div>
                     </div>
                   </td>
 
-                  {/* Contact Shortcuts */}
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-2">
-                      {customer.phone && (
-                        <a
-                          href={`tel:${customer.phone}`}
-                          className="w-7 h-7 rounded-md bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
-                          title={`Call ${customer.phone}`}
-                        >
-                          <Phone className="w-3.5 h-3.5" />
-                        </a>
-                      )}
+                      <a
+                        href={`tel:${customer.phone}`}
+                        className="w-7 h-7 rounded-md bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                        title={`Call ${customer.phone}`}
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                      </a>
 
                       {formattedWA && (
                         <a
@@ -149,80 +128,62 @@ export function CustomerListTable({ customers }: CustomerListTableProps) {
                           target="_blank"
                           rel="noopener noreferrer"
                           className="w-7 h-7 rounded-md bg-emerald-50 text-emerald-600 hover:bg-emerald-100 flex items-center justify-center transition-colors"
-                          title={`Chat on WhatsApp (${customer.whatsappNumber || customer.phone})`}
+                          title={`WhatsApp (${customer.whatsappNumber || customer.phone})`}
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
                         </a>
                       )}
 
-                      {cleanInsta && (
-                        <a
-                          href={`https://instagram.com/${cleanInsta}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-7 h-7 rounded-md bg-pink-50 text-pink-600 hover:bg-pink-100 flex items-center justify-center transition-colors"
-                          title={`View Instagram Profile (@${cleanInsta})`}
-                        >
-                          <InstagramIcon className="w-3.5 h-3.5" />
-                        </a>
-                      )}
-
                       <span className="text-xs text-muted-foreground ml-1">
-                        {customer.phone || customer.email || "No direct phone"}
+                        {customer.phone}
                       </span>
                     </div>
                   </td>
 
-                  {/* Location */}
+                  <td className="py-3.5 px-4 text-xs">
+                    <div className="flex items-center gap-1.5">
+                      {customer.transactionalOptIn && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                          Transactional
+                        </span>
+                      )}
+                      {customer.marketingOptIn && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-500/10 text-blue-700 dark:text-blue-300">
+                          Marketing
+                        </span>
+                      )}
+                      {customer.vipCommunityJoined && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 flex items-center gap-0.5">
+                          <Sparkles className="w-2.5 h-2.5" /> VIP
+                        </span>
+                      )}
+                      {!customer.transactionalOptIn && !customer.marketingOptIn && (
+                        <span className="text-muted-foreground/60">—</span>
+                      )}
+                    </div>
+                  </td>
+
                   <td className="py-3.5 px-4 text-xs text-muted-foreground">
                     {defaultAddr ? (
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-muted-foreground flex-shrink-0" />
-                        {defaultAddr.city}
-                        {defaultAddr.state ? `, ${defaultAddr.state}` : ""}
+                        {defaultAddr.city}, {defaultAddr.state}
                       </span>
                     ) : (
                       <span className="text-muted-foreground/60">—</span>
                     )}
                   </td>
 
-                  {/* Tags */}
-                  <td className="py-3.5 px-4">
-                    <div className="flex flex-wrap gap-1 max-w-[180px]">
-                      {customer.tags.length === 0 ? (
-                        <span className="text-xs text-muted-foreground/60">—</span>
-                      ) : (
-                        customer.tags.map(({ tag }) => (
-                          <span
-                            key={tag.id}
-                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold"
-                            style={{
-                              backgroundColor: `${tag.color}15`,
-                              color: tag.color,
-                              borderColor: `${tag.color}40`,
-                              borderWidth: "1px",
-                            }}
-                          >
-                            {tag.name}
-                          </span>
-                        ))
-                      )}
-                    </div>
-                  </td>
-
-                  {/* Orders count */}
                   <td className="py-3.5 px-4 text-center">
                     <span className="font-semibold text-foreground">
-                      {customer.totalOrders || customer._count.orders}
+                      {customer.totalOrders || customer._count?.orders || 0}
                     </span>
                   </td>
 
-                  {/* Lifetime Value */}
                   <td className="py-3.5 px-4 text-right font-semibold font-heading text-foreground">
-                    {formatCurrency(Number(customer.totalLifetimeValue || 0))}
+                    {formatCurrency(Number(customer.lifetimeValue || 0))}
                   </td>
 
-                  {/* Actions */}
                   <td className="py-3.5 px-4 text-right">
                     <div className="flex items-center justify-end gap-1.5">
                       <Link
@@ -234,18 +195,7 @@ export function CustomerListTable({ customers }: CustomerListTableProps) {
                         })}
                       >
                         <Eye className="w-3.5 h-3.5 mr-1" />
-                        Profile
-                      </Link>
-                      <Link
-                        href={`/orders/new?customerId=${customer.id}`}
-                        className={buttonVariants({
-                          variant: "outline",
-                          size: "sm",
-                          className: "h-8 px-2.5 text-xs text-primary border-primary/30 hover:bg-primary/10",
-                        })}
-                      >
-                        <Plus className="w-3.5 h-3.5 mr-1" />
-                        Order
+                        View
                       </Link>
                     </div>
                   </td>

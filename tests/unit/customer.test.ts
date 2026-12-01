@@ -5,21 +5,19 @@ import {
 } from "@/lib/validations/customer";
 
 describe("Customer CRM Validation & Business Logic", () => {
-  it("should validate a complete boutique customer profile", () => {
+  it("should validate a complete Ruha Aura customer profile with addresses and opt-ins", () => {
     const validCustomer = {
       fullName: "Priya Sundaram",
-      preferredName: "Priya",
       phone: "9876543210",
       whatsappNumber: "9876543210",
-      instagramUsername: "@priya_bride",
       email: "priya@example.com",
-      preferredChannel: "WHATSAPP" as const,
-      source: "INSTAGRAM" as const,
-      notes: "Prefers deep back blouse with pearl embroidery",
-      tags: ["Bridal", "VIP"],
+      transactionalOptIn: true,
+      marketingOptIn: true,
+      vipCommunityJoined: false,
       addresses: [
         {
-          label: "Home",
+          recipientName: "Priya Sundaram",
+          phone: "9876543210",
           line1: "42 Cathedral Road",
           city: "Chennai",
           state: "Tamil Nadu",
@@ -46,10 +44,9 @@ describe("Customer CRM Validation & Business Logic", () => {
   it("should parse customer search and sort query parameters", () => {
     const query = {
       search: "priya",
-      source: "INSTAGRAM",
       page: "2",
       pageSize: "25",
-      sortBy: "totalLifetimeValue",
+      sortBy: "lifetimeValue",
       sortOrder: "desc",
     };
 
@@ -58,20 +55,22 @@ describe("Customer CRM Validation & Business Logic", () => {
     if (parsed.success) {
       expect(parsed.data.page).toBe(2);
       expect(parsed.data.pageSize).toBe(25);
-      expect(parsed.data.sortBy).toBe("totalLifetimeValue");
+      expect(parsed.data.sortBy).toBe("lifetimeValue");
     }
   });
 
-  it("should allow minimal customer with just fullName and default source", () => {
+  it("should allow customer profile with required fullName and phone", () => {
     const minimal = {
       fullName: "Divya Ramesh",
+      phone: "9123456789",
     };
 
     const parsed = customerCreateSchema.safeParse(minimal);
     expect(parsed.success).toBe(true);
     if (parsed.success) {
-      expect(parsed.data.source).toBe("WALK_IN");
-      expect(parsed.data.preferredChannel).toBe("WHATSAPP");
+      expect(parsed.data.fullName).toBe("Divya Ramesh");
+      expect(parsed.data.transactionalOptIn).toBe(false);
+      expect(parsed.data.marketingOptIn).toBe(false);
     }
   });
 });

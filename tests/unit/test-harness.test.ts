@@ -22,3 +22,4 @@ describe("Test Harness Verification", () => {
     expect(fs.existsSync(playwrightConfigPath)).toBe(true);
   });
 });
+

@@ -34,3 +34,4 @@ describe("Returns After Dispatch & Realized Profit Persistence", () => {
     expect(contributionProfit).toBe(-425); // Accurately registers the net loss without dropping order
   });
 });
+

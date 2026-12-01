@@ -71,3 +71,4 @@ describe("Pre-Send WhatsApp Consent Verification", () => {
     expect(result.cancellationReason).toBe("CONSENT_REVOKED");
   });
 });
+

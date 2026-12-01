@@ -4,22 +4,26 @@ import { useState } from "react";
 import {
   Search,
   Bell,
-  Plus,
   Menu,
   X,
-  Users,
-  Target,
-  ShoppingBag,
-  FileText,
-  CreditCard,
-  Ruler,
-  Package,
   LogOut,
-  User,
   Settings,
+  Store,
+  LayoutDashboard,
+  ShoppingBag,
+  Package,
+  Tag,
+  Warehouse,
+  Barcode,
+  RotateCcw,
+  Users,
+  CreditCard,
+  BarChart3,
+  UserCog,
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 
 interface TopbarProps {
@@ -30,184 +34,219 @@ interface TopbarProps {
   } | null;
 }
 
-const quickActions = [
-  { label: "New Order", href: "/orders/new", icon: ShoppingBag },
-  { label: "New Customer", href: "/customers/new", icon: Users },
-  { label: "New Product", href: "/products/new", icon: Package },
-  { label: "Stock Intake", href: "/inventory/new", icon: ShoppingBag },
-  { label: "Record Payment", href: "/payments/new", icon: CreditCard },
+const mobileDrawerItems = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/orders", label: "Orders", icon: ShoppingBag },
+  { href: "/pos", label: "Point of Sale (POS)", icon: Store },
+  { href: "/products", label: "Products & Catalog", icon: Package },
+  { href: "/barcode-labels", label: "Barcode Labels", icon: Tag },
+  { href: "/inventory", label: "Inventory & Stock", icon: Warehouse },
+  { href: "/scan-to-pack", label: "Scan to Pack", icon: Barcode },
+  { href: "/returns", label: "Returns & Restock", icon: RotateCcw },
+  { href: "/customers", label: "Customers & CRM", icon: Users },
+  { href: "/payments", label: "Payments", icon: CreditCard },
+  { href: "/reports", label: "Profitability Reports", icon: BarChart3 },
+  { href: "/staff", label: "Staff & RBAC", icon: UserCog },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function Topbar({ user }: TopbarProps) {
-  const [showQuickActions, setShowQuickActions] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [showMobileDrawer, setShowMobileDrawer] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const pathname = usePathname();
 
-  // Get the current page title
-  const getPageTitle = () => {
-    if (pathname === "/") return "Dashboard";
-    const segment = pathname.split("/")[1];
-    return segment
-      ? segment.charAt(0).toUpperCase() + segment.slice(1)
-      : "Dashboard";
-  };
-
   return (
-    <header className="sticky top-0 z-40 flex items-center h-16 px-4 lg:px-6 bg-card border-b border-border">
-      {/* Mobile menu button */}
-      <button
-        className="lg:hidden mr-3 p-2 -ml-2 rounded-md hover:bg-muted transition-colors"
-        onClick={() => setShowMobileMenu(!showMobileMenu)}
-        aria-label="Toggle menu"
-      >
-        <Menu className="w-5 h-5" />
-      </button>
+    <header className="sticky top-0 z-30 flex items-center justify-between h-14 sm:h-16 px-4 lg:px-6 bg-white border-b border-[#EAE4DC] shadow-xs">
+      {/* Left: Mobile Menu Button & Brand Logo */}
+      <div className="flex items-center gap-3">
+        <button
+          className="lg:hidden p-2 rounded-xl text-[#202321] hover:bg-[#FAF6F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] transition-colors"
+          onClick={() => setShowMobileDrawer(!showMobileDrawer)}
+          aria-label="Toggle navigation drawer"
+          aria-expanded={showMobileDrawer}
+        >
+          {showMobileDrawer ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
 
-      {/* Page title (mobile) / Search (desktop) */}
-      <div className="flex-1 flex items-center">
-        <h2 className="lg:hidden text-lg font-semibold font-heading">
-          {getPageTitle()}
-        </h2>
-
-        {/* Search bar - desktop */}
-        <div className="hidden lg:flex items-center flex-1 max-w-md">
-          <div className="relative w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search customers, orders, products..."
-              className="w-full pl-10 pr-4 py-2 text-sm bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring focus:bg-card transition-colors"
+        <Link
+          href="/dashboard"
+          className="flex items-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] rounded-lg transition-opacity hover:opacity-90"
+          aria-label="Ruha Aura Dashboard"
+        >
+          <div className="relative w-32 h-9 sm:w-36 sm:h-10 md:w-40 md:h-11 max-h-[48px] flex items-center">
+            <Image
+              src="/images/logo.png"
+              alt="Ruha Aura"
+              fill
+              sizes="(max-width: 640px) 128px, 160px"
+              className="object-contain object-left"
+              priority
             />
-            <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground bg-muted rounded border">
-              ⌘K
-            </kbd>
           </div>
+        </Link>
+      </div>
+
+      {/* Center: Global Search (Desktop) */}
+      <div className="flex-1 max-w-md mx-4 hidden md:flex items-center">
+        <div className="relative w-full">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search customers, orders, products, SKUs..."
+            className="w-full pl-10 pr-12 py-1.5 text-xs bg-[#FAF8F5] border border-[#EAE4DC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#B38B45]/40 focus:bg-white transition-all text-[#202321] placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-[#B38B45]"
+          />
+          <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono font-medium text-slate-400 bg-white border border-[#EAE4DC] rounded-md">
+            ⌘K
+          </kbd>
         </div>
       </div>
 
-      {/* Right actions */}
-      <div className="flex items-center gap-1">
-        {/* Search - mobile */}
-        <button className="lg:hidden p-2 rounded-md hover:bg-muted transition-colors">
-          <Search className="w-5 h-5 text-muted-foreground" />
-        </button>
-
-        {/* Quick add */}
-        <div className="relative">
-          <button
-            onClick={() => {
-              setShowQuickActions(!showQuickActions);
-              setShowUserMenu(false);
-            }}
-            className="p-2 rounded-md hover:bg-muted transition-colors"
-            aria-label="Quick actions"
-          >
-            <Plus className="w-5 h-5 text-muted-foreground" />
-          </button>
-
-          {showQuickActions && (
-            <>
-              <div
-                className="fixed inset-0 z-40"
-                onClick={() => setShowQuickActions(false)}
-              />
-              <div className="absolute right-0 top-full mt-2 w-52 bg-card rounded-lg border border-border shadow-lg z-50 py-1">
-                {quickActions.map((action) => {
-                  const Icon = action.icon;
-                  return (
-                    <Link
-                      key={action.href}
-                      href={action.href}
-                      onClick={() => setShowQuickActions(false)}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted transition-colors"
-                    >
-                      <Icon className="w-4 h-4 text-muted-foreground" />
-                      {action.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Notifications */}
+      {/* Right: Notifications & User Profile */}
+      <div className="flex items-center gap-2">
+        {/* Notification Bell */}
         <Link
           href="/notifications"
-          className="relative p-2 rounded-md hover:bg-muted transition-colors"
-          aria-label="Notifications"
+          className="relative p-2 rounded-xl text-[#202321] hover:bg-[#FAF6F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] transition-colors"
+          aria-label="View notifications"
         >
-          <Bell className="w-5 h-5 text-muted-foreground" />
-          {/* Notification badge */}
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full" />
+          <Bell className="w-4 h-4" />
+          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#B38B45] ring-2 ring-white" />
         </Link>
 
-        {/* User menu */}
-        <div className="relative ml-1">
+        {/* User Profile Pill & Dropdown */}
+        <div className="relative">
           <button
-            onClick={() => {
-              setShowUserMenu(!showUserMenu);
-              setShowQuickActions(false);
-            }}
-            className="flex items-center gap-2 p-1.5 rounded-md hover:bg-muted transition-colors"
-            aria-label="User menu"
+            onClick={() => setShowUserMenu(!showUserMenu)}
+            className="flex items-center gap-2 pl-2 pr-3 py-1 rounded-xl bg-[#FAF8F5] hover:bg-[#F5EFE6] border border-[#EAE4DC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] transition-all text-left"
+            aria-label="User account menu"
+            aria-expanded={showUserMenu}
           >
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-              <span className="text-xs font-medium text-primary-foreground">
-                {user ? getInitials(user.name) : "?"}
+            <div className="w-7 h-7 rounded-lg bg-[#202321] text-white flex items-center justify-center text-xs font-semibold shadow-xs">
+              {getInitials(user?.name || "Ruha Aura")}
+            </div>
+            <div className="hidden sm:flex flex-col">
+              <span className="text-xs font-semibold text-[#202321] leading-tight truncate max-w-[120px]">
+                {user?.name || "Admin"}
+              </span>
+              <span className="text-[10px] text-slate-500 leading-tight">
+                {user?.role || "STAFF"}
               </span>
             </div>
           </button>
 
+          {/* User Menu Dropdown */}
           {showUserMenu && (
             <>
               <div
                 className="fixed inset-0 z-40"
                 onClick={() => setShowUserMenu(false)}
               />
-              <div className="absolute right-0 top-full mt-2 w-56 bg-card rounded-lg border border-border shadow-lg z-50 py-1">
-                {user && (
-                  <div className="px-4 py-3 border-b border-border">
-                    <p className="text-sm font-medium">{user.name}</p>
-                    <p className="text-xs text-muted-foreground">{user.email}</p>
-                    <span className="inline-flex mt-1 px-2 py-0.5 text-[10px] font-medium bg-primary/10 text-primary rounded-full">
-                      {user.role}
-                    </span>
-                  </div>
-                )}
-                <Link
-                  href="/settings/profile"
-                  onClick={() => setShowUserMenu(false)}
-                  className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted transition-colors"
-                >
-                  <User className="w-4 h-4 text-muted-foreground" />
-                  Profile
-                </Link>
-                <Link
-                  href="/settings"
-                  onClick={() => setShowUserMenu(false)}
-                  className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted transition-colors"
-                >
-                  <Settings className="w-4 h-4 text-muted-foreground" />
-                  Settings
-                </Link>
-                <div className="border-t border-border mt-1 pt-1">
-                  <button
-                    className="flex items-center gap-3 px-4 py-2.5 text-sm text-destructive hover:bg-muted transition-colors w-full text-left"
-                    onClick={() => {
-                      // Sign out logic
-                    }}
+              <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-[#EAE4DC] shadow-lg py-2 z-50 text-xs">
+                <div className="px-4 py-2 border-b border-[#EAE4DC]/60">
+                  <p className="font-semibold text-[#202321]">{user?.name || "Admin"}</p>
+                  <p className="text-slate-500 truncate">{user?.email}</p>
+                </div>
+                <div className="py-1">
+                  <Link
+                    href="/settings"
+                    onClick={() => setShowUserMenu(false)}
+                    className="flex items-center gap-2.5 px-4 py-2 text-[#202321] hover:bg-[#FAF8F5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45]"
                   >
-                    <LogOut className="w-4 h-4" />
-                    Sign out
-                  </button>
+                    <Settings className="w-4 h-4 text-slate-500" /> Settings &amp; Store Info
+                  </Link>
+                  <Link
+                    href="/"
+                    target="_blank"
+                    onClick={() => setShowUserMenu(false)}
+                    className="flex items-center gap-2.5 px-4 py-2 text-[#202321] hover:bg-[#FAF8F5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45]"
+                  >
+                    <Store className="w-4 h-4 text-slate-500" /> Open Customer Storefront
+                  </Link>
+                </div>
+                <div className="pt-1 border-t border-[#EAE4DC]/60">
+                  <form action="/api/auth/signout" method="POST">
+                    <button
+                      type="submit"
+                      className="w-full flex items-center gap-2.5 px-4 py-2 text-rose-700 hover:bg-rose-50 transition-colors text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                    >
+                      <LogOut className="w-4 h-4" /> Sign out
+                    </button>
+                  </form>
                 </div>
               </div>
             </>
           )}
         </div>
       </div>
+
+      {/* Mobile Navigation Drawer */}
+      {showMobileDrawer && (
+        <>
+          <div
+            className="fixed inset-0 bg-[#202321]/40 z-40 backdrop-blur-xs lg:hidden"
+            onClick={() => setShowMobileDrawer(false)}
+          />
+          <div className="fixed top-0 left-0 bottom-0 w-72 z-50 bg-white border-r border-[#EAE4DC] shadow-2xl p-4 lg:hidden flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-[#EAE4DC]">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-[#202321] text-white flex items-center justify-center font-bold text-xs">
+                  RA
+                </div>
+                <span className="font-heading font-bold text-sm text-[#202321]">
+                  Ruha Aura
+                </span>
+              </div>
+              <button
+                onClick={() => setShowMobileDrawer(false)}
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-[#FAF8F5] focus-visible:ring-2 focus-visible:ring-[#B38B45]"
+                aria-label="Close navigation drawer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto py-3 space-y-1">
+              {mobileDrawerItems.map((item) => {
+                const Icon = item.icon;
+                const isActive =
+                  pathname === item.href ||
+                  (item.href !== "/dashboard" && pathname.startsWith(item.href));
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setShowMobileDrawer(false)}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45]",
+                      isActive
+                        ? "bg-[#F7F2E7] text-[#B38B45] font-semibold border-l-3 border-[#B38B45]"
+                        : "text-[#202321] hover:bg-[#FAF8F5]"
+                    )}
+                  >
+                    <Icon className={cn("w-4 h-4", isActive ? "text-[#B38B45]" : "text-slate-500")} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="pt-3 border-t border-[#EAE4DC]">
+              <Link
+                href="/"
+                target="_blank"
+                onClick={() => setShowMobileDrawer(false)}
+                className="flex items-center justify-center gap-2 w-full py-2 text-xs font-medium rounded-xl bg-[#FAF8F5] hover:bg-[#F5EFE6] text-[#202321] transition-colors"
+              >
+                <Store className="w-4 h-4" /> Open Storefront
+              </Link>
+            </div>
+          </div>
+        </>
+      )}
     </header>
   );
 }

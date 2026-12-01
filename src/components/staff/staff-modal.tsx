@@ -89,7 +89,7 @@ export function StaffModal({ isOpen, onClose }: StaffModalProps) {
             <input
               type="email"
               required
-              placeholder="priya@aazhi.studio"
+              placeholder="staff@ruhaaura.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"

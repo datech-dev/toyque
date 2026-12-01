@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
-  Inbox,
+  Store,
   ShoppingBag,
   Users,
   Plus,
@@ -14,7 +14,7 @@ import { useState } from "react";
 
 const mobileNavItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/inbox", label: "Inbox", icon: Inbox },
+  { href: "/pos", label: "POS", icon: Store },
   { href: "/orders", label: "Orders", icon: ShoppingBag },
   { href: "/customers", label: "Clients", icon: Users },
 ];
@@ -28,7 +28,7 @@ export function MobileNav() {
       {/* Floating quick-add button */}
       <button
         onClick={() => setShowQuickAdd(!showQuickAdd)}
-        className="lg:hidden fixed bottom-20 right-4 z-50 w-14 h-14 bg-primary text-primary-foreground rounded-full shadow-lg flex items-center justify-center hover:bg-primary/90 transition-colors active:scale-95"
+        className="lg:hidden fixed bottom-20 right-4 z-50 w-14 h-14 bg-primary text-primary-foreground border border-[#D4AF37]/50 rounded-full shadow-lg flex items-center justify-center hover:bg-primary/90 transition-colors active:scale-95"
         aria-label="Quick add"
       >
         <Plus className={cn("w-6 h-6 transition-transform", showQuickAdd && "rotate-45")} />
@@ -79,7 +79,7 @@ export function MobileNav() {
                 className={cn(
                   "flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-lg min-w-[60px] transition-colors",
                   isActive
-                    ? "text-primary"
+                    ? "text-[#9A6B00] font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >

@@ -1,62 +1,77 @@
-import { getAuditLogs } from "@/services/settings.service";
-import { Bell, CheckCircle, Clock, Info, ShieldAlert } from "lucide-react";
-import { formatDate } from "@/lib/utils";
+import { prisma } from "@/lib/prisma";
+import { Bell, CheckCircle2, AlertCircle, MessageSquare } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Notifications & System Alerts | Aazhi Designer Studio",
-  description: "Recent order status changes, tailor assignments, and studio notifications",
+  title: "WhatsApp & Outbox Notifications | Ruha Aura",
 };
 
 export default async function NotificationsPage() {
-  const auditLogsResult = await getAuditLogs({ pageSize: 20 });
+  const logs = await prisma.whatsappMessageLog.findMany({
+    take: 30,
+    orderBy: { createdAt: "desc" },
+    include: {
+      order: {
+        select: { orderNumber: true },
+      },
+    },
+  }).catch(() => []);
 
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border pb-4">
-        <div>
-          <h1 className="text-2xl font-bold font-heading text-foreground flex items-center gap-2">
-            <Bell className="w-6 h-6 text-primary" />
-            Notifications & System Activity Alerts
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Real-time feed of order progression, tailor work allocations, and system audit events.
-          </p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold font-heading text-foreground flex items-center gap-2">
+          <MessageSquare className="w-6 h-6 text-emerald-600" />
+          WhatsApp Message Logs &amp; Notifications
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Real-time delivery status of automated order confirmations, dispatch tracking, and VIP community invites.
+        </p>
       </div>
 
-      {/* Notifications List */}
-      <div className="bg-card text-card-foreground rounded-xl border border-border shadow-sm overflow-hidden divide-y divide-border/60">
-        {auditLogsResult.items.length === 0 ? (
+      <div className="bg-card text-card-foreground rounded-xl border border-border/60 shadow-sm overflow-hidden divide-y divide-border/60">
+        {logs.length === 0 ? (
           <div className="p-8 text-center text-xs text-muted-foreground">
-            No active notifications or alerts.
+            No outbound WhatsApp messages dispatched yet.
           </div>
         ) : (
-          auditLogsResult.items.map((log) => (
+          logs.map((log) => (
             <div key={log.id} className="p-4 hover:bg-muted/30 transition-colors flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Info className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <MessageSquare className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-foreground">
-                    {log.action.toUpperCase()} — {log.entityType.toUpperCase()}
+                    Template: {log.templateName}
+                    {log.order && ` (Order: ${log.order.orderNumber})`}
                   </p>
-                  <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    {formatDate(log.createdAt)}
+                  <span className="text-[10px] text-muted-foreground">
+                    {new Date(log.createdAt).toLocaleString("en-IN")}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Actor: <span className="font-semibold text-foreground">{log.user?.name || "System Automated"}</span>
+                  Recipient: <span className="font-mono text-foreground">{log.recipientPhone}</span>
                 </p>
-                {log.newValue && (
-                  <pre className="mt-2 text-[11px] p-2 bg-muted/50 rounded font-mono text-muted-foreground overflow-x-auto">
-                    {JSON.stringify(log.newValue, null, 2)}
-                  </pre>
-                )}
+                <div className="mt-1 flex items-center gap-2">
+                  <span
+                    className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                      log.status === "DELIVERED" || log.status === "SENT"
+                        ? "bg-emerald-500/10 text-emerald-600"
+                        : log.status === "FAILED"
+                        ? "bg-red-500/10 text-red-600"
+                        : "bg-amber-500/10 text-amber-600"
+                    }`}
+                  >
+                    {log.status}
+                  </span>
+                  {log.externalMessageId && (
+                    <span className="text-[10px] font-mono text-muted-foreground">
+                      WAMID: {log.externalMessageId}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           ))

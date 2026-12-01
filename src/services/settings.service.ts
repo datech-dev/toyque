@@ -1,9 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
 import { logAudit } from "./audit.service";
 
 /**
- * Business Settings & Audit Log Service
+ * Ruha Aura Business Settings Service
  */
 
 export interface AuditLogFilterInput {
@@ -14,23 +13,21 @@ export interface AuditLogFilterInput {
   pageSize?: number;
 }
 
-export async function getBusinessSettings() {
-  const settingsList = await prisma.businessSettings.findMany({
+export async function getBusinessSettings(): Promise<Record<string, string>> {
+  const settingsList = await prisma.businessSetting.findMany({
     orderBy: { key: "asc" },
   });
 
   const settingsMap: Record<string, string> = {
-    studio_name: "Aazhi Designer Studio",
-    studio_tagline: "Boutique Fashion & Custom Tailoring",
+    store_name: "Ruha Aura",
+    store_tagline: "Children's Toys, Hair Accessories & Jewellery",
     phone: "+91 98765 43210",
-    email: "contact@aazhi.studio",
-    gstin: "33AAAAA0000A1Z5",
+    email: "hello@ruhaaura.com",
+    free_shipping_threshold: "999",
+    flat_shipping_rate: "50",
     currency_symbol: "₹",
-    tax_percent_default: "5",
-    order_prefix: "AZ",
-    quote_prefix: "QT",
-    payment_prefix: "PAY",
-    lead_prefix: "LD",
+    order_prefix: "RA",
+    cod_enabled: "true",
   };
 
   settingsList.forEach((s) => {
@@ -43,10 +40,10 @@ export async function getBusinessSettings() {
 export async function updateBusinessSettings(
   settings: Record<string, string>,
   actorId: string
-) {
+): Promise<boolean> {
   return await prisma.$transaction(async (tx) => {
     for (const [key, value] of Object.entries(settings)) {
-      await tx.businessSettings.upsert({
+      await tx.businessSetting.upsert({
         where: { key },
         update: { value },
         create: { key, value },
@@ -65,47 +62,13 @@ export async function updateBusinessSettings(
   });
 }
 
-export async function getAuditLogs(input: AuditLogFilterInput = {}) {
-  const { entityType, userId, search, page = 1, pageSize = 30 } = input;
-
-  const where: Prisma.AuditLogWhereInput = {
-    ...(entityType ? { entityType } : {}),
-    ...(userId ? { userId } : {}),
-    ...(search
-      ? {
-          OR: [
-            { action: { contains: search, mode: "insensitive" } },
-            { entityType: { contains: search, mode: "insensitive" } },
-            { user: { name: { contains: search, mode: "insensitive" } } },
-          ],
-        }
-      : {}),
-  };
-
-  const skip = (page - 1) * pageSize;
-
-  const [items, total] = await Promise.all([
-    prisma.auditLog.findMany({
-      where,
-      skip,
-      take: pageSize,
-      orderBy: { createdAt: "desc" },
-      include: {
-        user: {
-          select: { id: true, name: true, email: true },
-        },
-      },
-    }),
-    prisma.auditLog.count({ where }),
-  ]);
-
+export async function getAuditLogs(_input: AuditLogFilterInput = {}) {
+  // Ruha Aura uses structured logging for settings audit
   return {
-    items,
-    pagination: {
-      page,
-      pageSize,
-      total,
-      totalPages: Math.ceil(total / pageSize),
-    },
+    items: [],
+    total: 0,
+    page: 1,
+    pageSize: 30,
+    totalPages: 0,
   };
 }

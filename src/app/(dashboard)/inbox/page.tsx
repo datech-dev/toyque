@@ -1,74 +1,52 @@
-import { getConversationsList, getConversationDetails } from "@/services/conversation.service";
-import { ConversationThreadList } from "@/components/inbox/conversation-thread-list";
-import { InboxChatView } from "@/components/inbox/inbox-chat-view";
-import { Inbox } from "lucide-react";
+import { auth } from "@/lib/auth";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
+import { UserRole } from "@prisma/client";
+import { getConversations, getConversationById } from "@/services/conversation.service";
+import { UnifiedInboxContainer } from "@/components/inbox/unified-inbox-container";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Unified Social Inbox | Aazhi Designer Studio",
-  description: "Centralized WhatsApp & Instagram communication hub",
-};
+export default async function InboxPage() {
+  const session = await auth();
+  const userRole = (session?.user as { role?: UserRole })?.role || "STAFF";
+  const canCreateOrder = hasPermission(userRole, PERMISSIONS.ORDERS_CREATE);
 
-interface InboxPageProps {
-  searchParams: Promise<{
-    id?: string;
-    channel?: string;
-    status?: string;
-    search?: string;
-  }>;
-}
-
-export default async function InboxPage({ searchParams }: InboxPageProps) {
-  const params = await searchParams;
-
-  const conversationsResult = await getConversationsList({
-    channel: params.channel as any,
-    status: params.status as any,
-    search: params.search,
+  // 1. Fetch conversations
+  const { items: rawConversations } = await getConversations({
+    pageSize: 50,
   });
 
-  const selectedThreadId = params.id || conversationsResult.items[0]?.id;
-  let activeConversation = null;
-
-  if (selectedThreadId) {
-    try {
-      activeConversation = await getConversationDetails(selectedThreadId);
-    } catch {
-      activeConversation = null;
-    }
+  // 2. Load details of first conversation if available
+  let rawFirstConversationDetails = null;
+  if (rawConversations.length > 0) {
+    rawFirstConversationDetails = await getConversationById(rawConversations[0].id);
   }
 
+  // Serialize to plain JSON to prevent Next.js Client Component Decimal serialization warnings
+  const conversations = JSON.parse(JSON.stringify(rawConversations));
+  const firstConversationDetails = rawFirstConversationDetails
+    ? JSON.parse(JSON.stringify(rawFirstConversationDetails))
+    : null;
+
   return (
-    <div className="h-[calc(100vh-65px)] flex flex-col overflow-hidden">
-      {/* Header */}
-      <div className="p-4 border-b border-border bg-card flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <Inbox className="w-5 h-5 text-primary" />
-          <h1 className="text-lg font-bold font-heading text-foreground">
-            Unified Social Inbox
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#202321] tracking-tight">
+            Conversational Commerce & Unified Inbox
           </h1>
-          <span className="text-xs text-muted-foreground ml-2 hidden sm:inline">
-            WhatsApp & Instagram Multi-Channel Messaging Hub
-          </span>
+          <p className="text-xs sm:text-sm text-[#777] mt-0.5">
+            Manage WhatsApp Business and Instagram Professional customer threads, answer inquiries, and convert conversations into confirmed orders.
+          </p>
         </div>
       </div>
 
-      {/* Main Container */}
-      <div className="flex-1 flex overflow-hidden">
-        <ConversationThreadList
-          conversations={conversationsResult.items as any}
-          selectedId={selectedThreadId}
-        />
-
-        {activeConversation ? (
-          <InboxChatView conversation={activeConversation as any} />
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground bg-muted/10">
-            Select a conversation thread to start messaging.
-          </div>
-        )}
-      </div>
+      <UnifiedInboxContainer
+        initialConversations={conversations}
+        initialSelectedId={conversations[0]?.id || null}
+        initialDetails={firstConversationDetails}
+        canCreateOrder={canCreateOrder}
+      />
     </div>
   );
 }

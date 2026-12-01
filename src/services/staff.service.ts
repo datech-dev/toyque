@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { logAudit } from "./audit.service";
 
 /**
- * Staff Administration & User Management Service
+ * Staff Administration & User Management Service for Ruha Aura
  */
 
 export interface StaffFilterInput {
@@ -19,7 +19,6 @@ export interface CreateStaffUserInput {
   phone?: string;
   password: string;
   role?: UserRole;
-  branchId?: string;
 }
 
 export async function getStaffList(filters: StaffFilterInput = {}) {
@@ -49,16 +48,9 @@ export async function getStaffList(filters: StaffFilterInput = {}) {
       phone: true,
       role: true,
       isActive: true,
+      tokenVersion: true,
       lastLoginAt: true,
       createdAt: true,
-      branch: {
-        select: { id: true, name: true, code: true },
-      },
-      rolePermissions: {
-        include: {
-          permission: true,
-        },
-      },
     },
   });
 
@@ -66,9 +58,8 @@ export async function getStaffList(filters: StaffFilterInput = {}) {
 }
 
 export async function createStaffUser(data: CreateStaffUserInput, actorId: string) {
-  const { email, name, phone, password, role = UserRole.STAFF, branchId } = data;
+  const { email, name, phone, password, role = UserRole.STAFF } = data;
 
-  // 1. Check existing email
   const existing = await prisma.user.findUnique({
     where: { email: email.toLowerCase() },
   });
@@ -77,10 +68,8 @@ export async function createStaffUser(data: CreateStaffUserInput, actorId: strin
     throw new Error("A user account with this email already exists");
   }
 
-  // 2. Hash password
   const hashedPassword = await bcrypt.hash(password, 10);
 
-  // 3. Create user
   const user = await prisma.user.create({
     data: {
       email: email.toLowerCase(),
@@ -88,7 +77,8 @@ export async function createStaffUser(data: CreateStaffUserInput, actorId: strin
       phone: phone || null,
       hashedPassword,
       role,
-      branchId: branchId || null,
+      tokenVersion: 1,
+      isActive: true,
     },
     select: {
       id: true,
@@ -114,7 +104,10 @@ export async function createStaffUser(data: CreateStaffUserInput, actorId: strin
 export async function updateStaffRole(userId: string, role: UserRole, actorId: string) {
   const user = await prisma.user.update({
     where: { id: userId },
-    data: { role },
+    data: {
+      role,
+      tokenVersion: { increment: 1 }, // Invalidate active sessions
+    },
   });
 
   await logAudit({
@@ -131,7 +124,10 @@ export async function updateStaffRole(userId: string, role: UserRole, actorId: s
 export async function toggleStaffStatus(userId: string, isActive: boolean, actorId: string) {
   const user = await prisma.user.update({
     where: { id: userId },
-    data: { isActive },
+    data: {
+      isActive,
+      tokenVersion: { increment: 1 }, // Invalidate active sessions
+    },
   });
 
   await logAudit({
@@ -143,44 +139,4 @@ export async function toggleStaffStatus(userId: string, isActive: boolean, actor
   });
 
   return user;
-}
-
-export async function getAllPermissions() {
-  return await prisma.permission.findMany({
-    orderBy: { module: "asc" },
-  });
-}
-
-export async function updateUserPermissions(
-  userId: string,
-  permissionIds: string[],
-  actorId: string
-) {
-  return await prisma.$transaction(async (tx) => {
-    // 1. Delete existing user permissions
-    await tx.userPermission.deleteMany({
-      where: { userId },
-    });
-
-    // 2. Create new permissions
-    if (permissionIds.length > 0) {
-      await tx.userPermission.createMany({
-        data: permissionIds.map((pId) => ({
-          userId,
-          permissionId: pId,
-          granted: true,
-        })),
-      });
-    }
-
-    await logAudit({
-      userId: actorId,
-      action: "update",
-      entityType: "user_permissions",
-      entityId: userId,
-      newValue: { permissionCount: permissionIds.length },
-    });
-
-    return true;
-  });
 }

@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getStorefrontProduct, getRelatedProducts } from "@/services/storefront.service";
+import { getStorefrontProductById, getStorefrontProducts } from "@/services/storefront.service";
 import { ProductDetailView } from "@/components/storefront/product-detail-view";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -11,34 +12,114 @@ interface ProductPageProps {
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { id } = await params;
-  const product = await getStorefrontProduct(id);
+  try {
+    const product = await getStorefrontProductById(id);
+    const minVariant = product.variants[0];
+    const primaryImg = product.images[0]?.imageUrl;
 
-  if (!product) {
     return {
-      title: "Garment Not Found | AAZHI",
+      title: `${product.name} | Ruha Aura`,
+      description: product.description || `Handcrafted ${product.name} from Ruha Aura.`,
+      openGraph: {
+        title: `${product.name} | Ruha Aura`,
+        description: product.description || undefined,
+        images: primaryImg ? [{ url: primaryImg }] : [],
+      },
+    };
+  } catch {
+    return {
+      title: "Product Not Found | Ruha Aura",
     };
   }
-
-  return {
-    title: `${product.name} | AAZHI Luxury Atelier`,
-    description: product.description || `Handcrafted ${product.name} in pure silk from AAZHI Designer Studio Chennai.`,
-    openGraph: {
-      title: `${product.name} | AAZHI`,
-      description: product.description || undefined,
-      images: product.primaryImage ? [{ url: product.primaryImage }] : [],
-    },
-  };
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { id } = await params;
-  const product = await getStorefrontProduct(id);
-
-  if (!product) {
+  let rawProduct: any;
+  try {
+    rawProduct = await getStorefrontProductById(id);
+  } catch {
     notFound();
   }
 
-  const relatedProducts = await getRelatedProducts(product.id, product.categoryId, 4);
+  const [relatedResult, whatsappRow, phoneRow, thresholdRow, rateRow, codRow] = await Promise.all([
+    getStorefrontProducts({
+      categorySlug: rawProduct.category.slug,
+      inStockOnly: true,
+      pageSize: 5,
+    }),
+    prisma.businessSetting.findUnique({ where: { key: "contact_whatsapp" } }),
+    prisma.businessSetting.findUnique({ where: { key: "phone" } }),
+    prisma.businessSetting.findUnique({ where: { key: "free_shipping_threshold" } }),
+    prisma.businessSetting.findUnique({ where: { key: "standard_shipping_charge" } }),
+    prisma.businessSetting.findUnique({ where: { key: "cod_enabled" } }),
+  ]);
+
+  const rawWhatsapp = whatsappRow?.value && whatsappRow.value !== "+910000000000"
+    ? whatsappRow.value
+    : phoneRow?.value || "918220431210";
+  const cleanWhatsapp = rawWhatsapp.replace(/\D/g, "");
+  const businessWhatsappNumber = cleanWhatsapp.length === 10 ? `91${cleanWhatsapp}` : cleanWhatsapp || "918220431210";
+
+  const shippingRules = {
+    freeThreshold: Number(thresholdRow?.value || 499),
+    standardCharge: Number(rateRow?.value || 50),
+    codEnabled: codRow?.value !== "false",
+  };
+
+  const relatedProducts = relatedResult.products
+    .filter((p) => p.id !== rawProduct.id)
+    .slice(0, 4)
+    .map((p: any) => {
+      const minVariant = p.variants[0];
+      const totalStock = p.variants.reduce((sum: number, v: any) => sum + v.availableQuantity, 0);
+      return {
+        id: p.id,
+        sku: minVariant?.sku || p.slug,
+        name: p.name,
+        price: minVariant ? Number(minVariant.sellingPrice) : 0,
+        salePrice: minVariant?.mrp ? Number(minVariant.mrp) : null,
+        availableQuantity: totalStock,
+        category: p.category ? { name: p.category.name, slug: p.category.slug } : null,
+        primaryImage: p.images[0]?.imageUrl || "/products/catalog/placeholder.webp",
+        secondaryImage: p.images[1]?.imageUrl || p.images[0]?.imageUrl || null,
+        variants: p.variants.map((v: any) => ({
+          id: v.id,
+          name: v.variantName,
+          stock: v.availableQuantity,
+          size: v.sizeOrStyle,
+        })),
+      };
+    });
+
+  const minVariant = rawProduct.variants[0];
+  const totalStock = rawProduct.variants.reduce((sum: number, v: any) => sum + v.availableQuantity, 0);
+
+  const product = {
+    id: rawProduct.id,
+    sku: minVariant?.sku || rawProduct.slug,
+    name: rawProduct.name,
+    description: rawProduct.description,
+    price: minVariant ? Number(minVariant.sellingPrice) : 0,
+    salePrice: minVariant?.mrp ? Number(minVariant.mrp) : null,
+    availableQuantity: totalStock,
+    category: rawProduct.category ? { name: rawProduct.category.name, slug: rawProduct.category.slug } : null,
+    material: rawProduct.material,
+    dimensions: rawProduct.dimensions,
+    targetAgeGroup: rawProduct.targetAgeGroup,
+    primaryImage: rawProduct.images[0]?.imageUrl || "/products/catalog/placeholder.webp",
+    images: rawProduct.images.map((img: any) => ({ url: img.imageUrl, altText: img.altText })),
+    variants: rawProduct.variants.map((v: any) => ({
+      id: v.id,
+      sku: v.sku,
+      name: v.variantName,
+      color: v.color,
+      size: v.sizeOrStyle,
+      packCount: v.packCount,
+      price: Number(v.sellingPrice),
+      stock: v.availableQuantity,
+    })),
+  };
 
   // Structured Data (JSON-LD) for SEO
   const jsonLd = {
@@ -50,12 +131,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
     sku: product.sku,
     offers: {
       "@type": "Offer",
-      price: product.salePrice || product.price,
+      price: product.price,
       priceCurrency: "INR",
       availability: product.availableQuantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       seller: {
         "@type": "Organization",
-        name: "AAZHI Designer Studio",
+        name: "Ruha Aura",
       },
     },
   };
@@ -66,8 +147,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ProductDetailView product={product} relatedProducts={relatedProducts} />
+      <ProductDetailView
+        product={product}
+        relatedProducts={relatedProducts}
+        whatsappPhone={businessWhatsappNumber}
+        shippingRules={shippingRules}
+      />
     </>
   );
 }
-

@@ -10,7 +10,7 @@ interface AnnouncementBarProps {
 }
 
 export function AnnouncementBar({
-  text = "Discover the latest collection | Explore Aazhi",
+  text = "Handcrafted Luxury • Free Delivery on Orders Above ₹499 Across India",
   link = "/shop",
   enabled = true,
 }: AnnouncementBarProps) {
@@ -19,19 +19,20 @@ export function AnnouncementBar({
   return (
     <aside
       aria-label="Announcement"
-      className="bg-[#E9DFD1] text-[#352A24] py-2 px-4 text-center border-b border-[#927B6B]/20 text-xs tracking-wider transition-all"
+      className="bg-[#FAF4EB] text-[#202321] py-2 px-4 text-center border-b border-[#EAE4DC] text-xs tracking-wider transition-all"
     >
-      <div className="max-w-7xl mx-auto flex items-center justify-center gap-2">
-        <Sparkles className="w-3 h-3 text-[#713D45] animate-pulse" />
+      <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 flex-wrap">
+        <Sparkles className="w-3.5 h-3.5 text-[#C6A66B] animate-pulse" />
         <Link
           href={link}
-          className="hover:text-[#713D45] transition-colors font-medium flex items-center gap-1.5"
+          className="hover:text-[#B38B45] transition-colors font-medium flex items-center gap-2"
         >
           <span>{text}</span>
-          <span className="text-[10px] underline underline-offset-2 ml-1">SHOP NOW →</span>
+          <span className="text-[10px] font-semibold tracking-widest uppercase text-[#B38B45] underline underline-offset-2">
+            EXPLORE CATALOGUE →
+          </span>
         </Link>
       </div>
     </aside>
   );
 }
-

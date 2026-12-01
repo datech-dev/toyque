@@ -1,75 +1,90 @@
 import { prisma } from "@/lib/prisma";
-import { OrderBookingWizard } from "@/components/orders/order-booking-wizard";
-import { PageHeader } from "@/components/shared/page-header";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { ManualOrderForm } from "@/components/orders/manual-order-form";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Book New Order | Aazhi Designer Studio",
+  title: "New Order | Ruha Aura",
 };
 
 interface NewOrderPageProps {
   searchParams: Promise<{
     customerId?: string;
-    productId?: string;
   }>;
 }
 
 export default async function NewOrderPage({ searchParams }: NewOrderPageProps) {
   const params = await searchParams;
 
-  const [customers, products, measurementProfiles] = await Promise.all([
+  const [customers, variants] = await Promise.all([
     prisma.customer.findMany({
-      where: { isArchived: false },
       select: {
         id: true,
         fullName: true,
         phone: true,
-        whatsappNumber: true,
+        addresses: {
+          select: {
+            recipientName: true,
+            phone: true,
+            line1: true,
+            line2: true,
+            city: true,
+            state: true,
+            pincode: true,
+            isDefault: true,
+          },
+        },
       },
       orderBy: { fullName: "asc" },
     }),
-    prisma.product.findMany({
+    prisma.productVariant.findMany({
       where: { isActive: true },
       select: {
         id: true,
-        name: true,
-        price: true,
-      },
-      orderBy: { name: "asc" },
-    }),
-    prisma.measurementProfile.findMany({
-      select: {
-        id: true,
-        customerId: true,
-        version: true,
-        template: {
+        sku: true,
+        variantName: true,
+        sellingPrice: true,
+        availableQuantity: true,
+        product: {
           select: { name: true },
         },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: { sku: "asc" },
     }),
   ]);
 
-  const formattedProducts = products.map((p) => ({
-    id: p.id,
-    name: p.name,
-    basePrice: Number(p.price),
+  const formattedVariants = variants.map((v) => ({
+    id: v.id,
+    sku: v.sku,
+    name: `${v.product.name} - ${v.variantName} (${v.sku})`,
+    price: Number(v.sellingPrice),
+    stock: v.availableQuantity,
   }));
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Boutique Multi-Item Booking Wizard"
-        subtitle="Create bespoke tailoring orders, attach cutting measurements, configure GST, and record initial advance payments."
-      />
+    <div className="p-6 space-y-6 max-w-4xl mx-auto">
+      <Link
+        href="/orders"
+        className="text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-1"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" /> Back to Orders
+      </Link>
 
-      <OrderBookingWizard
+      <div>
+        <h1 className="text-xl font-bold font-heading text-foreground">
+          Create Manual Retail Order
+        </h1>
+        <p className="text-xs text-muted-foreground">
+          Book offline orders for Instagram DM, WhatsApp concierge enquiries, or manual walk-ins.
+        </p>
+      </div>
+
+      <ManualOrderForm
         customers={customers}
-        products={formattedProducts}
-        measurementProfiles={measurementProfiles}
-        initialCustomerId={params.customerId}
-        initialProductId={params.productId}
+        variants={formattedVariants}
+        preselectedCustomerId={params.customerId}
       />
     </div>
   );

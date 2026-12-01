@@ -31,3 +31,4 @@ describe("Concurrency-Safe Triggers Definition", () => {
     expect(isAllowed).toBe(false); // 1100 > 1000 must be rejected
   });
 });
+

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { trackStorefrontOrder } from "@/services/storefront.service";
+import { trackOrderDualKey } from "@/services/storefront.service";
 
 export const dynamic = "force-dynamic";
 
@@ -11,12 +11,12 @@ export async function GET(request: NextRequest) {
 
     if (!order.trim() || !contact.trim()) {
       return NextResponse.json(
-        { error: "Order number and phone/email are required." },
+        { error: "Order number and phone are required." },
         { status: 400 }
       );
     }
 
-    const orderData = await trackStorefrontOrder(order, contact);
+    const orderData = await trackOrderDualKey(order, contact);
 
     if (!orderData) {
       return NextResponse.json(
@@ -29,8 +29,8 @@ export async function GET(request: NextRequest) {
   } catch (error: any) {
     console.error("Order tracking error:", error);
     return NextResponse.json(
-      { error: "Failed to retrieve order tracking details." },
-      { status: 500 }
+      { error: error?.message || "Failed to retrieve order tracking details." },
+      { status: 400 }
     );
   }
 }

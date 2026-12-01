@@ -36,3 +36,4 @@ describe("Deterministic Multi-Item Sorting & Concurrency Locks", () => {
     expect(availableStock).toBe(0); // Non-negative constraint preserved
   });
 });
+

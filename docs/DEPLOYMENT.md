@@ -135,3 +135,4 @@ pm2 restart ecosystem.config.js
 sudo rm /var/www/html/index.html
 sudo systemctl reload nginx
 ```
+

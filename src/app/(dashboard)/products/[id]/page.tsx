@@ -1,17 +1,22 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { getProductById } from "@/services/product.service";
-import { formatCurrency, formatDate } from "@/lib/utils";
-import { PageHeader } from "@/components/shared/page-header";
+import { formatCurrency } from "@/lib/utils";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import { generateCode128Svg } from "@/lib/barcode/code128";
 import {
+  ArrowLeft,
   Edit,
-  Sparkles,
-  Scissors,
+  Boxes,
+  Barcode as BarcodeIcon,
   Layers,
   ShoppingBag,
   Package,
+  Printer,
+  Tag,
 } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -30,233 +35,260 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   }
 
   const primaryImage =
-    product.images.find((img) => img.isPrimary)?.url ||
-    product.images[0]?.url;
+    product.images.find((img) => img.isPrimary)?.imageUrl ||
+    product.images[0]?.imageUrl;
+
+  const totalAvailable = product.variants.reduce((acc, v) => acc + v.availableQuantity, 0);
+  const totalReserved = product.variants.reduce((acc, v) => acc + v.reservedQuantity, 0);
+  const totalAllocated = product.variants.reduce((acc, v) => acc + v.allocatedQuantity, 0);
+  const totalDamaged = product.variants.reduce((acc, v) => acc + v.damagedQuarantineQuantity, 0);
 
   return (
-    <div className="space-y-6 pb-12">
-      <PageHeader
-        title={product.name}
-        subtitle={`SKU: ${product.sku} • Category: ${product.category?.name || "General"}`}
-        actions={
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/orders/new?productId=${product.id}`}
-              className={buttonVariants({
-                variant: "default",
-                size: "sm",
-                className: "bg-primary text-primary-foreground",
-              })}
-            >
-              <ShoppingBag className="w-4 h-4 mr-1.5" />
-              Book Custom Order
-            </Link>
-
-            <Link
-              href={`/products/${product.id}/edit`}
-              className={buttonVariants({
-                variant: "outline",
-                size: "sm",
-              })}
-            >
-              <Edit className="w-3.5 h-3.5 mr-1.5" />
-              Edit Design
-            </Link>
-          </div>
-        }
-      />
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Cols: Images and Details */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Main Image & Gallery */}
-          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-4">
-            <div className="relative aspect-[16/9] bg-muted/40 rounded-xl overflow-hidden flex items-center justify-center border border-border">
-              {primaryImage ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={primaryImage}
-                  alt={product.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="flex flex-col items-center justify-center text-muted-foreground">
-                  <Scissors className="w-12 h-12 opacity-30 mb-2" />
-                  <span className="text-sm font-medium">Boutique Custom Garment</span>
-                </div>
-              )}
-            </div>
-
-            {/* Additional Gallery Thumbnails */}
-            {product.images.length > 1 && (
-              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                {product.images.map((img) => (
-                  <div
-                    key={img.id}
-                    className="relative aspect-square rounded-lg overflow-hidden border border-border bg-muted/30"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={img.url}
-                      alt={img.altText || product.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Description & Craftsmanship Details */}
-          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-3">
-            <h3 className="text-base font-bold font-heading text-foreground">
-              Craftsmanship & Design Specifications
-            </h3>
-            <p className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed">
-              {product.description || "No specific craftsmanship description provided."}
-            </p>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 border-t border-border/60">
-              <div>
-                <div className="text-xs text-muted-foreground">Fabric</div>
-                <div className="text-sm font-semibold text-foreground mt-0.5">
-                  {product.fabric || "Custom Selected"}
-                </div>
-              </div>
-
-              <div>
-                <div className="text-xs text-muted-foreground">Base Color</div>
-                <div className="text-sm font-semibold text-foreground mt-0.5">
-                  {product.color || "Standard / Custom"}
-                </div>
-              </div>
-
-              <div>
-                <div className="text-xs text-muted-foreground">Collection</div>
-                <div className="text-sm font-semibold text-foreground mt-0.5">
-                  {product.collection || "Signature Studio"}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Variants Table */}
-          {product.variants.length > 0 && (
-            <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-4">
-              <h3 className="text-base font-bold font-heading text-foreground flex items-center gap-2">
-                <Layers className="w-4 h-4 text-primary" />
-                Available Size Variants ({product.variants.length})
-              </h3>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/40 text-muted-foreground font-medium">
-                      <th className="py-2.5 px-3">Variant Name</th>
-                      <th className="py-2.5 px-3">SKU</th>
-                      <th className="py-2.5 px-3">Size</th>
-                      <th className="py-2.5 px-3 text-right">In Stock</th>
-                      <th className="py-2.5 px-3 text-right">Price</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
-                    {product.variants.map((v) => (
-                      <tr key={v.id} className="hover:bg-muted/20">
-                        <td className="py-2.5 px-3 font-semibold text-foreground">
-                          {v.name}
-                        </td>
-                        <td className="py-2.5 px-3 font-mono text-muted-foreground">
-                          {v.sku}
-                        </td>
-                        <td className="py-2.5 px-3 text-foreground">{v.size || "—"}</td>
-                        <td className="py-2.5 px-3 text-right font-bold text-foreground">
-                          {v.stock}
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-semibold text-primary">
-                          {v.price ? formatCurrency(Number(v.price)) : "Base Price"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Right 1 Col: Summary & Pricing card */}
-        <div className="space-y-6">
-          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-4">
-            <div>
-              <div className="text-xs text-muted-foreground">Selling Price</div>
-              <div className="text-2xl font-bold font-heading text-primary mt-1">
-                {formatCurrency(Number(product.salePrice || product.price))}
-              </div>
-              {product.salePrice && (
-                <div className="text-xs text-muted-foreground line-through mt-0.5">
-                  Regular: {formatCurrency(Number(product.price))}
-                </div>
-              )}
-            </div>
-
-            <div className="pt-3 border-t border-border/60 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Stock Quantity</span>
-                <span className="font-bold text-foreground">
-                  {product.availableQuantity} pcs
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Customizable</span>
-                <span className="font-semibold text-purple-600">
-                  {product.isCustomizable ? "Yes (Made-to-Measure)" : "Ready to Wear Only"}
-                </span>
-              </div>
-
-              {product.costPrice && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Est. Cost Price</span>
-                  <span className="font-medium text-foreground">
-                    {formatCurrency(Number(product.costPrice))}
-                  </span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Total Orders Booked</span>
-                <span className="font-bold text-foreground">
-                  {product._count?.orderItems || 0} orders
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-border/60">
-              <Link
-                href={`/orders/new?productId=${product.id}`}
-                className={buttonVariants({
-                  variant: "default",
-                  className: "w-full bg-primary text-primary-foreground",
-                })}
-              >
-                <ShoppingBag className="w-4 h-4 mr-2" />
-                Book This Garment
-              </Link>
-            </div>
-          </div>
-
-          {/* Quick Info Box */}
-          <div className="bg-primary/5 rounded-2xl border border-primary/20 p-5 space-y-2 text-xs">
-            <div className="font-bold text-primary flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
-              Tailoring & Made-to-Measure
-            </div>
-            <p className="text-muted-foreground leading-relaxed">
-              When booking an order for this design, measurements can be selected from the client&apos;s 360 profile or newly recorded with custom neck/sleeve instructions.
-            </p>
-          </div>
+    <div className="p-6 space-y-6 max-w-6xl mx-auto">
+      {/* Top Header Navigation */}
+      <div className="flex items-center justify-between">
+        <Link
+          href="/products"
+          className="text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-1"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to Products
+        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href={`/barcode-labels?search=${encodeURIComponent(product.name)}`}
+            className={buttonVariants({
+              variant: "outline",
+              size: "sm",
+              className: "h-8 text-xs gap-1.5 border-primary/40 text-primary hover:bg-primary/10",
+            })}
+          >
+            <Printer className="w-3.5 h-3.5" /> Print Barcode Labels
+          </Link>
+          <Link
+            href={`/products/${product.id}/edit`}
+            className={buttonVariants({
+              variant: "outline",
+              size: "sm",
+              className: "h-8 text-xs gap-1.5",
+            })}
+          >
+            <Edit className="w-3.5 h-3.5" /> Edit Product
+          </Link>
         </div>
       </div>
+
+      {/* Hero Overview */}
+      <Card className="border border-border/60">
+        <CardContent className="p-6">
+          <div className="flex flex-col md:flex-row gap-6 items-start">
+            {/* Gallery / Images Preview */}
+            <div className="w-full md:w-72 flex-shrink-0 space-y-3">
+              <div className="aspect-square relative rounded-xl overflow-hidden bg-muted/40 border border-border/80 shadow-sm">
+                {primaryImage ? (
+                  <Image
+                    src={primaryImage}
+                    alt={product.name}
+                    fill
+                    className="object-cover"
+                    priority
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                    <ShoppingBag className="w-12 h-12 opacity-30" />
+                  </div>
+                )}
+              </div>
+
+              {/* Gallery Thumbnails */}
+              {product.images.length > 1 && (
+                <div className="grid grid-cols-4 gap-2">
+                  {product.images.map((img, i) => (
+                    <div
+                      key={img.id || i}
+                      className={`aspect-square relative rounded-lg overflow-hidden border bg-muted/30 ${
+                        img.isPrimary ? "border-primary ring-2 ring-primary/20" : "border-border/60"
+                      }`}
+                    >
+                      <Image
+                        src={img.imageUrl}
+                        alt={`${product.name} ${i + 1}`}
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Information */}
+            <div className="flex-1 space-y-3">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
+                  {product.category?.name || "General"}
+                </span>
+                {product.targetAgeGroup && (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-secondary-foreground">
+                    Age: {product.targetAgeGroup}
+                  </span>
+                )}
+                {product.material && (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+                    Material: {product.material}
+                  </span>
+                )}
+                {product.dimensions && (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+                    Specs: {product.dimensions}
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-2xl font-bold font-heading text-foreground">
+                {product.name}
+              </h1>
+
+              {product.description && (
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {product.description}
+                </p>
+              )}
+
+              {/* Stock Balance Ribbon */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-border/60">
+                <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-center">
+                  <p className="text-[10px] font-semibold uppercase text-emerald-800 dark:text-emerald-300">Available</p>
+                  <p className="text-lg font-bold font-mono text-emerald-900 dark:text-emerald-100">{totalAvailable}</p>
+                </div>
+                <div className="p-2.5 rounded-lg bg-yellow-500/10 border border-yellow-500/20 text-center">
+                  <p className="text-[10px] font-semibold uppercase text-yellow-800 dark:text-yellow-300">Reserved (15m)</p>
+                  <p className="text-lg font-bold font-mono text-yellow-900 dark:text-yellow-100">{totalReserved}</p>
+                </div>
+                <div className="p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-center">
+                  <p className="text-[10px] font-semibold uppercase text-blue-800 dark:text-blue-300">Allocated (COD)</p>
+                  <p className="text-lg font-bold font-mono text-blue-900 dark:text-blue-100">{totalAllocated}</p>
+                </div>
+                <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-center">
+                  <p className="text-[10px] font-semibold uppercase text-red-800 dark:text-red-300">Quarantine</p>
+                  <p className="text-lg font-bold font-mono text-red-900 dark:text-red-100">{totalDamaged}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Variant Matrix with Barcodes & Print Action */}
+      <Card className="border border-border/60">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold flex items-center justify-between">
+            <span className="flex items-center gap-1.5 font-heading">
+              <Layers className="w-4 h-4 text-primary" /> Variant Matrix ({product.variants.length})
+            </span>
+            <Link
+              href={`/inventory?search=${encodeURIComponent(product.name)}`}
+              className="text-xs font-normal text-primary hover:underline"
+            >
+              Adjust Inventory Stock
+            </Link>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-muted/40 text-muted-foreground uppercase font-medium border-b border-border/60">
+                <tr>
+                  <th className="px-3 py-2.5">SKU</th>
+                  <th className="px-3 py-2.5">Variant</th>
+                  <th className="px-3 py-2.5">Color / Style</th>
+                  <th className="px-3 py-2.5 text-right">Cost Price</th>
+                  <th className="px-3 py-2.5 text-right">Selling Price</th>
+                  <th className="px-3 py-2.5 text-right">MRP</th>
+                  <th className="px-3 py-2.5 text-center">Stock</th>
+                  <th className="px-3 py-2.5">Code 128 Barcode</th>
+                  <th className="px-3 py-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {product.variants.map((v) => {
+                  const barcodeCode = v.barcode || v.sku;
+                  let barcodeSvg = "";
+                  try {
+                    barcodeSvg = generateCode128Svg(barcodeCode, {
+                      height: 32,
+                      moduleWidth: 1.2,
+                      quietZoneModules: 6,
+                    });
+                  } catch {
+                    // non-compliant fallback
+                  }
+
+                  return (
+                    <tr key={v.id} className="hover:bg-muted/20">
+                      <td className="px-3 py-3 font-bold font-mono text-primary">
+                        {v.sku}
+                      </td>
+                      <td className="px-3 py-3 font-medium text-foreground">
+                        {v.variantName}
+                        {v.packCount > 1 && ` (Pack of ${v.packCount})`}
+                      </td>
+                      <td className="px-3 py-3 text-muted-foreground">
+                        {v.color || "—"} {v.sizeOrStyle ? `/ ${v.sizeOrStyle}` : ""}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-muted-foreground">
+                        {formatCurrency(Number(v.costPrice))}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono font-bold text-foreground">
+                        {formatCurrency(Number(v.sellingPrice))}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-muted-foreground">
+                        {v.mrp ? formatCurrency(Number(v.mrp)) : "—"}
+                      </td>
+                      <td className="px-3 py-3 text-center font-mono font-bold">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[11px] ${
+                            v.availableQuantity === 0
+                              ? "bg-red-500/10 text-red-600 font-bold"
+                              : v.availableQuantity <= 5
+                              ? "bg-amber-500/10 text-amber-700"
+                              : "bg-emerald-500/10 text-emerald-700"
+                          }`}
+                        >
+                          {v.availableQuantity} units
+                        </span>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex flex-col items-start gap-1">
+                          {barcodeSvg ? (
+                            <div
+                              dangerouslySetInnerHTML={{ __html: barcodeSvg }}
+                              className="bg-white p-1 rounded border border-border/40 shadow-xs"
+                            />
+                          ) : (
+                            <span className="font-mono text-muted-foreground">{barcodeCode}</span>
+                          )}
+                          <span className="text-[10px] font-mono text-muted-foreground tracking-wider">
+                            {barcodeCode}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <Link
+                          href={`/barcode-labels?search=${encodeURIComponent(v.sku)}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-secondary text-secondary-foreground hover:bg-secondary/80 text-[11px] font-semibold border border-border transition-colors"
+                        >
+                          <Tag className="w-3 h-3 text-primary" />
+                          Print Label
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -19,13 +19,13 @@ export class WhatsAppAdapter implements ChannelAdapter {
 
     if (!token || !phoneId) {
       try {
-        const dbSettings = await prisma.businessSettings.findMany({
+        const dbSettings = await prisma.businessSetting.findMany({
           where: { key: { in: ["whatsapp_access_token", "whatsapp_phone_number_id", "whatsapp_verify_token"] } },
         });
         const map = Object.fromEntries(dbSettings.map((s) => [s.key, s.value]));
         token = token || map.whatsapp_access_token || "";
         phoneId = phoneId || map.whatsapp_phone_number_id || "";
-        verify = verify || map.whatsapp_verify_token || "aazhi_studio_verify_token";
+        verify = verify || map.whatsapp_verify_token || "ruha_aura_verify_token";
       } catch (err) {
         console.warn("[WhatsAppAdapter] Could not read DB credentials:", err);
       }
@@ -166,7 +166,7 @@ export class WhatsAppAdapter implements ChannelAdapter {
   verifyWebhook(req: Request): boolean {
     const url = new URL(req.url);
     const token = url.searchParams.get("hub.verify_token");
-    return token === (this.verifyToken || process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || "aazhi_studio_verify_token");
+    return token === (this.verifyToken || process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || "ruha_aura_webhook_verify_token");
   }
 
   parseIncomingWebhook(payload: unknown): IncomingMessagePayload[] {
@@ -242,3 +242,5 @@ export class WhatsAppAdapter implements ChannelAdapter {
     return results;
   }
 }
+
+export const whatsAppAdapter = new WhatsAppAdapter();

@@ -50,7 +50,23 @@ describe("Schema Check Constraints & Deduplication", () => {
   });
 
   afterAll(async () => {
-    await prisma.$disconnect();
+    try {
+      if (testProductId) {
+        await prisma.productVariant.deleteMany({ where: { productId: testProductId } });
+        await prisma.productImage.deleteMany({ where: { productId: testProductId } });
+        await prisma.product.deleteMany({ where: { id: testProductId } });
+      }
+      if (testCategoryId) {
+        await prisma.productCategory.deleteMany({ where: { id: testCategoryId } });
+      }
+      if (testCustomerId) {
+        await prisma.customer.deleteMany({ where: { id: testCustomerId } });
+      }
+    } catch {
+      // Ignore cleanup error
+    } finally {
+      await prisma.$disconnect();
+    }
   });
 
   it("validates that Prisma models and schema enums are properly exported", () => {
@@ -82,3 +98,4 @@ describe("Schema Check Constraints & Deduplication", () => {
     expect(orderData.channelOrderId).toBe("AMZ-12345");
   });
 });
+

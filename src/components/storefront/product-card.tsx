@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, ShoppingBag, Eye, Check } from "lucide-react";
+import { motion } from "framer-motion";
+import { Heart, ShoppingBag, Check } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { useCart } from "@/context/cart-context";
 import { useWishlist } from "@/context/wishlist-context";
@@ -16,13 +17,11 @@ export interface ProductCardProps {
     price: number;
     salePrice?: number | null;
     availableQuantity: number;
-    fabric?: string | null;
     color?: string | null;
-    sizeOptions?: string[];
+    category?: { name: string; slug: string } | null;
+    targetAgeGroup?: string | null;
     primaryImage?: string | null;
     secondaryImage?: string | null;
-    collection?: string | null;
-    isCustomizable?: boolean;
     variants?: Array<{
       id: string;
       name: string;
@@ -45,7 +44,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const displayImage =
     isHovered && product.secondaryImage
       ? product.secondaryImage
-      : product.primaryImage || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&q=80";
+      : product.primaryImage || "/products/catalog/placeholder.webp";
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -60,7 +59,7 @@ export function ProductCard({ product }: ProductCardProps) {
       price: product.price,
       salePrice: product.salePrice,
       image: product.primaryImage || displayImage,
-      size: product.sizeOptions?.[0] || "Standard",
+      size: "Standard",
       color: product.color || undefined,
       quantity: 1,
       availableStock: product.availableQuantity,
@@ -83,112 +82,126 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <div
-      className="group flex flex-col h-full bg-[#F5F0E8] text-[#352A24] transition-all"
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      whileHover={{ y: -4 }}
+      className="group flex flex-col h-full bg-white rounded-2xl border border-[#EAE4DC] hover:border-[#C6A66B] p-3 transition-shadow duration-300 hover:shadow-lg relative overflow-hidden"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* Product Image Container */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#E9DFD1] rounded-sm">
+      <div className="relative aspect-square w-full overflow-hidden bg-[#FAF8F4] rounded-xl">
         <Link href={`/product/${product.id}`} className="block w-full h-full">
           <Image
             src={displayImage}
             alt={product.name}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover object-center transition-all duration-700 ease-out group-hover:scale-105"
+            className="object-contain p-3 transition-all duration-500 ease-out group-hover:scale-105"
           />
         </Link>
 
-        {/* Badges */}
-        <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10">
-          {product.isCustomizable && (
-            <span className="bg-[#352A24]/90 text-white text-[9px] uppercase tracking-widest px-2 py-0.5 rounded font-sans">
-              Bespoke
-            </span>
-          )}
+        {/* Stock Badges only (no noisy age-group badge spamming photos) */}
+        <div className="absolute top-2 left-2 flex flex-col gap-1 z-10">
           {isOutOfStock ? (
-            <span className="bg-[#806C59] text-white text-[9px] uppercase tracking-widest px-2 py-0.5 rounded font-sans">
+            <span className="bg-stone-800 text-white text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full">
               Sold Out
             </span>
           ) : isLowStock ? (
-            <span className="bg-[#713D45] text-white text-[9px] uppercase tracking-widest px-2 py-0.5 rounded font-sans">
+            <span className="bg-[#B38B45] text-white text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full">
               Only {product.availableQuantity} left
             </span>
           ) : null}
         </div>
 
         {/* Wishlist Button */}
-        <button
+        <motion.button
+          whileTap={{ scale: 0.85 }}
           onClick={handleWishlistClick}
-          className={`absolute top-2.5 right-2.5 p-2 rounded-full backdrop-blur-md transition-all duration-300 z-10 ${
+          className={`absolute top-2 right-2 p-1.5 rounded-full backdrop-blur-md transition-all duration-300 z-10 ${
             isFavorited
-              ? "bg-[#713D45] text-white"
-              : "bg-white/80 text-[#352A24] hover:bg-white hover:text-[#713D45]"
+              ? "bg-[#202321] text-white shadow-xs"
+              : "bg-white/90 text-[#202321] border border-[#EAE4DC] hover:text-[#B38B45] hover:border-[#C6A66B]"
           }`}
           aria-label={isFavorited ? "Remove from wishlist" : "Add to wishlist"}
         >
           <Heart className={`w-3.5 h-3.5 ${isFavorited ? "fill-current" : ""}`} />
-        </button>
+        </motion.button>
 
         {/* Quick Add Overlay on Hover */}
         {!isOutOfStock && (
           <div className="absolute inset-x-2 bottom-2 z-10 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
-            <button
+            <motion.button
+              whileTap={{ scale: 0.96 }}
               onClick={handleQuickAdd}
               disabled={isAdding}
-              className="w-full py-2.5 px-3 bg-[#352A24]/95 text-white text-[11px] font-semibold tracking-widest uppercase rounded shadow-lg backdrop-blur-sm hover:bg-[#713D45] transition-colors flex items-center justify-center gap-1.5"
+              className="w-full py-2 px-3 bg-[#202321] text-white text-[11px] font-bold tracking-wider uppercase rounded-xl shadow-md hover:bg-black transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45]"
             >
               {isAdding ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Added to Bag</span>
+                  <span>Added</span>
                 </>
               ) : (
                 <>
-                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#C6A66B]" />
                   <span>Quick Add</span>
                 </>
               )}
-            </button>
+            </motion.button>
           </div>
         )}
       </div>
 
       {/* Product Information */}
-      <div className="pt-3 pb-1 flex flex-col flex-1 justify-between">
+      <div className="pt-2.5 pb-0.5 flex flex-col flex-1 justify-between">
         <div>
-          {product.fabric && (
-            <span className="text-[10px] uppercase tracking-wider text-[#806C59] block mb-1">
-              {product.fabric}
+          {product.category?.name && (
+            <span className="block text-[10px] uppercase font-semibold tracking-wider text-[#9d5d6e] mb-0.5 truncate">
+              {product.category.name}
             </span>
           )}
           <Link
             href={`/product/${product.id}`}
-            className="font-heading text-sm sm:text-base font-normal text-[#352A24] hover:text-[#713D45] transition-colors line-clamp-1 leading-snug"
+            className="font-heading text-xs sm:text-[13px] font-medium text-[#202321] hover:text-[#460329] transition-colors line-clamp-2 min-h-[2.3rem] leading-snug block"
+            title={product.name}
           >
             {product.name}
           </Link>
         </div>
 
-        <div className="mt-1.5 flex items-baseline gap-2">
-          {product.salePrice ? (
-            <>
-              <span className="text-xs sm:text-sm font-semibold text-[#713D45]">
-                {formatCurrency(product.salePrice)}
-              </span>
-              <span className="text-xs text-[#806C59] line-through">
-                {formatCurrency(product.price)}
-              </span>
-            </>
-          ) : (
-            <span className="text-xs sm:text-sm font-semibold text-[#352A24]">
+        <div className="mt-2.5 pt-2 border-t border-[#F5EFE6] flex items-center justify-between">
+          <div className="flex items-baseline gap-1.5 flex-wrap">
+            <span className="text-xs sm:text-sm font-bold text-[#202321]">
               {formatCurrency(product.price)}
             </span>
-          )}
+            {product.salePrice && product.salePrice > product.price && (
+              <>
+                <span className="text-[10px] text-slate-400 line-through">
+                  {formatCurrency(product.salePrice)}
+                </span>
+                <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">
+                  {Math.round(((product.salePrice - product.price) / product.salePrice) * 100)}% OFF
+                </span>
+              </>
+            )}
+          </div>
+
+          <div className="text-[10px] font-medium shrink-0">
+            {isOutOfStock ? (
+              <span className="text-rose-600 font-semibold">Sold Out</span>
+            ) : (
+              <span className="text-emerald-700 font-semibold flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                In Stock
+              </span>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
-

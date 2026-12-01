@@ -1,33 +1,42 @@
 import Link from "next/link";
-import { formatCurrency, formatDate } from "@/lib/utils";
-import { OrderStatus, Priority, PaymentStatus } from "@prisma/client";
-import { ShoppingBag, Clock, AlertTriangle, ArrowRight } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
+import { OrderStatus, PaymentStatus, OrderChannel } from "@prisma/client";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { ShoppingBag, Eye, Package, ArrowRight, Truck } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 
 interface OrderRow {
   id: string;
   orderNumber: string;
+  channel: OrderChannel;
+  channelOrderId?: string | null;
   status: OrderStatus;
-  priority: Priority;
   paymentStatus: PaymentStatus;
-  total: unknown;
-  advancePaid: unknown;
-  expectedDeliveryDate?: Date | null;
-  createdAt: Date;
+  amountDue: unknown;
+  shippingName: string;
+  shippingPhone: string;
+  shippingCity: string;
+  courierName?: string | null;
+  trackingNumber?: string | null;
+  createdAt: Date | string;
   customer: {
     id: string;
     fullName: string;
-    phone: string | null;
-    whatsappNumber: string | null;
+    phone: string;
   };
   items: {
     id: string;
-    description: string;
     quantity: number;
+    packedQuantity: number;
+    isPacked: boolean;
+    variant: {
+      sku: string;
+      variantName: string;
+      product?: {
+        name: string;
+      };
+    };
   }[];
-  salesperson?: {
-    name: string;
-  } | null;
 }
 
 interface OrderTableProps {
@@ -35,115 +44,18 @@ interface OrderTableProps {
 }
 
 export function OrderTable({ orders }: OrderTableProps) {
-  const getStatusBadge = (status: OrderStatus) => {
-    switch (status) {
-      case "CONFIRMED":
-        return "bg-blue-50 text-blue-700 border-blue-200";
-      case "MEASUREMENT_PENDING":
-        return "bg-indigo-50 text-indigo-700 border-indigo-200";
-      case "CUTTING":
-        return "bg-amber-50 text-amber-700 border-amber-200";
-      case "STITCHING":
-        return "bg-orange-50 text-orange-700 border-orange-200";
-      case "FINISHING":
-        return "bg-purple-50 text-purple-700 border-purple-200";
-      case "QUALITY_CHECK":
-        return "bg-cyan-50 text-cyan-700 border-cyan-200";
-      case "READY":
-        return "bg-emerald-50 text-emerald-700 border-emerald-200";
-      case "DELIVERED":
-      case "COMPLETED":
-        return "bg-neutral-100 text-neutral-700 border-neutral-200";
-      case "CANCELLED":
-        return "bg-red-50 text-red-700 border-red-200";
-      default:
-        return "bg-muted text-muted-foreground border-border";
-    }
-  };
-
-  const getPriorityBadge = (priority: Priority) => {
-    switch (priority) {
-      case "URGENT":
-        return "bg-destructive/10 text-destructive border-destructive/20 font-bold";
-      case "HIGH":
-        return "bg-amber-50 text-amber-600 border-amber-200 font-semibold";
-      default:
-        return "bg-muted text-muted-foreground border-border";
-    }
-  };
-
-  const getPaymentBadge = (status: PaymentStatus) => {
-    switch (status) {
-      case "FULLY_PAID":
-        return "bg-emerald-50 text-emerald-700 border-emerald-200";
-      case "PARTIALLY_PAID":
-      case "ADVANCE_PAID":
-        return "bg-amber-50 text-amber-700 border-amber-200";
-      case "UNPAID":
-        return "bg-red-50 text-red-700 border-red-200";
-      default:
-        return "bg-muted text-muted-foreground border-border";
-    }
-  };
-
-  const getDeliveryUrgency = (date?: Date | null) => {
-    if (!date) return null;
-    const target = new Date(date).getTime();
-    const now = Date.now();
-    const diffDays = Math.ceil((target - now) / (1000 * 60 * 60 * 24));
-
-    if (diffDays < 0) {
-      return (
-        <span className="text-[11px] font-bold text-destructive flex items-center gap-1">
-          <AlertTriangle className="w-3 h-3" /> Overdue by {Math.abs(diffDays)}d
-        </span>
-      );
-    }
-    if (diffDays === 0) {
-      return (
-        <span className="text-[11px] font-bold text-amber-600 flex items-center gap-1">
-          <Clock className="w-3 h-3" /> Due Today
-        </span>
-      );
-    }
-    if (diffDays <= 3) {
-      return (
-        <span className="text-[11px] font-semibold text-amber-600">
-          Due in {diffDays} days
-        </span>
-      );
-    }
-    return (
-      <span className="text-[11px] text-muted-foreground">
-        Due {formatDate(date)}
-      </span>
-    );
-  };
-
   if (orders.length === 0) {
     return (
       <div className="bg-card rounded-xl border border-border p-12 text-center shadow-sm">
         <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
           <ShoppingBag className="w-6 h-6" />
         </div>
-        <h4 className="text-base font-semibold font-heading text-foreground">
+        <h3 className="text-base font-semibold font-heading text-foreground">
           No orders found
-        </h4>
+        </h3>
         <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
-          Start a new multi-item booking or custom tailoring order using the booking wizard.
+          No orders match the current filter or search criteria.
         </p>
-        <div className="mt-4">
-          <Link
-            href="/orders/new"
-            className={buttonVariants({
-              variant: "default",
-              size: "sm",
-              className: "bg-primary text-primary-foreground",
-            })}
-          >
-            Book New Order
-          </Link>
-        </div>
       </div>
     );
   }
@@ -151,119 +63,114 @@ export function OrderTable({ orders }: OrderTableProps) {
   return (
     <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr className="border-b border-border bg-muted/40 text-muted-foreground font-semibold uppercase tracking-wider text-[11px]">
-              <th className="p-4">Order Details</th>
-              <th className="p-4">Customer</th>
-              <th className="p-4">Items / Garments</th>
-              <th className="p-4">Lifecycle Stage</th>
-              <th className="p-4">Delivery Due</th>
-              <th className="p-4">Financials</th>
-              <th className="p-4 text-right">Actions</th>
+        <table className="w-full text-sm text-left">
+          <thead className="text-xs uppercase bg-muted/40 text-muted-foreground border-b border-border">
+            <tr>
+              <th className="py-3 px-4 font-semibold">Order</th>
+              <th className="py-3 px-4 font-semibold">Channel</th>
+              <th className="py-3 px-4 font-semibold">Customer &amp; Destination</th>
+              <th className="py-3 px-4 font-semibold">Line Items</th>
+              <th className="py-3 px-4 font-semibold text-right">Amount</th>
+              <th className="py-3 px-4 font-semibold text-center">Status</th>
+              <th className="py-3 px-4 font-semibold text-center">Payment</th>
+              <th className="py-3 px-4 font-semibold text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
-            {orders.map((order) => (
-              <tr key={order.id} className="hover:bg-muted/30 transition-colors">
-                {/* Order Details */}
-                <td className="p-4">
-                  <div className="flex items-center gap-2">
+          <tbody className="divide-y divide-border/60">
+            {orders.map((order) => {
+              const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
+              const packedItems = order.items.reduce((sum, item) => sum + item.packedQuantity, 0);
+
+              return (
+                <tr key={order.id} className="hover:bg-muted/30 transition-colors group">
+                  <td className="py-3.5 px-4">
                     <Link
                       href={`/orders/${order.id}`}
-                      className="font-bold text-sm text-primary hover:underline font-heading"
+                      className="font-bold font-mono text-primary hover:underline text-xs"
                     >
                       {order.orderNumber}
                     </Link>
-                    {order.priority !== "MEDIUM" && (
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded border uppercase ${getPriorityBadge(
-                          order.priority
-                        )}`}
-                      >
-                        {order.priority}
-                      </span>
+                    {order.channelOrderId && (
+                      <p className="text-[11px] text-muted-foreground font-mono">
+                        Ext: {order.channelOrderId}
+                      </p>
                     )}
-                  </div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">
-                    Booked {formatDate(order.createdAt)}
-                  </div>
-                </td>
+                    <p className="text-[10px] text-muted-foreground">
+                      {new Date(order.createdAt).toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                  </td>
 
-                {/* Customer */}
-                <td className="p-4">
-                  <Link
-                    href={`/customers/${order.customer.id}`}
-                    className="font-bold text-foreground hover:text-primary transition-colors block"
-                  >
-                    {order.customer.fullName}
-                  </Link>
-                  <span className="text-muted-foreground text-[11px] font-mono">
-                    {order.customer.phone || order.customer.whatsappNumber || "No contact"}
-                  </span>
-                </td>
+                  <td className="py-3.5 px-4">
+                    <StatusBadge status={order.channel} type="channel" />
+                  </td>
 
-                {/* Items */}
-                <td className="p-4">
-                  <div className="font-medium text-foreground">
-                    {order.items.length} {order.items.length === 1 ? "Item" : "Items"}
-                  </div>
-                  <div
-                    className="text-[11px] text-muted-foreground truncate max-w-[180px]"
-                    title={order.items.map((i) => i.description).join(", ")}
-                  >
-                    {order.items.map((i) => i.description).join(", ")}
-                  </div>
-                </td>
+                  <td className="py-3.5 px-4">
+                    <p className="font-semibold text-xs text-foreground">{order.customer.fullName}</p>
+                    <p className="text-[11px] text-muted-foreground">{order.shippingCity} • {order.shippingPhone}</p>
+                  </td>
 
-                {/* Lifecycle Stage */}
-                <td className="p-4">
-                  <span
-                    className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold border ${getStatusBadge(
-                      order.status
-                    )}`}
-                  >
-                    {order.status.replace(/_/g, " ")}
-                  </span>
-                </td>
+                  <td className="py-3.5 px-4">
+                    <div className="text-xs">
+                      <span className="font-medium text-foreground">{totalItems} units</span>
+                      {order.status === "CONFIRMED" || order.status === "PACKED" ? (
+                        <span className="text-[11px] text-muted-foreground block">
+                          {packedItems}/{totalItems} packed
+                        </span>
+                      ) : null}
+                      {order.courierName && (
+                        <p className="text-[11px] text-indigo-600 dark:text-indigo-400 flex items-center gap-1 mt-0.5">
+                          <Truck className="w-3 h-3" /> {order.courierName}
+                        </p>
+                      )}
+                    </div>
+                  </td>
 
-                {/* Delivery Due */}
-                <td className="p-4">{getDeliveryUrgency(order.expectedDeliveryDate)}</td>
+                  <td className="py-3.5 px-4 text-right font-mono font-bold text-foreground">
+                    {formatCurrency(Number(order.amountDue))}
+                  </td>
 
-                {/* Financials */}
-                <td className="p-4">
-                  <div className="font-bold text-foreground text-sm font-heading">
-                    {formatCurrency(Number(order.total))}
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded border font-semibold ${getPaymentBadge(
-                        order.paymentStatus
-                      )}`}
-                    >
-                      {order.paymentStatus.replace(/_/g, " ")}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground">
-                      Paid: {formatCurrency(Number(order.advancePaid))}
-                    </span>
-                  </div>
-                </td>
+                  <td className="py-3.5 px-4 text-center">
+                    <StatusBadge status={order.status} type="order" />
+                  </td>
 
-                {/* Actions */}
-                <td className="p-4 text-right">
-                  <Link
-                    href={`/orders/${order.id}`}
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "sm",
-                      className: "h-8 px-2.5 text-xs font-semibold text-foreground hover:text-primary",
-                    })}
-                  >
-                    View Order <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                  </Link>
-                </td>
-              </tr>
-            ))}
+                  <td className="py-3.5 px-4 text-center">
+                    <StatusBadge status={order.paymentStatus} type="payment" />
+                  </td>
+
+                  <td className="py-3.5 px-4 text-right">
+                    <div className="flex items-center justify-end gap-1.5">
+                      {order.status === "CONFIRMED" && (
+                        <Link
+                          href={`/packing?orderId=${order.id}`}
+                          className={buttonVariants({
+                            variant: "default",
+                            size: "sm",
+                            className: "h-7 px-2.5 text-xs bg-primary text-primary-foreground gap-1",
+                          })}
+                        >
+                          <Package className="w-3 h-3" /> Pack
+                        </Link>
+                      )}
+                      <Link
+                        href={`/orders/${order.id}`}
+                        className={buttonVariants({
+                          variant: "outline",
+                          size: "sm",
+                          className: "h-7 px-2.5 text-xs",
+                        })}
+                      >
+                        <Eye className="w-3 h-3 mr-1" /> View
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

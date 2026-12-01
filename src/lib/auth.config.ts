@@ -14,11 +14,29 @@ export const authConfig: NextAuthConfig = {
   callbacks: {
     authorized({ auth, request: { nextUrl } }) {
       const isLoggedIn = !!auth?.user;
+      const userRole = (auth?.user as { role?: string })?.role;
       const pathname = nextUrl.pathname;
       const isAuthPage = pathname.startsWith("/login");
 
       if (isAuthPage) {
-        if (isLoggedIn) return Response.redirect(new URL("/dashboard", nextUrl));
+        if (isLoggedIn) {
+          const callbackUrl = nextUrl.searchParams.get("callbackUrl");
+          if (callbackUrl && !callbackUrl.startsWith("/login")) {
+            return Response.redirect(new URL(callbackUrl, nextUrl));
+          }
+          const destination = userRole === "CUSTOMER" ? "/account" : "/dashboard";
+          return Response.redirect(new URL(destination, nextUrl));
+        }
+        return true;
+      }
+
+      // Allow static assets, images, and public catalog files without authentication
+      if (
+        pathname.startsWith("/products/catalog") ||
+        pathname.startsWith("/assets") ||
+        pathname.startsWith("/images") ||
+        /\.(webp|png|jpg|jpeg|gif|svg|ico)$/i.test(pathname)
+      ) {
         return true;
       }
 
@@ -37,6 +55,7 @@ export const authConfig: NextAuthConfig = {
         "/staff",
         "/settings",
         "/admin",
+        "/pos",
       ];
 
       const isInternalRoute = internalRoutePrefixes.some(
@@ -45,9 +64,15 @@ export const authConfig: NextAuthConfig = {
 
       if (isInternalRoute) {
         if (pathname === "/admin") {
-          return Response.redirect(new URL(isLoggedIn ? "/dashboard" : "/login", nextUrl));
+          return Response.redirect(
+            new URL(isLoggedIn ? (userRole === "CUSTOMER" ? "/account" : "/dashboard") : "/login", nextUrl)
+          );
         }
         if (!isLoggedIn) return false;
+        // Strict boundary: Customer accounts must NEVER gain staff permissions or access internal operations
+        if (userRole === "CUSTOMER") {
+          return Response.redirect(new URL("/account", nextUrl));
+        }
       }
 
       // Public storefront routes and customer shopping are accessible

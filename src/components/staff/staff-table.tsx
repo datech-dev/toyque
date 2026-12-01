@@ -25,12 +25,6 @@ interface StaffItem {
   isActive: boolean;
   lastLoginAt: Date | string | null;
   createdAt: Date | string;
-  branch: {
-    id: string;
-    name: string;
-    code: string;
-  } | null;
-  userPermissions?: any[];
 }
 
 interface StaffTableProps {
@@ -38,7 +32,7 @@ interface StaffTableProps {
   onOpenPermissions?: (userId: string, userName: string) => void;
 }
 
-const ROLES: UserRole[] = ["OWNER", "ADMIN", "SALES", "TAILOR", "STAFF"];
+const ROLES: UserRole[] = ["OWNER", "ADMIN", "STAFF"];
 
 export function StaffTable({ staff, onOpenPermissions }: StaffTableProps) {
   const [search, setSearch] = useState("");
@@ -103,18 +97,6 @@ export function StaffTable({ staff, onOpenPermissions }: StaffTableProps) {
             🛡️ Admin
           </span>
         );
-      case "SALES":
-        return (
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
-            🛍️ Sales Executive
-          </span>
-        );
-      case "TAILOR":
-        return (
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
-            ✂️ Master Tailor
-          </span>
-        );
       default:
         return (
           <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-500/10 text-gray-700 dark:text-gray-300 border border-gray-500/20">
@@ -164,7 +146,6 @@ export function StaffTable({ staff, onOpenPermissions }: StaffTableProps) {
               <th className="px-4 py-3">Team Member</th>
               <th className="px-4 py-3">System Role</th>
               <th className="px-4 py-3">Phone</th>
-              <th className="px-4 py-3">Branch</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-center">Actions</th>
             </tr>
@@ -172,7 +153,7 @@ export function StaffTable({ staff, onOpenPermissions }: StaffTableProps) {
           <tbody className="divide-y divide-border/60">
             {filteredStaff.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground text-xs">
+                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground text-xs">
                   No staff members found matching your search.
                 </td>
               </tr>
@@ -206,11 +187,6 @@ export function StaffTable({ staff, onOpenPermissions }: StaffTableProps) {
                   </td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">
                     {user.phone || "N/A"}
-                  </td>
-                  <td className="px-4 py-3 text-xs">
-                    <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground font-mono">
-                      {user.branch?.code || "Main Studio"}
-                    </span>
                   </td>
                   <td className="px-4 py-3">
                     <button

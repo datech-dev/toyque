@@ -29,3 +29,4 @@ export function verifyBootRequirements(): void {
     fs.mkdirSync(privateStoragePath, { recursive: true });
   }
 }
+

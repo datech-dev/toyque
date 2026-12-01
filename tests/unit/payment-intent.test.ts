@@ -31,3 +31,4 @@ describe("Payment Intent Server-Side Validation", () => {
     expect(isValid).toBe(true);
   });
 });
+

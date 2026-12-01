@@ -83,3 +83,4 @@ export const RateLimits = {
   ORDER_TRACKING: { limit: 15, windowSeconds: 60 }, // 15 lookups per min
   DOCUMENT_UPLOAD: { limit: 10, windowSeconds: 60 * 60 }, // 10 uploads per hour
 };
+

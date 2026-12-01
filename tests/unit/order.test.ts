@@ -2,46 +2,37 @@ import { describe, it, expect } from "vitest";
 import {
   orderCreateSchema,
   orderStatusUpdateSchema,
-  quotationCreateSchema,
-  orderPaymentRecordSchema,
+  orderChannelEnum,
+  orderStatusEnum,
+  paymentStatusEnum,
 } from "@/lib/validations/order";
 
-describe("Orders & Multi-Item Booking Engine Validation", () => {
-  it("should validate a complete multi-item custom tailoring order with advance payment", () => {
+describe("Orders & Omnichannel Booking Engine Validation", () => {
+  it("should validate a complete Ruha Aura multi-item order with shipping address", () => {
     const validOrder = {
+      channel: "WEBSITE_DIRECT" as const,
       customerId: "cust-12345",
-      priority: "HIGH" as const,
-      deliveryType: "STORE_PICKUP",
-      expectedTrialDate: new Date("2026-09-10"),
-      expectedDeliveryDate: new Date("2026-09-15"),
-      taxRate: 5,
-      discountAmount: 200,
       items: [
         {
-          name: "Bridal Silk Blouse with Hand Aari Work",
-          itemType: "CUSTOM_TAILORING" as const,
-          fabricSource: "CUSTOMER_PROVIDED" as const,
-          unitPrice: 5500,
-          quantity: 1,
-          discountAmount: 0,
-          taxRate: 5,
+          variantId: "var-toy-01",
+          quantity: 2,
         },
         {
-          name: "Raw Silk Kali Lehenga Skirt",
-          itemType: "CUSTOM_TAILORING" as const,
-          fabricSource: "IN_HOUSE" as const,
-          unitPrice: 12000,
+          variantId: "var-bow-02",
           quantity: 1,
-          discountAmount: 0,
-          taxRate: 5,
         },
       ],
-      advancePayment: {
-        amount: 5000,
-        method: "UPI" as const,
-        referenceNumber: "UPI/20260902/123456",
-        notes: "GPay advance received",
+      shippingAddress: {
+        recipientName: "Priya Sundaram",
+        phone: "9876543210",
+        line1: "42 Cathedral Road",
+        city: "Chennai",
+        state: "Tamil Nadu",
+        pincode: "600086",
       },
+      paymentMethod: "ONLINE_GATEWAY" as const,
+      marketingConsent: true,
+      transactionalConsent: true,
     };
 
     const parsed = orderCreateSchema.safeParse(validOrder);
@@ -52,50 +43,68 @@ describe("Orders & Multi-Item Booking Engine Validation", () => {
     const invalidOrder = {
       customerId: "cust-12345",
       items: [],
+      shippingAddress: {
+        recipientName: "Priya Sundaram",
+        phone: "9876543210",
+        line1: "42 Cathedral Road",
+        city: "Chennai",
+        state: "Tamil Nadu",
+        pincode: "600086",
+      },
     };
 
     const parsed = orderCreateSchema.safeParse(invalidOrder);
     expect(parsed.success).toBe(false);
   });
 
-  it("should validate order lifecycle status transitions", () => {
-    const statusUpdate = {
-      status: "CUTTING" as const,
-      notes: "Fabric sent to master cutter. Lining pre-washed.",
-    };
+  it("should validate retail order lifecycle status transitions", () => {
+    const validStatuses = [
+      "PENDING_PAYMENT",
+      "CONFIRMED",
+      "PACKED",
+      "DISPATCHED",
+      "DELIVERED",
+      "RETURN_PENDING",
+      "RETURNED",
+      "CANCELLED",
+    ];
 
-    const parsed = orderStatusUpdateSchema.safeParse(statusUpdate);
-    expect(parsed.success).toBe(true);
+    for (const status of validStatuses) {
+      const parsed = orderStatusUpdateSchema.safeParse({ status });
+      expect(parsed.success).toBe(true);
+    }
   });
 
-  it("should validate order payment recording", () => {
-    const payment = {
-      orderId: "ord-123",
-      amount: 4500,
-      method: "CASH" as const,
-      type: "MILESTONE" as const,
-      notes: "Trial fitting approval payment",
-    };
+  it("should validate supported omnichannel channels", () => {
+    const channels = [
+      "WEBSITE_DIRECT",
+      "AMAZON_INDIA",
+      "MEESHO",
+      "WHATSAPP_CONCIERGE",
+      "INSTAGRAM_MANUAL",
+      "POS_STORE",
+    ];
 
-    const parsed = orderPaymentRecordSchema.safeParse(payment);
-    expect(parsed.success).toBe(true);
+    for (const ch of channels) {
+      const parsed = orderChannelEnum.safeParse(ch);
+      expect(parsed.success).toBe(true);
+    }
   });
 
-  it("should validate quotation creation with items", () => {
-    const quotation = {
-      customerId: "cust-999",
-      validUntil: new Date("2026-09-30"),
-      taxPercent: 5,
-      items: [
-        {
-          description: "Festive Anarkali Suit Set",
-          unitPrice: 8500,
-          quantity: 1,
-        },
-      ],
-    };
+  it("should validate supported payment statuses including UNPAID_COD", () => {
+    const statuses = [
+      "PENDING",
+      "AUTHORIZED",
+      "PAID",
+      "PARTIALLY_REFUNDED",
+      "REFUNDED",
+      "FAILED",
+      "UNPAID_COD",
+    ];
 
-    const parsed = quotationCreateSchema.safeParse(quotation);
-    expect(parsed.success).toBe(true);
+    for (const st of statuses) {
+      const parsed = paymentStatusEnum.safeParse(st);
+      expect(parsed.success).toBe(true);
+    }
   });
 });

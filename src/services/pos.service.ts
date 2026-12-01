@@ -8,9 +8,10 @@ import {
   ConsentAction,
   ConsentSource,
   OutboxJobType,
+  InventoryState,
+  InventoryDestinationState,
 } from "@prisma/client";
-import { dispatchOrderStock } from "./inventory.service";
-import { ValidationError, NotFoundError } from "@/lib/errors";
+import { ValidationError, NotFoundError, ConflictError } from "@/lib/errors";
 
 export interface PosCounterSaleItem {
   variantId: string;
@@ -25,11 +26,12 @@ export interface PosCounterSaleInput {
   verbalWhatsappOptIn?: boolean;
   discountAmount?: number;
   cashierUserId?: string;
+  idempotencyKey?: string;
 }
 
 /**
- * Ruha Aura In-Store POS Service (Optional Phase 1B)
- * Implements counter sale with immediate physical stock exit.
+ * Ruha Aura In-Store POS Service
+ * Implements counter sale with deterministic multi-item stock locking and physical stock exit.
  *
  * CRITICAL RULE: Explicitly sets packed_quantity = quantity and
  * dispatched_quantity = quantity upon checkout so that subsequent
@@ -44,6 +46,7 @@ export async function processPosCounterSale(input: PosCounterSaleInput) {
     verbalWhatsappOptIn = false,
     discountAmount = 0,
     cashierUserId,
+    idempotencyKey,
   } = input;
 
   if (items.length === 0) {
@@ -51,20 +54,79 @@ export async function processPosCounterSale(input: PosCounterSaleInput) {
   }
 
   return await prisma.$transaction(async (tx) => {
-    // 1. Fetch variant prices and verify stock
-    const variantIds = items.map((i) => i.variantId);
-    const variants = await tx.productVariant.findMany({
-      where: { id: { in: variantIds } },
-    });
-
-    if (variants.length !== items.length) {
-      throw new NotFoundError("One or more variants were not found");
+    // 1. Idempotency Check: Prevent duplicate bills or stock deductions from repeated clicks
+    if (idempotencyKey) {
+      const existing = await tx.order.findUnique({
+        where: {
+          channel_channelOrderId: {
+            channel: OrderChannel.POS_STORE,
+            channelOrderId: idempotencyKey,
+          },
+        },
+        include: {
+          customer: true,
+          items: {
+            include: {
+              variant: {
+                include: {
+                  product: true,
+                },
+              },
+            },
+          },
+          payments: true,
+        },
+      });
+      if (existing) {
+        return existing;
+      }
     }
 
+    // 2. Sort items deterministically by variantId to prevent deadlocks
+    const sortedItems = [...items].sort((a, b) => a.variantId.localeCompare(b.variantId));
+    const variantIds = sortedItems.map((i) => i.variantId);
+
+    const variants = await tx.productVariant.findMany({
+      where: { id: { in: variantIds } },
+      include: { product: true },
+    });
+
+    if (variants.length !== sortedItems.length) {
+      throw new NotFoundError("One or more product variants were not found");
+    }
+
+    // 3. Acquire FOR UPDATE row locks and verify server-side stock availability
+    for (const item of sortedItems) {
+      if (item.quantity <= 0) {
+        throw new ValidationError("Item quantity must be at least 1");
+      }
+
+      const [lockedVariant] = await tx.$queryRaw<
+        { id: string; available_quantity: number }[]
+      >`
+        SELECT id, available_quantity 
+        FROM product_variants 
+        WHERE id = ${item.variantId} 
+        FOR UPDATE
+      `;
+
+      if (!lockedVariant) {
+        throw new NotFoundError("ProductVariant", item.variantId);
+      }
+
+      if (lockedVariant.available_quantity < item.quantity) {
+        const vInfo = variants.find((v) => v.id === item.variantId);
+        throw new ConflictError(
+          `Insufficient stock for "${vInfo?.product.name || item.variantId}". Available: ${lockedVariant.available_quantity}, requested: ${item.quantity}`
+        );
+      }
+    }
+
+    // 4. Calculate server-side prices and totals
     let subtotalAmount = 0;
     let totalCogs = 0;
 
-    const orderItemsData = items.map((item) => {
+    const orderItemsData = sortedItems.map((item) => {
       const v = variants.find((varItem) => varItem.id === item.variantId)!;
       const unitSelling = Number(v.sellingPrice);
       const unitCost = Number(v.costPrice);
@@ -75,7 +137,6 @@ export async function processPosCounterSale(input: PosCounterSaleInput) {
       return {
         variantId: item.variantId,
         quantity: item.quantity,
-        // CRITICAL POS RETURN SAFEGUARD:
         packedQuantity: item.quantity,
         dispatchedQuantity: item.quantity,
         isPacked: true,
@@ -87,7 +148,7 @@ export async function processPosCounterSale(input: PosCounterSaleInput) {
     const totalAmount = Math.max(0, subtotalAmount - discountAmount);
     const amountDue = totalAmount;
 
-    // 2. Find or create Customer record
+    // 5. Find or create Customer record
     let customer = await tx.customer.findUnique({
       where: { phone: customerPhone },
     });
@@ -103,7 +164,7 @@ export async function processPosCounterSale(input: PosCounterSaleInput) {
       });
     }
 
-    // 3. Record verbal consent history if customer opted in at counter
+    // 6. Record verbal consent history if customer opted in at counter
     if (verbalWhatsappOptIn && customerPhone !== "0000000000") {
       await tx.customerConsentHistory.create({
         data: {
@@ -115,16 +176,17 @@ export async function processPosCounterSale(input: PosCounterSaleInput) {
       });
     }
 
-    // 4. Generate POS Order Number (e.g. RA-POS-0001)
+    // 7. Generate POS Order Number (e.g. RA-POS-00001)
     const posCount = await tx.order.count({ where: { channel: OrderChannel.POS_STORE } });
     const orderNumber = `RA-POS-${String(posCount + 1).padStart(5, "0")}`;
 
     const now = new Date();
 
-    // 5. Create POS Order directly as DELIVERED & PAID
+    // 8. Create POS Order directly as DELIVERED & PAID
     const order = await tx.order.create({
       data: {
         orderNumber,
+        channelOrderId: idempotencyKey || `POS-${now.getTime()}-${Math.random().toString(36).substring(2, 7)}`,
         customerId: customer.id,
         channel: OrderChannel.POS_STORE,
         amountDue,
@@ -140,7 +202,7 @@ export async function processPosCounterSale(input: PosCounterSaleInput) {
         shippingAddressLine1: "In-Store Counter Purchase",
         shippingCity: "Store Counter",
         shippingState: "Retail Floor",
-        shippingPincode: "000000",
+        shippingPincode: "600002",
         dispatchedAt: now,
         deliveredAt: now,
         items: {
@@ -148,12 +210,21 @@ export async function processPosCounterSale(input: PosCounterSaleInput) {
         },
       },
       include: {
-        items: true,
+        items: {
+          include: {
+            variant: {
+              include: {
+                product: true,
+              },
+            },
+          },
+        },
+        customer: true,
       },
     });
 
-    // 6. Settle Single-Tender Payment immediately as PAID
-    await tx.payment.create({
+    // 9. Settle Single-Tender Payment immediately as PAID
+    const payment = await tx.payment.create({
       data: {
         orderId: order.id,
         paymentNumber: `RA-PAY-${orderNumber.replace("RA-POS-", "POS-")}`,
@@ -163,14 +234,28 @@ export async function processPosCounterSale(input: PosCounterSaleInput) {
       },
     });
 
-    // 7. Immediate physical stock reduction
-    const exitItems = items.map((i) => ({
-      variantId: i.variantId,
-      quantity: i.quantity,
-    }));
-    await dispatchOrderStock(order.id, exitItems, tx);
+    // 10. Immediate physical stock reduction: Available -> Dispatched Exit
+    for (const item of sortedItems) {
+      await tx.productVariant.update({
+        where: { id: item.variantId },
+        data: {
+          availableQuantity: { decrement: item.quantity },
+        },
+      });
 
-    // 8. If verbal WhatsApp opt-in was granted, enqueue digital receipt
+      await tx.inventoryTransaction.create({
+        data: {
+          operationReference: order.orderNumber,
+          variantId: item.variantId,
+          sourceState: InventoryState.AVAILABLE,
+          destinationState: InventoryDestinationState.DISPATCHED_EXIT,
+          quantity: item.quantity,
+          reason: `POS Counter sale ${order.orderNumber}: instant physical stock exit`,
+        },
+      });
+    }
+
+    // 11. If verbal WhatsApp opt-in was granted, enqueue digital receipt
     if (verbalWhatsappOptIn && customerPhone !== "0000000000") {
       await tx.outboxJob.create({
         data: {
@@ -181,6 +266,10 @@ export async function processPosCounterSale(input: PosCounterSaleInput) {
       });
     }
 
-    return order;
+    return {
+      ...order,
+      payments: [payment],
+    };
   });
 }
+

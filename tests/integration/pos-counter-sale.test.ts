@@ -52,3 +52,4 @@ describe("POS Counter-Sale Immediate Stock Exit & Return Safeguards", () => {
     expect(isValidReturn).toBe(false); // Trigger A must reject 3 > 2
   });
 });
+

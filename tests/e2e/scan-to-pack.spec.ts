@@ -8,3 +8,4 @@ test.describe("Warehouse Scan-to-Pack Fulfillment Automation", () => {
     await expect(page.locator("body")).toBeVisible();
   });
 });
+

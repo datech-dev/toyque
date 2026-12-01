@@ -10,8 +10,8 @@ interface NewsletterSectionProps {
 }
 
 export function NewsletterSection({
-  heading = "Join the AAZHI Circle",
-  subheading = "Receive intimate previews of new collections, private salon appointments, and stories from our master artisans.",
+  heading = "Join the Ruha Aura Circle",
+  subheading = "Receive intimate previews of new toy drops, festive accessory launches, and special community discounts.",
 }: NewsletterSectionProps) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -35,7 +35,7 @@ export function NewsletterSection({
       const data = await res.json();
       if (res.ok) {
         setSubscribed(true);
-        toast.success(data.message || "Thank you for joining the AAZHI circle.");
+        toast.success(data.message || "Thank you for joining the Ruha Aura circle.");
       } else {
         toast.error(data.error || "Subscription failed. Please try again.");
       }
@@ -47,24 +47,24 @@ export function NewsletterSection({
   };
 
   return (
-    <section className="py-20 bg-[#F5F0E8] border-b border-[#927B6B]/15">
+    <section className="py-20 bg-[#FDFBF7] border-b border-[#EAE4DC]">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <div className="w-10 h-10 rounded-full bg-[#E9DFD1] text-[#713D45] flex items-center justify-center mx-auto mb-4">
+        <div className="w-10 h-10 rounded-full bg-[#F8F4EE] text-[#9A6B00] flex items-center justify-center mx-auto mb-4">
           <Mail className="w-5 h-5" />
         </div>
 
-        <h2 className="font-heading text-3xl sm:text-4xl font-normal text-[#352A24] tracking-tight">
+        <h2 className="font-heading text-3xl sm:text-4xl font-normal text-[#1F2421] tracking-tight">
           {heading}
         </h2>
 
-        <p className="mt-2 text-xs sm:text-sm text-[#806C59] font-light max-w-lg mx-auto leading-relaxed">
+        <p className="mt-2 text-xs sm:text-sm text-[#6B7280] font-light max-w-lg mx-auto leading-relaxed">
           {subheading}
         </p>
 
         {subscribed ? (
-          <div className="mt-8 p-4 bg-[#E9DFD1]/60 rounded-lg inline-flex items-center gap-2.5 text-[#352A24] text-xs font-medium animate-fade-in-scale">
+          <div className="mt-8 p-4 bg-[#F8F4EE] rounded-lg inline-flex items-center gap-2.5 text-[#1F2421] text-xs font-medium animate-fade-in-scale">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Welcome to the AAZHI circle. We look forward to sharing our craft with you.</span>
+            <span>Welcome to the Ruha Aura circle. We look forward to sharing our joy with you.</span>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-8 max-w-md mx-auto">
@@ -75,12 +75,12 @@ export function NewsletterSection({
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email address"
                 required
-                className="flex-1 bg-white border border-[#927B6B]/30 rounded px-4 py-3 text-xs sm:text-sm text-[#352A24] placeholder-[#806C59] outline-none focus:border-[#713D45] transition-colors"
+                className="flex-1 bg-white border border-[#EAE4DC] rounded px-4 py-3 text-xs sm:text-sm text-[#1F2421] placeholder-[#6B7280] outline-none focus:border-[#D4AF37] transition-colors"
               />
               <button
                 type="submit"
                 disabled={loading}
-                className="bg-[#352A24] text-white px-6 py-3 text-xs font-semibold tracking-widest uppercase hover:bg-[#713D45] transition-colors disabled:opacity-50 flex items-center justify-center gap-2 rounded"
+                className="bg-[#1F2421] text-white px-6 py-3 text-xs font-semibold tracking-widest uppercase hover:bg-[#1F2421]/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2 rounded"
               >
                 {loading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -92,7 +92,7 @@ export function NewsletterSection({
                 )}
               </button>
             </div>
-            <p className="text-[11px] text-[#806C59] mt-3 font-light">
+            <p className="text-[11px] text-[#6B7280] mt-3 font-light">
               We respect your privacy. Unsubscribe at any time. No spam, ever.
             </p>
           </form>

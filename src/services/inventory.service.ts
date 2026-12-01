@@ -380,3 +380,215 @@ export async function recordReturnDisposition(
     });
   }
 }
+
+/**
+ * Stock Intake (Purchase Receiving)
+ */
+export async function intakeStock(params: {
+  variantId: string;
+  quantity: number;
+  unitCostPrice?: number;
+  referenceNumber: string;
+  userId?: string;
+}) {
+  const { variantId, quantity, unitCostPrice, referenceNumber, userId } = params;
+  if (quantity <= 0) throw new Error("Intake quantity must be greater than zero");
+
+  return await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`
+      SELECT id FROM product_variants WHERE id = ${variantId} FOR UPDATE
+    `;
+
+    const updated = await tx.productVariant.update({
+      where: { id: variantId },
+      data: {
+        availableQuantity: { increment: quantity },
+        ...(unitCostPrice !== undefined ? { costPrice: unitCostPrice } : {}),
+      },
+    });
+
+    await tx.inventoryTransaction.create({
+      data: {
+        operationReference: referenceNumber,
+        variantId,
+        sourceState: InventoryState.NONE,
+        destinationState: InventoryDestinationState.AVAILABLE,
+        quantity,
+        reason: `Stock intake / PO receipt: ${referenceNumber}`,
+        performedById: userId ?? null,
+      },
+    });
+
+    return updated;
+  });
+}
+
+/**
+ * Stock Adjustment & Damaged Quarantine
+ */
+export async function adjustStock(params: {
+  variantId: string;
+  deltaQuantity: number;
+  isDamagedWriteOff?: boolean;
+  reason: string;
+  userId?: string;
+}) {
+  const { variantId, deltaQuantity, isDamagedWriteOff, reason, userId } = params;
+
+  return await prisma.$transaction(async (tx) => {
+    const [variant]: any = await tx.$queryRaw`
+      SELECT id, available_quantity, damaged_quarantine_quantity 
+      FROM product_variants 
+      WHERE id = ${variantId} 
+      FOR UPDATE
+    `;
+
+    if (!variant) throw new Error("Variant not found");
+
+    const ref = `ADJ-${Date.now().toString().slice(-6)}`;
+
+    if (isDamagedWriteOff) {
+      const qty = Math.abs(deltaQuantity);
+      if (variant.available_quantity < qty) {
+        throw new Error(`Insufficient available stock (${variant.available_quantity}) to write off ${qty} units as damaged`);
+      }
+
+      await tx.productVariant.update({
+        where: { id: variantId },
+        data: {
+          availableQuantity: { decrement: qty },
+          damagedQuarantineQuantity: { increment: qty },
+        },
+      });
+
+      await tx.inventoryTransaction.create({
+        data: {
+          operationReference: ref,
+          variantId,
+          sourceState: InventoryState.AVAILABLE,
+          destinationState: InventoryDestinationState.DAMAGED_QUARANTINE,
+          quantity: qty,
+          reason: `Damaged write-off: ${reason}`,
+          performedById: userId ?? null,
+        },
+      });
+    } else {
+      // General count correction
+      const newAvailable = variant.available_quantity + deltaQuantity;
+      if (newAvailable < 0) {
+        throw new Error(`Adjustment would result in negative stock balance (${newAvailable})`);
+      }
+
+      await tx.productVariant.update({
+        where: { id: variantId },
+        data: {
+          availableQuantity: { increment: deltaQuantity },
+        },
+      });
+
+      await tx.inventoryTransaction.create({
+        data: {
+          operationReference: ref,
+          variantId,
+          sourceState: deltaQuantity > 0 ? InventoryState.NONE : InventoryState.AVAILABLE,
+          destinationState: deltaQuantity > 0 ? InventoryDestinationState.AVAILABLE : InventoryDestinationState.NONE,
+          quantity: Math.abs(deltaQuantity),
+          reason: `Inventory count adjustment: ${reason}`,
+          performedById: userId ?? null,
+        },
+      });
+    }
+
+    return true;
+  });
+}
+
+export interface InventoryQueryInput {
+  search?: string;
+  stockStatus?: "all" | "in_stock" | "low_stock" | "out_of_stock";
+  page?: number;
+  pageSize?: number;
+}
+
+export async function getInventoryOverview(query: InventoryQueryInput = {}) {
+  const { search, stockStatus = "all", page = 1, pageSize = 25 } = query;
+
+  const where: Prisma.ProductVariantWhereInput = {
+    isActive: true,
+  };
+
+  if (search && search.trim() !== "") {
+    const term = search.trim();
+    where.OR = [
+      { sku: { contains: term, mode: "insensitive" } },
+      { variantName: { contains: term, mode: "insensitive" } },
+      { barcode: { contains: term } },
+      { product: { name: { contains: term, mode: "insensitive" } } },
+    ];
+  }
+
+  if (stockStatus === "in_stock") {
+    where.availableQuantity = { gt: 0 };
+  } else if (stockStatus === "out_of_stock") {
+    where.availableQuantity = { equals: 0 };
+  } else if (stockStatus === "low_stock") {
+    where.availableQuantity = { gt: 0, lte: 5 };
+  }
+
+  const skip = (page - 1) * pageSize;
+
+  const [items, totalCount, statsAgg] = await Promise.all([
+    prisma.productVariant.findMany({
+      where,
+      skip,
+      take: pageSize,
+      orderBy: { sku: "asc" },
+      include: {
+        product: {
+          select: {
+            id: true,
+            name: true,
+            category: { select: { name: true } },
+          },
+        },
+      },
+    }),
+    prisma.productVariant.count({ where }),
+    prisma.productVariant.aggregate({
+      where: { isActive: true },
+      _sum: {
+        availableQuantity: true,
+        reservedQuantity: true,
+        allocatedQuantity: true,
+        damagedQuarantineQuantity: true,
+      },
+      _count: {
+        id: true,
+      },
+    }),
+  ]);
+
+  const [lowStockCount, outOfStockCount] = await Promise.all([
+    prisma.productVariant.count({ where: { isActive: true, availableQuantity: { gt: 0, lte: 5 } } }),
+    prisma.productVariant.count({ where: { isActive: true, availableQuantity: { equals: 0 } } }),
+  ]);
+
+  return {
+    items,
+    pagination: {
+      page,
+      pageSize,
+      totalCount,
+      totalPages: Math.ceil(totalCount / pageSize),
+    },
+    stats: {
+      totalVariants: statsAgg._count.id,
+      totalAvailableUnits: statsAgg._sum.availableQuantity || 0,
+      totalReservedUnits: statsAgg._sum.reservedQuantity || 0,
+      totalAllocatedUnits: statsAgg._sum.allocatedQuantity || 0,
+      totalDamagedUnits: statsAgg._sum.damagedQuarantineQuantity || 0,
+      lowStockCount,
+      outOfStockCount,
+    },
+  };
+}

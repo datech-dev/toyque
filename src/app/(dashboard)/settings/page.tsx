@@ -5,18 +5,23 @@ import { Settings } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Studio Business Settings | Aazhi Designer Studio",
+  title: "Business Settings | Ruha Aura",
   description: "Boutique branding, sequence numbering, tax defaults, and social integrations",
 };
 
 interface SettingsPageProps {
   searchParams: Promise<{
     search?: string;
+    tab?: string;
   }>;
 }
 
 export default async function SettingsPage({ searchParams }: SettingsPageProps) {
   const params = await searchParams;
+  const initialTab =
+    params.tab === "integrations" || params.tab === "audit"
+      ? params.tab
+      : "general";
 
   const [settings, auditLogsResult] = await Promise.all([
     getBusinessSettings(),
@@ -30,16 +35,20 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground flex items-center gap-2">
             <Settings className="w-6 h-6 text-primary" />
-            Studio Business Settings & Integrations
+            Business Settings &amp; Channel APIs
           </h1>
           <p className="text-sm text-muted-foreground">
-            Manage studio branding, WhatsApp & Instagram live API connections, sequence numbers, and system audit logs.
+            Manage store settings, WhatsApp, Instagram, Amazon SP-API &amp; Meesho integrations, and audit logs.
           </p>
         </div>
       </div>
 
       {/* Main Tabbed Container */}
-      <SettingsTabContainer settings={settings} auditLogs={auditLogsResult.items as any} />
+      <SettingsTabContainer
+        settings={settings}
+        auditLogs={auditLogsResult.items as any}
+        initialTab={initialTab}
+      />
     </div>
   );
 }

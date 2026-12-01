@@ -1,412 +1,395 @@
 import { prisma } from "@/lib/prisma";
 import { formatCurrency } from "@/lib/utils";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import {
-  Users,
   CreditCard,
-  MessageCircle,
-  AlertTriangle,
-  ArrowUpRight,
-  TrendingUp,
-  Clock,
-  CheckCircle2,
-  Scissors,
-  Plus,
   ShoppingBag,
+  TrendingUp,
+  AlertTriangle,
+  Store,
+  Barcode,
+  Lock,
 } from "lucide-react";
+import { calculateRealizedProfit } from "@/services/profitability.service";
+import { OrderStatus, OrderChannel } from "@prisma/client";
+import { auth } from "@/lib/auth";
+import { hasPermission, PERMISSIONS } from "@/lib/permissions";
+import { SalesTrendChart } from "@/components/dashboard/sales-trend-chart";
+import { CompactRecentOrders } from "@/components/dashboard/compact-recent-orders";
+import { NeedsAttentionPanel } from "@/components/dashboard/needs-attention-panel";
+import { DashboardFilterBar } from "@/components/dashboard/dashboard-filter-bar";
+import { getInstagramAccountMetrics } from "@/services/instagram.service";
+import { InstagramSyncCard } from "@/components/dashboard/instagram-sync-card";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardOverviewPage() {
-  // 1. Fetch dashboard metrics in parallel
+interface DashboardPageProps {
+  searchParams?: Promise<{
+    range?: string;
+    channel?: string;
+  }>;
+}
+
+export default async function DashboardOverviewPage(props: DashboardPageProps) {
+  const searchParams = await props.searchParams;
+  const range = searchParams?.range || "7d";
+  const channelParam = searchParams?.channel || "ALL";
+
+  const session = await auth();
+  const userRole = (session?.user as { role?: string })?.role || "STAFF";
+  const canViewFinancials = hasPermission(userRole as any, PERMISSIONS.REPORTS_VIEW);
+
+  // Compute Date Bounds
+  const now = new Date();
+  let startDate: Date | undefined;
+  if (range === "7d") {
+    startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  } else if (range === "30d") {
+    startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  } else if (range === "month") {
+    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+
+  const channelFilter =
+    channelParam !== "ALL" && Object.values(OrderChannel).includes(channelParam as OrderChannel)
+      ? (channelParam as OrderChannel)
+      : undefined;
+
+  // Parallel Database & External API Queries
   const [
-    totalCustomers,
-    activeOrders,
-    productionOrders,
-    readyOrders,
-    todayLeads,
+    realizedProfit,
+    ordersToPackCount,
+    lowStockCount,
     recentOrders,
-    unansweredConvs,
-    onlineOrdersCount,
+    lowStockItems,
+    pendingReturns,
+    periodOrders,
+    instagramMetrics,
   ] = await Promise.all([
-    prisma.customer.count({ where: { isArchived: false } }).catch(() => 0),
-    prisma.order.count({
-      where: {
-        status: {
-          notIn: ["COMPLETED", "CANCELLED", "DELIVERED"],
+    // 1. Realized Profit & Revenue (strictly physical fulfillment)
+    canViewFinancials
+      ? calculateRealizedProfit(startDate, now, channelFilter).catch(() => ({
+          realizedNetRevenue: 0,
+          effectiveCogs: 0,
+          realizedContributionProfit: 0,
+          orderCount: 0,
+          grossSales: 0,
+          discounts: 0,
+          shippingPaid: 0,
+          refundsIssued: 0,
+          cogsDispatched: 0,
+          cogsRestocked: 0,
+          marketplaceFees: 0,
+          shippingFreight: 0,
+          packagingCosts: 0,
+          directExpenses: 0,
+        }))
+      : Promise.resolve({
+          realizedNetRevenue: 0,
+          effectiveCogs: 0,
+          realizedContributionProfit: 0,
+          orderCount: 0,
+          grossSales: 0,
+          discounts: 0,
+          shippingPaid: 0,
+          refundsIssued: 0,
+          cogsDispatched: 0,
+          cogsRestocked: 0,
+          marketplaceFees: 0,
+          shippingFreight: 0,
+          packagingCosts: 0,
+          directExpenses: 0,
+        }),
+
+    // 2. Orders to pack (CONFIRMED status)
+    prisma.order
+      .count({
+        where: {
+          status: OrderStatus.CONFIRMED,
+          ...(channelFilter ? { channel: channelFilter } : {}),
         },
-        isArchived: false,
-      },
-    }).catch(() => 0),
-    prisma.order.count({
-      where: {
-        status: { in: ["CUTTING", "STITCHING", "FINISHING", "QUALITY_CHECK"] },
-        isArchived: false,
-      },
-    }).catch(() => 0),
-    prisma.order.count({
-      where: { status: "READY", isArchived: false },
-    }).catch(() => 0),
-    prisma.lead.count({
-      where: { status: "NEW", isArchived: false },
-    }).catch(() => 0),
-    prisma.order.findMany({
-      where: { isArchived: false },
-      take: 5,
-      orderBy: { createdAt: "desc" },
-      include: {
-        customer: { select: { fullName: true, phone: true } },
-        items: { take: 1, select: { description: true } },
-      },
-    }).catch(() => []),
-    prisma.conversation.count({
-      where: { status: "NEW", isArchived: false },
-    }).catch(() => 0),
-    prisma.order.count({
-      where: { source: "WEBSITE", isArchived: false },
-    }).catch(() => 0),
+      })
+      .catch(() => 0),
+
+    // 3. Low stock variants count (<= 5)
+    prisma.productVariant
+      .count({
+        where: { availableQuantity: { lte: 5 }, isActive: true },
+      })
+      .catch(() => 0),
+
+    // 4. Recent orders (compact view)
+    prisma.order
+      .findMany({
+        take: 6,
+        orderBy: { createdAt: "desc" },
+        include: {
+          customer: { select: { fullName: true, phone: true } },
+          items: { select: { id: true, quantity: true } },
+        },
+      })
+      .catch(() => []),
+
+    // 5. Low-stock variants list for Needs Attention
+    prisma.productVariant
+      .findMany({
+        where: { availableQuantity: { lte: 5 }, isActive: true },
+        include: { product: { select: { id: true, name: true } } },
+        orderBy: { availableQuantity: "asc" },
+        take: 4,
+      })
+      .catch(() => []),
+
+    // 6. Returns awaiting inspection
+    prisma.return
+      .findMany({
+        where: { status: { in: ["REQUESTED", "RECEIVED"] } },
+        include: { order: { select: { id: true, orderNumber: true } } },
+        take: 3,
+      })
+      .catch(() => []),
+
+    // 7. Period orders for actual Sales Trend chart
+    prisma.order
+      .findMany({
+        where: {
+          createdAt: {
+            gte: startDate || new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
+            lte: now,
+          },
+          status: { not: OrderStatus.CANCELLED },
+          ...(channelFilter ? { channel: channelFilter } : {}),
+        },
+        select: {
+          createdAt: true,
+          totalAmount: true,
+        },
+      })
+      .catch(() => []),
+
+    // 8. Live Instagram Metrics from Meta Graph API v21.0
+    getInstagramAccountMetrics().catch(() => ({
+      isConnected: false,
+      status: "ERROR" as const,
+      error: "Could not fetch Instagram account metrics.",
+    })),
   ]);
 
-  // Aggregate financial metrics
-  const financialTotals = await prisma.order.aggregate({
-    _sum: {
-      total: true,
-      advancePaid: true,
-      balance: true,
-    },
-    where: {
-      status: { notIn: ["CANCELLED"] },
-      isArchived: false,
-    },
-  }).catch(() => ({
-    _sum: { total: null, advancePaid: null, balance: null },
+  // Plain object serialization to avoid Next.js Decimal RSC boundary errors
+  const serializedRecentOrders = recentOrders.map((o) => ({
+    id: o.id,
+    orderNumber: o.orderNumber,
+    channel: o.channel,
+    amountDue: Number(o.amountDue || 0),
+    status: o.status,
+    createdAt: o.createdAt,
+    customer: o.customer,
+    items: o.items,
   }));
 
-  const totalRevenue = Number(financialTotals._sum.total || 0);
-  const collectedPayments = Number(financialTotals._sum.advancePaid || 0);
-  const outstandingBalance = Number(financialTotals._sum.balance || 0);
+  // Build daily sales data points
+  const daysCount = range === "30d" ? 30 : 7;
+  const chartPoints: Array<{ date: string; label: string; amount: number; orderCount: number }> = [];
 
-  const pipelineStages = [
-    { label: "Confirmed", count: activeOrders, color: "border-blue-300 bg-blue-50/50" },
-    { label: "Cutting", count: 1, color: "border-orange-300 bg-orange-50/50" },
-    { label: "Stitching", count: productionOrders, color: "border-indigo-300 bg-indigo-50/50" },
-    { label: "Quality Check", count: 0, color: "border-cyan-300 bg-cyan-50/50" },
-    { label: "Ready", count: readyOrders, color: "border-emerald-300 bg-emerald-50/50" },
-  ];
+  for (let i = daysCount - 1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const dateStr = d.toISOString().slice(0, 10);
+    const label = d.toLocaleDateString("en-IN", {
+      weekday: daysCount <= 7 ? "short" : undefined,
+      day: "numeric",
+      month: daysCount > 7 ? "short" : undefined,
+    });
+
+    const matches = periodOrders.filter(
+      (o) => new Date(o.createdAt).toISOString().slice(0, 10) === dateStr
+    );
+    const dayAmount = matches.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+
+    chartPoints.push({
+      date: dateStr,
+      label,
+      amount: dayAmount,
+      orderCount: matches.length,
+    });
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Top Welcome & Quick Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="flex-1 flex flex-col space-y-4 min-h-0 pb-6 sm:pb-2">
+      {/* ========================================================
+          1. HEADER: Title, Subtitle, Filters & Quick Actions
+          ======================================================== */}
+      <div className="shrink-0 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 pb-1 border-b border-[#EAE4DC]/60">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold font-heading text-foreground">
-            Boutique Overview
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#202321] font-heading">
+            Business Overview
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Welcome back to Aazhi Designer Studio management portal
+          <p className="text-xs text-slate-500 mt-0.5">
+            Ruha Aura Retail &amp; Operations Hub
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/"
-            target="_blank"
-            className={buttonVariants({
-              variant: "outline",
-              className: "border-primary/30 text-primary hover:bg-primary/5",
-            })}
-          >
-            <ShoppingBag className="w-4 h-4 mr-1.5" />
-            View Storefront
-          </Link>
-          <Link
-            href="/orders/new"
-            className={buttonVariants({
-              variant: "default",
-              className: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm",
-            })}
-          >
-            <Plus className="w-4 h-4 mr-1.5" />
-            New Order
-          </Link>
-          <Link
-            href="/customers/new"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            New Client
-          </Link>
+
+        {/* Right: Shared Filters & Quick Actions */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Shared Filters */}
+          <DashboardFilterBar
+            currentRange={range}
+            currentChannel={channelParam}
+          />
+
+          {/* Compact Quick Actions */}
+          <div className="flex items-center gap-1.5 border-l border-[#EAE4DC] pl-2 ml-1">
+            <Link
+              href="/pos"
+              className="px-3 py-1.5 text-xs font-medium rounded-xl bg-[#202321] hover:bg-slate-800 text-white transition-colors flex items-center gap-1.5 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45]"
+            >
+              <Store className="w-3.5 h-3.5 text-[#B38B45]" /> POS Counter
+            </Link>
+            <Link
+              href="/scan-to-pack"
+              className="px-3 py-1.5 text-xs font-medium rounded-xl bg-white hover:bg-[#FAF8F5] text-[#202321] border border-[#EAE4DC] transition-colors flex items-center gap-1.5 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45]"
+            >
+              <Barcode className="w-3.5 h-3.5 text-slate-600" /> Scan to Pack
+            </Link>
+          </div>
         </div>
       </div>
 
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-border/70 shadow-sm bg-card">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Total Revenue
-            </CardTitle>
-            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-              <TrendingUp className="w-4 h-4" />
+      {/* ========================================================
+          2. FOUR COMPACT SUMMARY CARDS (Top)
+          ======================================================== */}
+      <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* CARD 1: Net Revenue */}
+        <div className="bg-white rounded-2xl border border-[#EAE4DC] p-3 sm:p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-500 text-xs">
+            <span className="font-medium text-slate-600">Realized Net Revenue</span>
+            <div className="w-6 h-6 rounded-lg bg-[#FAF8F5] border border-[#EAE4DC] flex items-center justify-center text-[#B38B45]">
+              <CreditCard className="w-3 h-3" />
             </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold font-heading text-foreground">
-              {formatCurrency(totalRevenue)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-              <span className="text-emerald-600 font-medium">All active orders</span>
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/70 shadow-sm bg-card">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              In Production
-            </CardTitle>
-            <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600">
-              <Scissors className="w-4 h-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold font-heading text-foreground">
-              {productionOrders}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {readyOrders} order(s) ready for delivery
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/70 shadow-sm bg-card">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Payments Collected
-            </CardTitle>
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
-              <CreditCard className="w-4 h-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold font-heading text-emerald-700">
-              {formatCurrency(collectedPayments)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Outstanding: {formatCurrency(outstandingBalance)}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/70 shadow-sm bg-card">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Storefront Web Orders
-            </CardTitle>
-            <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600">
-              <ShoppingBag className="w-4 h-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold font-heading text-foreground">
-              {onlineOrdersCount}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {unansweredConvs} unread customer messages
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Production Pipeline Overview */}
-      <Card className="border-border/70 shadow-sm">
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
-          <div>
-            <CardTitle className="text-base font-semibold font-heading">
-              Tailoring & Production Pipeline
-            </CardTitle>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Current live workflow progression of boutique garment orders
-            </p>
           </div>
-          <Link
-            href="/production"
-            className={buttonVariants({ variant: "ghost", size: "sm", className: "text-xs" })}
-          >
-            Open Board <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
-          </Link>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            {pipelineStages.map((stage) => (
-              <div
-                key={stage.label}
-                className={`p-3 rounded-lg border text-center ${stage.color}`}
-              >
-                <div className="text-xl font-bold font-heading text-foreground">
-                  {stage.count}
-                </div>
-                <div className="text-xs font-medium text-muted-foreground mt-0.5">
-                  {stage.label}
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Two Column Layout: Recent Orders & Alerts/Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Cols: Recent Orders */}
-        <Card className="lg:col-span-2 border-border/70 shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <div>
-              <CardTitle className="text-base font-semibold font-heading">
-                Recent Orders
-              </CardTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Latest customer bookings and custom tailoring requests
-              </p>
-            </div>
-            <Link
-              href="/orders"
-              className={buttonVariants({ variant: "ghost", size: "sm", className: "text-xs" })}
-            >
-              View All <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
-            </Link>
-          </CardHeader>
-          <CardContent>
-            {recentOrders.length === 0 ? (
-              <div className="py-8 text-center text-sm text-muted-foreground">
-                No orders recorded yet. Click &quot;New Order&quot; to create one.
-              </div>
+          <div className="mt-1">
+            {canViewFinancials ? (
+              <h2 className="text-xl sm:text-2xl font-bold font-heading text-[#202321]">
+                {formatCurrency(realizedProfit.realizedNetRevenue)}
+              </h2>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead className="text-xs uppercase bg-muted/40 text-muted-foreground border-b">
-                    <tr>
-                      <th className="py-2.5 px-3">Order</th>
-                      <th className="py-2.5 px-3">Customer</th>
-                      <th className="py-2.5 px-3">Garment</th>
-                      <th className="py-2.5 px-3">Total</th>
-                      <th className="py-2.5 px-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
-                    {recentOrders.map((order) => (
-                      <tr key={order.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="py-3 px-3 font-semibold text-primary">
-                          <Link href={`/orders/${order.id}`} className="hover:underline">
-                            {order.orderNumber}
-                          </Link>
-                        </td>
-                        <td className="py-3 px-3 font-medium text-foreground">
-                          {order.customer?.fullName}
-                        </td>
-                        <td className="py-3 px-3 text-muted-foreground truncate max-w-[160px]">
-                          {order.items[0]?.description || "Custom Design"}
-                        </td>
-                        <td className="py-3 px-3 font-medium">
-                          {formatCurrency(Number(order.total))}
-                        </td>
-                        <td className="py-3 px-3">
-                          <StatusBadge status={order.status} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="flex items-center gap-1 text-slate-400 text-xs font-semibold">
+                <Lock className="w-3 h-3" /> Restricted
               </div>
             )}
-          </CardContent>
-        </Card>
+            <p className="text-[10px] text-slate-500 mt-0.5">
+              {realizedProfit.orderCount > 0
+                ? `From ${realizedProfit.orderCount} fulfilled order(s)`
+                : "₹0 confirmed (0 orders dispatched yet)"}
+            </p>
+          </div>
+        </div>
 
-        {/* Right 1 Col: Urgent Alerts & Action items */}
-        <div className="space-y-6">
-          <Card className="border-border/70 shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold font-heading flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-600" />
-                Operational Alerts
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {readyOrders > 0 && (
-                <div className="p-3 rounded-lg bg-emerald-50/70 border border-emerald-200 text-xs flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-semibold text-emerald-900">
-                      {readyOrders} order(s) ready for pickup/delivery
-                    </span>
-                    <p className="text-emerald-700 mt-0.5">
-                      Notify customers via WhatsApp or schedule local delivery.
-                    </p>
-                  </div>
-                </div>
-              )}
+        {/* CARD 2: Estimated Contribution Profit */}
+        <div className="bg-white rounded-2xl border border-[#EAE4DC] p-3 sm:p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-500 text-xs">
+            <span className="font-medium text-slate-600">Estimated Contribution Profit</span>
+            <div className="w-6 h-6 rounded-lg bg-[#FAF8F5] border border-[#EAE4DC] flex items-center justify-center text-emerald-700">
+              <TrendingUp className="w-3 h-3" />
+            </div>
+          </div>
+          <div className="mt-1">
+            {canViewFinancials ? (
+              <h2 className="text-xl sm:text-2xl font-bold font-heading text-emerald-800">
+                {formatCurrency(realizedProfit.realizedContributionProfit)}
+              </h2>
+            ) : (
+              <div className="flex items-center gap-1 text-slate-400 text-xs font-semibold">
+                <Lock className="w-3 h-3" /> Restricted
+              </div>
+            )}
+            <p className="text-[10px] text-slate-500 mt-0.5">
+              After COGS &amp; fulfillment expenses
+            </p>
+          </div>
+        </div>
 
-              {unansweredConvs > 0 && (
-                <div className="p-3 rounded-lg bg-blue-50/70 border border-blue-200 text-xs flex items-start gap-2.5">
-                  <MessageCircle className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-semibold text-blue-900">
-                      {unansweredConvs} unread customer message(s)
-                    </span>
-                    <p className="text-blue-700 mt-0.5">
-                      Respond in Unified Inbox to convert Instagram/WhatsApp leads.
-                    </p>
-                  </div>
-                </div>
-              )}
+        {/* CARD 3: Orders to Pack */}
+        <div className="bg-white rounded-2xl border border-[#EAE4DC] p-3 sm:p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-500 text-xs">
+            <span className="font-medium text-slate-600">Orders to Pack</span>
+            <div className="w-6 h-6 rounded-lg bg-[#FAF8F5] border border-[#EAE4DC] flex items-center justify-center text-amber-700">
+              <ShoppingBag className="w-3 h-3" />
+            </div>
+          </div>
+          <div className="mt-1">
+            <h2 className="text-xl sm:text-2xl font-bold font-heading text-[#202321]">
+              {ordersToPackCount}
+            </h2>
+            <p className="text-[10px] text-slate-500 mt-0.5">
+              {ordersToPackCount === 0 ? "All packing queues clear" : "Awaiting scan-to-pack verification"}
+            </p>
+          </div>
+        </div>
 
-              <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-xs flex items-start gap-2.5">
-                <Clock className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-semibold text-amber-900">
-                    Measurement Verification
-                  </span>
-                  <p className="text-amber-700 mt-0.5">
-                    Ensure all tailor measurements have approved blouse depth notes.
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+        {/* CARD 4: Low-Stock Variants */}
+        <div className="bg-white rounded-2xl border border-[#EAE4DC] p-3 sm:p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-500 text-xs">
+            <span className="font-medium text-slate-600">Low-Stock Variants</span>
+            <div className="w-6 h-6 rounded-lg bg-[#FAF8F5] border border-[#EAE4DC] flex items-center justify-center text-rose-700">
+              <AlertTriangle className="w-3 h-3" />
+            </div>
+          </div>
+          <div className="mt-1">
+            <h2 className="text-xl sm:text-2xl font-bold font-heading text-[#202321]">
+              {lowStockCount}
+            </h2>
+            <p className="text-[10px] text-slate-500 mt-0.5">
+              {lowStockCount === 0 ? "All catalog items safely stocked" : "SKUs with ≤ 5 units remaining"}
+            </p>
+          </div>
+        </div>
+      </div>
 
-          {/* Quick Stats on Clients */}
-          <Card className="border-border/70 shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold font-heading">
-                Client Base
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-2">
-                  <Users className="w-4 h-4 text-primary" /> Registered Clients
-                </span>
-                <span className="font-bold font-heading text-foreground">{totalCustomers}</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-2">
-                  <Scissors className="w-4 h-4 text-primary" /> Active Orders
-                </span>
-                <span className="font-bold font-heading text-foreground">{activeOrders}</span>
-              </div>
-              <div className="pt-2">
-                <Link
-                  href="/customers"
-                  className={buttonVariants({ variant: "outline", size: "sm", className: "w-full text-xs" })}
-                >
-                  View Client Directory
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
+      {/* ========================================================
+          3. MAIN SECTION:
+             - Left (~65% width):
+                 1) Sales Trend Chart
+                 2) Instagram Live Sync & Community Reach
+             - Right (~35% width):
+                 1) Compact Recent Orders
+                 2) Needs Attention Panel
+          ======================================================== */}
+      <div className="flex flex-col lg:flex-row gap-4 items-start">
+        {/* Left Column: ~65% width */}
+        <div className="w-full lg:w-[65%] flex flex-col gap-4">
+          {/* 1. Sales Trend Chart */}
+          <SalesTrendChart
+            data={chartPoints}
+            canViewFinancials={canViewFinancials}
+            selectedRange={range}
+            selectedChannel={channelParam}
+            className="w-full"
+          />
+
+          {/* 2. Official Meta Instagram Live Integration */}
+          <InstagramSyncCard
+            initialData={instagramMetrics}
+            className="w-full"
+          />
+        </div>
+
+        {/* Right Column: ~35% width */}
+        <div className="w-full lg:w-[35%] flex flex-col gap-4">
+          {/* 1. Recent Orders */}
+          <CompactRecentOrders
+            orders={serializedRecentOrders as any}
+            className="w-full"
+          />
+
+          {/* 2. Needs Attention */}
+          <NeedsAttentionPanel
+            lowStockItems={lowStockItems as any}
+            pendingReturns={pendingReturns as any}
+            className="w-full"
+          />
         </div>
       </div>
     </div>
   );
 }
-

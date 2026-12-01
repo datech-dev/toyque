@@ -135,22 +135,13 @@ export function BusinessSettingsForm({ initialSettings }: BusinessSettingsFormPr
         <h3 className="text-xs font-bold font-heading uppercase tracking-wider text-primary mb-3 flex items-center gap-1.5">
           <Hash className="w-4 h-4" /> Sequence Prefix Configuration
         </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
           <div>
             <label className="block font-medium text-muted-foreground mb-1">Order Prefix</label>
             <input
               type="text"
-              value={settings.order_prefix || "AZ"}
+              value={settings.order_prefix || "RA-ORD"}
               onChange={(e) => handleChange("order_prefix", e.target.value)}
-              className="w-full px-3 py-1.5 rounded border border-border bg-background font-mono text-xs uppercase"
-            />
-          </div>
-          <div>
-            <label className="block font-medium text-muted-foreground mb-1">Quotation Prefix</label>
-            <input
-              type="text"
-              value={settings.quote_prefix || "QT"}
-              onChange={(e) => handleChange("quote_prefix", e.target.value)}
               className="w-full px-3 py-1.5 rounded border border-border bg-background font-mono text-xs uppercase"
             />
           </div>
@@ -158,17 +149,17 @@ export function BusinessSettingsForm({ initialSettings }: BusinessSettingsFormPr
             <label className="block font-medium text-muted-foreground mb-1">Payment Prefix</label>
             <input
               type="text"
-              value={settings.payment_prefix || "PAY"}
+              value={settings.payment_prefix || "RA-PAY"}
               onChange={(e) => handleChange("payment_prefix", e.target.value)}
               className="w-full px-3 py-1.5 rounded border border-border bg-background font-mono text-xs uppercase"
             />
           </div>
           <div>
-            <label className="block font-medium text-muted-foreground mb-1">Lead Prefix</label>
+            <label className="block font-medium text-muted-foreground mb-1">Return Prefix</label>
             <input
               type="text"
-              value={settings.lead_prefix || "LD"}
-              onChange={(e) => handleChange("lead_prefix", e.target.value)}
+              value={settings.return_prefix || "RA-RET"}
+              onChange={(e) => handleChange("return_prefix", e.target.value)}
               className="w-full px-3 py-1.5 rounded border border-border bg-background font-mono text-xs uppercase"
             />
           </div>

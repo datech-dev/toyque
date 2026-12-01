@@ -11,9 +11,8 @@ import {
 import {
   createCustomer,
   updateCustomer,
-  deleteCustomer,
-  addCustomerNote,
 } from "@/services/customer.service";
+import { prisma } from "@/lib/prisma";
 
 export type ActionResponse<T = unknown> = {
   success: boolean;
@@ -28,10 +27,10 @@ export async function createCustomerAction(
     const user = await requireAuth();
     const validated = customerCreateSchema.parse(input);
 
-    const customer = await createCustomer(validated, user.id, user.branchId);
+    const customer = await createCustomer(validated, user.id);
 
     revalidatePath("/customers");
-    revalidatePath("/");
+    revalidatePath("/dashboard");
 
     return { success: true, data: { id: customer.id } };
   } catch (err: unknown) {
@@ -52,7 +51,7 @@ export async function updateCustomerAction(
 
     revalidatePath("/customers");
     revalidatePath(`/customers/${id}`);
-    revalidatePath("/");
+    revalidatePath("/dashboard");
 
     return { success: true, data: { id: customer.id } };
   } catch (err: unknown) {
@@ -63,36 +62,17 @@ export async function updateCustomerAction(
 
 export async function deleteCustomerAction(id: string): Promise<ActionResponse> {
   try {
-    const user = await requireAuth();
-    await deleteCustomer(id, user.id);
+    await requireAuth();
+    await prisma.customer.delete({
+      where: { id },
+    });
 
     revalidatePath("/customers");
-    revalidatePath("/");
+    revalidatePath("/dashboard");
 
     return { success: true };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to delete customer";
-    return { success: false, error: message };
-  }
-}
-
-export async function addCustomerNoteAction(
-  customerId: string,
-  content: string
-): Promise<ActionResponse> {
-  try {
-    const user = await requireAuth();
-    if (!content || !content.trim()) {
-      return { success: false, error: "Note content cannot be empty" };
-    }
-
-    await addCustomerNote(customerId, content, user.id);
-
-    revalidatePath(`/customers/${customerId}`);
-
-    return { success: true };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to add note";
     return { success: false, error: message };
   }
 }

@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, Package, Truck, CheckCircle2, Clock, AlertCircle, Loader2 } from "lucide-react";
+import { Search, Package, Truck, CheckCircle2, Clock, AlertCircle, Loader2, ExternalLink, Copy } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { toast } from "sonner";
 
 export default function TrackOrderPage() {
   const searchParams = useSearchParams();
@@ -48,26 +49,26 @@ export default function TrackOrderPage() {
   };
 
   return (
-    <div className="bg-[#F5F0E8] min-h-screen py-16">
+    <div className="bg-[#FDFBF7] min-h-screen py-16">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-xl mx-auto mb-10">
-          <span className="text-xs uppercase tracking-[0.3em] text-[#806C59] font-medium font-sans block mb-1">
-            Live Atelier Status
+          <span className="text-xs uppercase tracking-[0.3em] text-[#6B7280] font-medium font-sans block mb-1">
+            Live Order Status
           </span>
-          <h1 className="font-heading text-3xl sm:text-4xl font-normal text-[#352A24]">
+          <h1 className="font-heading text-3xl sm:text-4xl font-normal text-[#1F2421]">
             Track Your Order
           </h1>
-          <p className="text-xs sm:text-sm text-[#806C59] mt-2 font-light">
-            Monitor real-time tailoring, quality inspection, and courier dispatch milestones.
+          <p className="text-xs sm:text-sm text-[#6B7280] mt-2 font-light">
+            Monitor real-time packing, quality inspection, and courier dispatch milestones.
           </p>
         </div>
 
         {/* Tracking Form */}
-        <div className="bg-white p-6 sm:p-8 rounded-xl border border-[#927B6B]/20 shadow-sm mb-10">
+        <div className="bg-white p-6 sm:p-8 rounded-xl border border-[#EAE4DC] shadow-sm mb-10">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block text-[#352A24] font-medium mb-1">
+                <label className="block text-[#1F2421] font-medium mb-1">
                   Order Number
                 </label>
                 <input
@@ -76,11 +77,11 @@ export default function TrackOrderPage() {
                   value={orderNumber}
                   onChange={(e) => setOrderNumber(e.target.value)}
                   placeholder="e.g. AZ-2026-0001"
-                  className="w-full bg-[#F5F0E8] border border-[#927B6B]/30 rounded p-2.5 text-xs text-[#352A24] outline-none focus:border-[#713D45]"
+                  className="w-full bg-[#FDFBF7] border border-[#EAE4DC] rounded p-2.5 text-xs text-[#1F2421] outline-none focus:border-[#D4AF37]"
                 />
               </div>
               <div>
-                <label className="block text-[#352A24] font-medium mb-1">
+                <label className="block text-[#1F2421] font-medium mb-1">
                   Phone Number or Email
                 </label>
                 <input
@@ -89,7 +90,7 @@ export default function TrackOrderPage() {
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
                   placeholder="e.g. 9840123456 or name@gmail.com"
-                  className="w-full bg-[#F5F0E8] border border-[#927B6B]/30 rounded p-2.5 text-xs text-[#352A24] outline-none focus:border-[#713D45]"
+                  className="w-full bg-[#FDFBF7] border border-[#EAE4DC] rounded p-2.5 text-xs text-[#1F2421] outline-none focus:border-[#D4AF37]"
                 />
               </div>
             </div>
@@ -97,7 +98,7 @@ export default function TrackOrderPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-6 bg-[#352A24] text-white text-xs font-semibold tracking-widest uppercase rounded hover:bg-[#713D45] transition-colors flex items-center justify-center gap-2"
+              className="w-full py-3 px-6 bg-[#1F2421] text-white text-xs font-semibold tracking-widest uppercase rounded hover:bg-[#1F2421]/90 transition-colors flex items-center justify-center gap-2"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -121,24 +122,79 @@ export default function TrackOrderPage() {
 
         {/* Tracking Details */}
         {result && (
-          <div className="bg-white p-6 sm:p-8 rounded-xl border border-[#927B6B]/20 shadow-sm space-y-6 animate-fade-in-scale">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#927B6B]/15 gap-2">
+          <div className="bg-white p-6 sm:p-8 rounded-xl border border-[#EAE4DC] shadow-sm space-y-6 animate-fade-in-scale">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#EAE4DC] gap-2">
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-[#806C59]">Order Reference</span>
-                <h3 className="font-heading text-xl font-bold text-[#713D45]">{result.orderNumber}</h3>
+                <span className="text-[10px] uppercase tracking-wider text-[#6B7280]">Order Reference</span>
+                <h3 className="font-heading text-xl font-bold text-[#9A6B00]">{result.orderNumber}</h3>
               </div>
               <div className="sm:text-right text-xs">
-                <span className="text-[#806C59]">Current Status: </span>
+                <span className="text-[#6B7280]">Current Status: </span>
                 <span className="font-semibold text-emerald-700 uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200">
                   {result.status}
                 </span>
               </div>
             </div>
 
+            {/* Courier Dispatch & Live Tracking Card */}
+            {result.courierName && (
+              <div className="p-4 bg-[#FAF8F5] rounded-xl border border-[#EAE4DC] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-[#460329]" />
+                    <span className="text-xs font-bold text-[#1F2421]">
+                      Carrier: {result.courierName}
+                    </span>
+                  </div>
+                  {result.dispatchedAt && (
+                    <span className="text-[11px] text-slate-500 font-mono">
+                      Dispatched {new Date(result.dispatchedAt).toLocaleDateString("en-IN")}
+                    </span>
+                  )}
+                </div>
+
+                {result.trackingNumber && (
+                  <div className="flex items-center justify-between pt-1 border-t border-[#EAE4DC] text-xs">
+                    <span className="text-slate-500">AWB Tracking Number:</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-[#1F2421]">
+                        {result.trackingNumber}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(result.trackingNumber);
+                          toast.success("AWB Number copied to clipboard!");
+                        }}
+                        className="p-1 text-slate-400 hover:text-slate-700"
+                        title="Copy AWB Number"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {result.trackingUrl && (
+                  <div className="pt-2 border-t border-[#EAE4DC] flex justify-end">
+                    <a
+                      href={result.trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#460329] hover:underline"
+                    >
+                      <span>Track on {result.courierName} Portal</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Expected Delivery */}
             {result.expectedDeliveryDate && (
-              <div className="p-4 bg-[#E9DFD1]/50 rounded-lg border border-[#927B6B]/20 flex items-center gap-3 text-xs text-[#352A24]">
-                <Clock className="w-5 h-5 text-[#713D45] flex-shrink-0" />
+              <div className="p-4 bg-[#F8F4EE] rounded-lg border border-[#EAE4DC] flex items-center gap-3 text-xs text-[#1F2421]">
+                <Clock className="w-5 h-5 text-[#9A6B00] flex-shrink-0" />
                 <div>
                   <span className="font-semibold">Estimated Completion / Delivery: </span>
                   <span>{new Date(result.expectedDeliveryDate).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span>
@@ -148,7 +204,7 @@ export default function TrackOrderPage() {
 
             {/* Timeline */}
             <div>
-              <h4 className="text-xs font-semibold text-[#352A24] uppercase tracking-wider mb-4">
+              <h4 className="text-xs font-semibold text-[#1F2421] uppercase tracking-wider mb-4">
                 Production & Delivery Progression
               </h4>
               <div className="space-y-4">
@@ -156,36 +212,36 @@ export default function TrackOrderPage() {
                   result.timeline.map((step: any, idx: number) => (
                     <div key={idx} className="flex gap-3 text-xs">
                       <div className="flex flex-col items-center">
-                        <div className="w-6 h-6 rounded-full bg-[#713D45] text-white flex items-center justify-center text-[10px]">
+                        <div className="w-6 h-6 rounded-full bg-[#1F2421] text-white flex items-center justify-center text-[10px]">
                           ✓
                         </div>
-                        {idx < result.timeline.length - 1 && <div className="w-px h-8 bg-[#927B6B]/30 my-1" />}
+                        {idx < result.timeline.length - 1 && <div className="w-px h-8 bg-[#EAE4DC]/30 my-1" />}
                       </div>
                       <div className="flex-1 pb-2">
-                        <span className="font-semibold text-[#352A24]">{step.status}</span>
-                        {step.notes && <p className="text-[#806C59] mt-0.5">{step.notes}</p>}
-                        <span className="text-[10px] text-[#806C59]/80 block mt-1">
+                        <span className="font-semibold text-[#1F2421]">{step.status}</span>
+                        {step.notes && <p className="text-[#6B7280] mt-0.5">{step.notes}</p>}
+                        <span className="text-[10px] text-[#6B7280]/80 block mt-1">
                           {new Date(step.timestamp).toLocaleString("en-IN")}
                         </span>
                       </div>
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-[#806C59]">Order confirmed and queued in production queue.</p>
+                  <p className="text-xs text-[#6B7280]">Order confirmed and queued in production queue.</p>
                 )}
               </div>
             </div>
 
             {/* Ordered Items */}
-            <div className="pt-4 border-t border-[#927B6B]/15">
-              <h4 className="text-xs font-semibold text-[#352A24] uppercase tracking-wider mb-2">
-                Garments in this Order
+            <div className="pt-4 border-t border-[#EAE4DC]">
+              <h4 className="text-xs font-semibold text-[#1F2421] uppercase tracking-wider mb-2">
+                Items in this Order
               </h4>
-              <div className="divide-y divide-[#927B6B]/10 text-xs">
+              <div className="divide-y divide-[#EAE4DC] text-xs">
                 {result.items.map((i: any, idx: number) => (
                   <div key={idx} className="py-2 flex justify-between">
-                    <span className="text-[#352A24]">{i.description} (x{i.quantity})</span>
-                    <span className="font-medium text-[#713D45]">{formatCurrency(i.price)}</span>
+                    <span className="text-[#1F2421]">{i.description} (x{i.quantity})</span>
+                    <span className="font-medium text-[#9A6B00]">{formatCurrency(i.price)}</span>
                   </div>
                 ))}
               </div>

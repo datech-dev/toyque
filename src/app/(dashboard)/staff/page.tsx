@@ -1,12 +1,12 @@
-import { getStaffList, getAllPermissions } from "@/services/staff.service";
+import { getStaffList } from "@/services/staff.service";
 import { StaffTable } from "@/components/staff/staff-table";
-import { UserCog, UserPlus } from "lucide-react";
+import { UserCog } from "lucide-react";
+import { UserRole } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Staff Administration & RBAC | Aazhi Designer Studio",
-  description: "Manage employee accounts, system roles, and custom permission overrides",
+  title: "Staff Administration & RBAC | Ruha Aura",
 };
 
 interface StaffPageProps {
@@ -19,27 +19,22 @@ interface StaffPageProps {
 export default async function StaffPage({ searchParams }: StaffPageProps) {
   const params = await searchParams;
 
-  const [staffList, permissions] = await Promise.all([
-    getStaffList({
-      role: params.role as any,
-      search: params.search,
-    }),
-    getAllPermissions(),
-  ]);
+  const staffList = await getStaffList({
+    role: params.role as UserRole | undefined,
+    search: params.search,
+  });
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold font-heading text-foreground flex items-center gap-2">
-            <UserCog className="w-6 h-6 text-primary" />
-            Staff Administration & RBAC System Roles
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Onboard boutique staff, assign roles (Owner, Admin, Tailor, Sales), and manage permission overrides.
-          </p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold font-heading text-foreground flex items-center gap-2">
+          <UserCog className="w-6 h-6 text-primary" />
+          Staff Accounts &amp; Access Control
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Manage system accounts and roles (Owner, Admin, Staff). Changing roles or status immediately invalidates active sessions via token_version.
+        </p>
       </div>
 
       {/* Staff Table */}

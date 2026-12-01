@@ -43,7 +43,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         if (!user || !user.isActive) return null;
 
-        const isValidPassword = await bcrypt.compare(password, user.hashedPassword);
+        const isValidPassword = await bcrypt.compare(
+          password,
+          user.hashedPassword
+        );
+
         if (!isValidPassword) return null;
 
         // Update last login timestamp asynchronously
@@ -127,10 +131,13 @@ export async function requireAuth() {
 
 /**
  * Require STAFF, ADMIN, or OWNER role.
+ * Throws 403 AuthorizationError for CUSTOMER role.
  */
 export async function requireStaff() {
   const user = await requireAuth();
-  // All internal user roles (STAFF, ADMIN, OWNER) meet the baseline
+  if (user.role === UserRole.CUSTOMER) {
+    throw new AuthorizationError("Staff privileges required to access internal operations");
+  }
   return user;
 }
 

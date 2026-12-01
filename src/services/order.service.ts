@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import {
+  Prisma,
   OrderChannel,
   OrderStatus,
   PaymentStatus,
@@ -15,7 +16,8 @@ import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 
 export interface CreateOrderInput {
   channel: OrderChannel;
-  channelOrderId?: string;
+  channelOrderId?: string | null;
+  conversationId?: string | null;
   customerId: string;
   items: {
     variantId: string;
@@ -26,7 +28,7 @@ export interface CreateOrderInput {
     recipientName: string;
     phone: string;
     line1: string;
-    line2?: string;
+    line2?: string | null;
     city: string;
     state: string;
     pincode: string;
@@ -40,9 +42,18 @@ export interface CreateOrderInput {
  * Generate human-readable order number (e.g. RA-ORD-0001)
  */
 async function generateOrderNumber(): Promise<string> {
-  const count = await prisma.order.count();
-  const sequence = String(count + 1).padStart(5, "0");
-  return `RA-ORD-${sequence}`;
+  const latestOrder = await prisma.order.findFirst({
+    orderBy: { createdAt: "desc" },
+    select: { orderNumber: true },
+  });
+  let nextSeq = 1;
+  if (latestOrder?.orderNumber) {
+    const match = latestOrder.orderNumber.match(/\d+$/);
+    if (match) {
+      nextSeq = parseInt(match[0], 10) + 1;
+    }
+  }
+  return `RA-ORD-${String(nextSeq).padStart(5, "0")}`;
 }
 
 /**
@@ -105,6 +116,7 @@ export async function createOrder(input: CreateOrderInput) {
         customerId,
         channel,
         channelOrderId: channelOrderId || null,
+        conversationId: input.conversationId || null,
         amountDue,
         totalAmount,
         subtotalAmount,
@@ -229,7 +241,8 @@ export async function packOrderItem(orderId: string, orderItemId: string, barcod
 export async function dispatchOrder(
   orderId: string,
   courierName: string,
-  trackingNumber: string
+  trackingNumber: string,
+  trackingUrl?: string
 ) {
   return await prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({
@@ -294,5 +307,101 @@ export async function dispatchOrder(
     });
 
     return updatedOrder;
+  });
+}
+
+export interface OrderQueryInput {
+  search?: string;
+  status?: OrderStatus;
+  channel?: OrderChannel;
+  customerId?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export async function getOrders(query: OrderQueryInput = {}) {
+  const { search, status, channel, customerId, page = 1, pageSize = 20 } = query;
+
+  const where: Prisma.OrderWhereInput = {
+    ...(status ? { status } : {}),
+    ...(channel ? { channel } : {}),
+    ...(customerId ? { customerId } : {}),
+  };
+
+  if (search && search.trim() !== "") {
+    const term = search.trim();
+    where.OR = [
+      { orderNumber: { contains: term, mode: "insensitive" } },
+      { channelOrderId: { contains: term, mode: "insensitive" } },
+      { trackingNumber: { contains: term, mode: "insensitive" } },
+      { shippingName: { contains: term, mode: "insensitive" } },
+      { shippingPhone: { contains: term } },
+      { customer: { fullName: { contains: term, mode: "insensitive" } } },
+      { customer: { phone: { contains: term } } },
+    ];
+  }
+
+  const skip = (page - 1) * pageSize;
+
+  const [orders, totalCount] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      skip,
+      take: pageSize,
+      orderBy: { createdAt: "desc" },
+      include: {
+        customer: true,
+        items: {
+          include: {
+            variant: {
+              include: {
+                product: true,
+              },
+            },
+          },
+        },
+        payments: true,
+      },
+    }),
+    prisma.order.count({ where }),
+  ]);
+
+  return {
+    orders,
+    pagination: {
+      page,
+      pageSize,
+      totalCount,
+      totalPages: Math.ceil(totalCount / pageSize),
+    },
+  };
+}
+
+export async function getOrderById(id: string) {
+  return await prisma.order.findUnique({
+    where: { id },
+    include: {
+      customer: true,
+      items: {
+        include: {
+          variant: {
+            include: {
+              product: true,
+            },
+          },
+          returnItems: true,
+        },
+      },
+      payments: {
+        include: {
+          refunds: true,
+        },
+      },
+      returns: {
+        include: {
+          items: true,
+        },
+      },
+    },
   });
 }

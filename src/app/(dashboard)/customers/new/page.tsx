@@ -2,7 +2,7 @@ import { CustomerForm } from "@/components/customers/customer-form";
 import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata = {
-  title: "Register New Client | Aazhi Designer Studio",
+  title: "Register New Customer | Ruha Aura",
 };
 
 export default function NewCustomerPage() {

@@ -159,29 +159,24 @@ export const FILE_LIMITS = {
   ALLOWED_DOCUMENT_TYPES: ["application/pdf"],
 } as const;
 
-// Navigation items for sidebar
+// Navigation items for sidebar (Ruha Aura Omnichannel Retail)
 export const NAV_ITEMS = [
-  { href: "/", label: "Dashboard", icon: "LayoutDashboard", permission: null },
-  { href: "/inbox", label: "Inbox", icon: "Inbox", permission: "inbox.view" },
-  { href: "/customers", label: "Customers", icon: "Users", permission: "customers.view" },
-  { href: "/leads", label: "Leads", icon: "Target", permission: "leads.view" },
-  { href: "/products", label: "Products", icon: "Package", permission: "products.view" },
+  { href: "/dashboard", label: "Dashboard", icon: "LayoutDashboard", permission: null },
+  { href: "/products", label: "Catalog", icon: "Package", permission: "products.view" },
+  { href: "/inventory", label: "Inventory Hub", icon: "Warehouse", permission: "inventory.view" },
   { href: "/orders", label: "Orders", icon: "ShoppingBag", permission: "orders.view" },
-  { href: "/quotations", label: "Quotations", icon: "FileText", permission: "quotations.view" },
-  { href: "/measurements", label: "Measurements", icon: "Ruler", permission: "measurements.view" },
-  { href: "/tailoring", label: "Tailoring", icon: "Scissors", permission: "production.view" },
+  { href: "/customers", label: "Customers", icon: "Users", permission: "customers.view" },
   { href: "/payments", label: "Payments", icon: "CreditCard", permission: "payments.view" },
-  { href: "/inventory", label: "Inventory", icon: "Warehouse", permission: "inventory.view" },
-  { href: "/deliveries", label: "Deliveries", icon: "Truck", permission: "deliveries.view" },
-  { href: "/reports", label: "Reports", icon: "BarChart3", permission: "reports.view" },
-  { href: "/staff", label: "Staff", icon: "UserCog", permission: "staff.view" },
-  { href: "/settings", label: "Settings", icon: "Settings", permission: "settings.view" },
+  { href: "/reports", label: "Profitability", icon: "BarChart3", permission: "reports.view" },
+  { href: "/staff", label: "Staff & RBAC", icon: "UserCog", permission: "staff.view" },
+  { href: "/notifications", label: "Notifications", icon: "Bell", permission: "notifications.view" },
+  { href: "/settings", label: "Store Settings", icon: "Settings", permission: "settings.view" },
 ] as const;
 
 // Mobile bottom nav (most-used sections)
 export const MOBILE_NAV_ITEMS = [
-  { href: "/", label: "Home", icon: "LayoutDashboard" },
-  { href: "/inbox", label: "Inbox", icon: "Inbox" },
+  { href: "/dashboard", label: "Home", icon: "LayoutDashboard" },
+  { href: "/products", label: "Catalog", icon: "Package" },
   { href: "/orders", label: "Orders", icon: "ShoppingBag" },
-  { href: "/customers", label: "Customers", icon: "Users" },
+  { href: "/inventory", label: "Stock", icon: "Warehouse" },
 ] as const;

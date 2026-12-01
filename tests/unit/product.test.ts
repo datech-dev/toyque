@@ -2,40 +2,41 @@ import { describe, it, expect } from "vitest";
 import {
   productCreateSchema,
   productSearchSchema,
+  productVariantSchema,
 } from "@/lib/validations/product";
 
 describe("Product Catalog Validation & Business Logic", () => {
-  it("should validate a complete boutique garment design with variants", () => {
+  it("should validate a complete Ruha Aura product with variant matrix", () => {
     const validProduct = {
-      name: "Peacock Blue Bridal Aari Blouse",
-      sku: "BL-AAR-001",
-      description: "Heavy zardosi and pearl hand embroidery on pure raw silk",
-      price: 8500,
-      costPrice: 4200,
-      salePrice: 7999,
-      availableQuantity: 3,
-      fabric: "Raw Silk",
-      color: "Peacock Blue",
-      isCustomizable: true,
+      name: "Handcrafted Wooden Stacking Rainbow Toy",
+      slug: "wooden-stacking-rainbow",
+      categoryId: "cat-toys",
+      description: "Non-toxic organic beechwood nesting arches for creative play",
+      material: "Beechwood",
+      dimensions: "30 x 15 x 7 cm",
+      targetAgeGroup: "2-5Y",
+      isActive: true,
       images: [
         {
-          url: "https://example.com/photos/blouse-1.jpg",
-          altText: "Front neck view",
+          url: "/products/catalog/wooden_rainbow.webp",
+          altText: "Rainbow stacking set front view",
           isPrimary: true,
+          sortOrder: 0,
         },
       ],
       variants: [
         {
-          name: "Size 36",
-          sku: "BL-AAR-001-36",
-          size: "36",
-          stock: 1,
-        },
-        {
-          name: "Size 38",
-          sku: "BL-AAR-001-38",
-          size: "38",
-          stock: 2,
+          sku: "RA-TOY-RNBW-01",
+          variantName: "Pastel Rainbow",
+          color: "Pastel",
+          sizeOrStyle: "Standard",
+          packCount: 1,
+          costPrice: 450,
+          sellingPrice: 899,
+          mrp: 1299,
+          barcode: "8901234567890",
+          availableQuantity: 25,
+          isActive: true,
         },
       ],
     };
@@ -44,11 +45,19 @@ describe("Product Catalog Validation & Business Logic", () => {
     expect(parsed.success).toBe(true);
   });
 
-  it("should reject product with invalid SKU or zero price", () => {
+  it("should reject product with missing category or invalid prices", () => {
     const invalidProduct = {
-      name: "Silk Saree",
-      sku: "S", // too short
-      price: -100, // negative price
+      name: "Wooden Toy",
+      slug: "toy",
+      categoryId: "", // empty
+      variants: [
+        {
+          sku: "X",
+          variantName: "Default",
+          costPrice: -50, // invalid negative
+          sellingPrice: 0, // invalid zero
+        },
+      ],
     };
 
     const parsed = productCreateSchema.safeParse(invalidProduct);
@@ -57,20 +66,38 @@ describe("Product Catalog Validation & Business Logic", () => {
 
   it("should parse product search query parameters", () => {
     const query = {
-      search: "silk",
+      search: "rainbow",
+      targetAgeGroup: "2-5Y",
       stockStatus: "low_stock",
-      isCustomizable: "true",
       page: "1",
       pageSize: "20",
-      sortBy: "price",
-      sortOrder: "desc",
+      sortBy: "name",
+      sortOrder: "asc",
     };
 
     const parsed = productSearchSchema.safeParse(query);
     expect(parsed.success).toBe(true);
     if (parsed.success) {
-      expect(parsed.data.sortBy).toBe("price");
+      expect(parsed.data.sortBy).toBe("name");
       expect(parsed.data.stockStatus).toBe("low_stock");
+      expect(parsed.data.targetAgeGroup).toBe("2-5Y");
     }
+  });
+
+  it("should validate product variant schema attributes", () => {
+    const variant = {
+      sku: "RA-ACC-BOW-PNK",
+      variantName: "Blush Pink Bow",
+      color: "Blush Pink",
+      sizeOrStyle: "One Size",
+      packCount: 2,
+      costPrice: 80,
+      sellingPrice: 199,
+      mrp: 299,
+      availableQuantity: 50,
+    };
+
+    const parsed = productVariantSchema.safeParse(variant);
+    expect(parsed.success).toBe(true);
   });
 });

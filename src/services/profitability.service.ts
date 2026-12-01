@@ -199,3 +199,4 @@ export async function calculateProjectedMargin(
     pipelineOrderCount: pipelineOrders.length,
   };
 }
+

@@ -4,41 +4,20 @@ import { CustomerCreateInput, CustomerUpdateInput, CustomerSearchInput } from "@
 import { logAudit } from "./audit.service";
 
 /**
- * Customer CRM Service for Aazhi Designer Studio
+ * Customer CRM Service for Ruha Aura
  */
 
-export async function getCustomers(query: Partial<CustomerSearchInput> = {}, branchId?: string | null) {
-  const { search, source, tag, page = 1, pageSize = 20, sortBy = "createdAt", sortOrder = "desc" } = query;
+export async function getCustomers(query: Partial<CustomerSearchInput> = {}) {
+  const { search, page = 1, pageSize = 20, sortBy = "createdAt", sortOrder = "desc" } = query;
 
-  const where: Prisma.CustomerWhereInput = {
-    isArchived: false,
-    ...(branchId ? { branchId } : {}),
-    ...(source ? { source } : {}),
-  };
+  const where: Prisma.CustomerWhereInput = {};
 
-  // Tag filter
-  if (tag) {
-    where.tags = {
-      some: {
-        tag: {
-          name: {
-            equals: tag,
-            mode: "insensitive",
-          },
-        },
-      },
-    };
-  }
-
-  // Search across Name, Phone, WhatsApp, Instagram, Email
   if (search && search.trim() !== "") {
     const term = search.trim();
     where.OR = [
       { fullName: { contains: term, mode: "insensitive" } },
-      { preferredName: { contains: term, mode: "insensitive" } },
       { phone: { contains: term } },
       { whatsappNumber: { contains: term } },
-      { instagramUsername: { contains: term, mode: "insensitive" } },
       { email: { contains: term, mode: "insensitive" } },
     ];
   }
@@ -52,19 +31,13 @@ export async function getCustomers(query: Partial<CustomerSearchInput> = {}, bra
       take: pageSize,
       orderBy: { [sortBy]: sortOrder },
       include: {
-        tags: {
-          include: {
-            tag: true,
-          },
-        },
         addresses: {
           where: { isDefault: true },
           take: 1,
         },
         _count: {
           select: {
-            orders: { where: { isArchived: false } },
-            measurementProfiles: true,
+            orders: true,
           },
         },
       },
@@ -84,307 +57,138 @@ export async function getCustomers(query: Partial<CustomerSearchInput> = {}, bra
 }
 
 export async function getCustomerById(id: string) {
-  const customer = await prisma.customer.findUnique({
+  return await prisma.customer.findUnique({
     where: { id },
     include: {
-      tags: {
-        include: {
-          tag: true,
-        },
-      },
       addresses: {
-        orderBy: { isDefault: "desc" },
+        orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
       },
-      customerNotes: {
+      consentHistory: {
         orderBy: { createdAt: "desc" },
-        include: {
-          user: {
-            select: { id: true, name: true, role: true },
-          },
-        },
-      },
-      measurementProfiles: {
-        orderBy: { createdAt: "desc" },
-        include: {
-          template: {
-            include: {
-              fields: true,
-            },
-          },
-          values: true,
-        },
       },
       orders: {
-        where: { isArchived: false },
         orderBy: { createdAt: "desc" },
         take: 10,
-        include: {
-          items: {
-            take: 2,
-            select: { id: true, description: true, unitPrice: true, totalPrice: true },
-          },
+        select: {
+          id: true,
+          orderNumber: true,
+          channel: true,
+          status: true,
+          paymentStatus: true,
+          amountDue: true,
+          createdAt: true,
         },
       },
-      quotations: {
-        orderBy: { createdAt: "desc" },
-        take: 5,
-      },
-      conversations: {
-        where: { isArchived: false },
-        orderBy: { updatedAt: "desc" },
-        take: 3,
+      _count: {
+        select: {
+          orders: true,
+        },
       },
     },
+  });
+}
+
+export async function createCustomer(data: CustomerCreateInput, actorId: string) {
+  const { fullName, phone, email, whatsappNumber, transactionalOptIn, marketingOptIn, vipCommunityJoined, addresses } = data;
+
+  const existing = await prisma.customer.findUnique({
+    where: { phone },
+  });
+
+  if (existing) {
+    throw new Error(`Customer with phone ${phone} already exists`);
+  }
+
+  const customer = await prisma.customer.create({
+    data: {
+      fullName,
+      phone,
+      email: email || null,
+      whatsappNumber: whatsappNumber || null,
+      transactionalOptIn: !!transactionalOptIn,
+      marketingOptIn: !!marketingOptIn,
+      vipCommunityJoined: !!vipCommunityJoined,
+      addresses: addresses && addresses.length > 0 ? {
+        create: addresses.map((a, idx) => ({
+          recipientName: a.recipientName,
+          phone: a.phone,
+          line1: a.line1,
+          line2: a.line2 || null,
+          city: a.city,
+          state: a.state,
+          pincode: a.pincode,
+          isDefault: a.isDefault || idx === 0,
+        })),
+      } : undefined,
+      consentHistory: {
+        create: [
+          {
+            consentType: "TRANSACTIONAL_WHATSAPP",
+            action: transactionalOptIn ? "GRANTED" : "REVOKED",
+            source: "ADMIN_OVERRIDE",
+          },
+          {
+            consentType: "MARKETING_WHATSAPP",
+            action: marketingOptIn ? "GRANTED" : "REVOKED",
+            source: "ADMIN_OVERRIDE",
+          },
+        ],
+      },
+    },
+    include: {
+      addresses: true,
+    },
+  });
+
+  await logAudit({
+    userId: actorId,
+    action: "create",
+    entityType: "customer",
+    entityId: customer.id,
+    newValue: { fullName, phone },
   });
 
   return customer;
 }
 
-export async function createCustomer(
-  data: CustomerCreateInput,
-  actorId: string,
-  branchId?: string | null
-) {
-  const { addresses, tags, ...rest } = data;
-
-  const result = await prisma.$transaction(async (tx) => {
-    // 1. Create the customer
-    const customer = await tx.customer.create({
-      data: {
-        ...rest,
-        branchId: branchId || undefined,
-        addresses: addresses && addresses.length > 0 ? {
-          create: addresses.map((addr) => ({
-            label: addr.label,
-            line1: addr.line1,
-            line2: addr.line2 || null,
-            city: addr.city,
-            state: addr.state || null,
-            pincode: addr.pincode || "",
-            isDefault: addr.isDefault,
-          })),
-        } : undefined,
-      },
-    });
-
-    // 2. Attach tags if provided
-    if (tags && tags.length > 0) {
-      for (const tagName of tags) {
-        if (!tagName.trim()) continue;
-        const tag = await tx.tag.upsert({
-          where: { name: tagName.trim() },
-          update: {},
-          create: {
-            name: tagName.trim(),
-            color: getTagColor(tagName.trim()),
-          },
-        });
-
-        await tx.customerTag.create({
-          data: {
-            customerId: customer.id,
-            tagId: tag.id,
-          },
-        });
-      }
-    }
-
-    return customer;
+export async function updateCustomer(id: string, data: CustomerUpdateInput, actorId: string) {
+  const customer = await prisma.customer.update({
+    where: { id },
+    data: {
+      fullName: data.fullName,
+      email: data.email !== undefined ? data.email : undefined,
+      whatsappNumber: data.whatsappNumber !== undefined ? data.whatsappNumber : undefined,
+      transactionalOptIn: data.transactionalOptIn,
+      marketingOptIn: data.marketingOptIn,
+      vipCommunityJoined: data.vipCommunityJoined,
+    },
   });
 
-  // Audit log
-  await logAudit({
-    userId: actorId,
-    action: "create",
-    entityType: "customer",
-    entityId: result.id,
-    newValue: { fullName: result.fullName, phone: result.phone, source: result.source },
-  });
-
-  return result;
-}
-
-export async function updateCustomer(
-  id: string,
-  data: CustomerUpdateInput,
-  actorId: string
-) {
-  const { addresses, tags, ...rest } = data;
-
-  const result = await prisma.$transaction(async (tx) => {
-    // 1. Update basic fields
-    const customer = await tx.customer.update({
-      where: { id },
-      data: {
-        ...rest,
-      },
-    });
-
-    // 2. Synchronize addresses if provided
-    if (addresses !== undefined) {
-      // Remove old addresses
-      await tx.customerAddress.deleteMany({
-        where: { customerId: id },
-      });
-
-      if (addresses.length > 0) {
-        await tx.customerAddress.createMany({
-          data: addresses.map((addr) => ({
-            customerId: id,
-            label: addr.label,
-            line1: addr.line1,
-            line2: addr.line2 || null,
-            city: addr.city,
-            state: addr.state || null,
-            pincode: addr.pincode || "",
-            isDefault: addr.isDefault,
-          })),
-        });
-      }
-    }
-
-    // 3. Synchronize tags if provided
-    if (tags !== undefined) {
-      await tx.customerTag.deleteMany({
-        where: { customerId: id },
-      });
-
-      for (const tagName of tags) {
-        if (!tagName.trim()) continue;
-        const tag = await tx.tag.upsert({
-          where: { name: tagName.trim() },
-          update: {},
-          create: {
-            name: tagName.trim(),
-            color: getTagColor(tagName.trim()),
-          },
-        });
-
-        await tx.customerTag.create({
-          data: {
-            customerId: id,
-            tagId: tag.id,
-          },
-        });
-      }
-    }
-
-    return customer;
-  });
-
-  // Audit log
   await logAudit({
     userId: actorId,
     action: "update",
     entityType: "customer",
     entityId: id,
-    newValue: { updatedFields: Object.keys(data) },
-  });
-
-  return result;
-}
-
-export async function deleteCustomer(id: string, actorId: string) {
-  const customer = await prisma.customer.update({
-    where: { id },
-    data: {
-      isArchived: true,
-      archivedAt: new Date(),
-    },
-  });
-
-  await logAudit({
-    userId: actorId,
-    action: "delete",
-    entityType: "customer",
-    entityId: id,
-    newValue: { fullName: customer.fullName },
+    newValue: data as Record<string, unknown>,
   });
 
   return customer;
 }
 
-export async function addCustomerNote(
-  customerId: string,
-  content: string,
-  actorId: string
-) {
-  const note = await prisma.customerNote.create({
-    data: {
-      customerId,
-      userId: actorId,
-      content: content.trim(),
-    },
-    include: {
-      user: {
-        select: { id: true, name: true, role: true },
-      },
-    },
-  });
-
-  await logAudit({
-    userId: actorId,
-    action: "create",
-    entityType: "customer",
-    entityId: note.id,
-    newValue: { customerId, noteLength: content.length },
-  });
-
-  return note;
-}
-
-export async function getCustomerStats(branchId?: string | null) {
-  const where: Prisma.CustomerWhereInput = {
-    isArchived: false,
-    ...(branchId ? { branchId } : {}),
-  };
-
-  const [totalClients, bridalClients, repeatClients, ltvAggregate] = await Promise.all([
-    prisma.customer.count({ where }),
-    prisma.customer.count({
-      where: {
-        ...where,
-        tags: {
-          some: {
-            tag: {
-              name: { in: ["Bridal", "Bride", "Wedding", "BRIDAL"], mode: "insensitive" },
-            },
-          },
-        },
-      },
-    }),
-    prisma.customer.count({
-      where: {
-        ...where,
-        totalOrders: { gt: 1 },
-      },
-    }),
-    prisma.customer.aggregate({
-      where,
-      _sum: {
-        totalLifetimeValue: true,
-      },
-    }),
+export async function getCustomerStats() {
+  const [totalClients, vipClients, transactionalOptInCount, customers] = await Promise.all([
+    prisma.customer.count(),
+    prisma.customer.count({ where: { vipCommunityJoined: true } }),
+    prisma.customer.count({ where: { transactionalOptIn: true } }),
+    prisma.customer.findMany({ select: { lifetimeValue: true } }),
   ]);
 
-  const totalRevenue = Number(ltvAggregate._sum.totalLifetimeValue || 0);
-  const repeatRate = totalClients > 0 ? Math.round((repeatClients / totalClients) * 100) : 0;
+  const totalRevenue = customers.reduce((acc, c) => acc + Number(c.lifetimeValue), 0);
 
   return {
     totalClients,
-    bridalClients,
-    repeatClients,
-    repeatRate,
+    vipClients,
+    transactionalOptInCount,
     totalRevenue,
   };
-}
-
-function getTagColor(tagName: string): string {
-  const lower = tagName.toLowerCase();
-  if (lower.includes("bridal") || lower.includes("wedding")) return "#9C27B0"; // purple
-  if (lower.includes("vip") || lower.includes("premium")) return "#D4AF37"; // gold
-  if (lower.includes("repeat") || lower.includes("loyal")) return "#2E7D32"; // green
-  if (lower.includes("urgent") || lower.includes("express")) return "#D32F2F"; // red
-  if (lower.includes("blouse")) return "#E91E63"; // pink
-  return "#757575"; // neutral grey
 }

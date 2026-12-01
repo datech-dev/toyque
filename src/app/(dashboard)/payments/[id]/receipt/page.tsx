@@ -1,10 +1,12 @@
+import { notFound } from "next/navigation";
 import { getPaymentDetails } from "@/services/payment.service";
 import { PaymentReceipt } from "@/components/payments/payment-receipt";
-import { notFound } from "next/navigation";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Print Payment Receipt | Aazhi Designer Studio",
-  description: "Printable official payment receipt",
+  title: "Official Bill & Receipt | Ruha Aura",
+  description: "Printable official payment receipt and tax invoice",
 };
 
 interface ReceiptPageProps {

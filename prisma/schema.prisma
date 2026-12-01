@@ -19,6 +19,7 @@ enum UserRole {
   OWNER
   ADMIN
   STAFF
+  CUSTOMER
 }
 
 model User {
@@ -52,6 +53,7 @@ model Customer {
   phone                String   @unique
   email                String?
   whatsappNumber       String?  @map("whatsapp_number")
+  instagramUsername    String?  @map("instagram_username")
   transactionalOptIn   Boolean  @default(false) @map("transactional_opt_in")
   marketingOptIn       Boolean  @default(false) @map("marketing_opt_in")
   vipCommunityJoined   Boolean  @default(false) @map("vip_community_joined")
@@ -63,6 +65,7 @@ model Customer {
   addresses      CustomerAddress[]
   consentHistory CustomerConsentHistory[]
   orders         Order[]
+  conversations  Conversation[]
 
   @@index([phone])
   @@map("customers")
@@ -80,6 +83,7 @@ model CustomerAddress {
   pincode       String
   isDefault     Boolean  @default(false) @map("is_default")
   createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @default(now()) @map("updated_at")
 
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
@@ -274,15 +278,18 @@ model Order {
 
   courierName         String?      @map("courier_name")
   trackingNumber      String?      @map("tracking_number")
+  trackingUrl         String?      @map("tracking_url")
   invoiceUrl          String?      @map("invoiceUrl")
   shippingLabelUrl    String?      @map("shippingLabelUrl")
   dispatchedAt        DateTime?    @map("dispatched_at")
   deliveredAt         DateTime?    @map("delivered_at")
-  cancelledAt         DateTime?    @map("cancelled_at")
-  createdAt           DateTime     @default(now()) @map("created_at")
-  updatedAt           DateTime     @updatedAt @map("updated_at")
+  conversationId      String?              @map("conversation_id")
+  cancelledAt         DateTime?            @map("cancelled_at")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
 
   customer            Customer             @relation(fields: [customerId], references: [id])
+  conversation        Conversation?        @relation(fields: [conversationId], references: [id], onDelete: SetNull)
   items               OrderItem[]
   payments            Payment[]
   returns             Return[]
@@ -292,6 +299,7 @@ model Order {
   @@unique([channel, channelOrderId])
   @@index([orderNumber])
   @@index([customerId])
+  @@index([conversationId])
   @@index([status])
   @@index([channel])
   @@index([dispatchedAt])
@@ -613,4 +621,97 @@ model BusinessSetting {
 
   @@index([key])
   @@map("business_settings")
+}
+
+// ============================================================
+// 9. UNIFIED INBOX & SOCIAL MESSAGING (WHATSAPP & INSTAGRAM)
+// ============================================================
+
+enum ChannelType {
+  WHATSAPP
+  INSTAGRAM
+}
+
+enum ConversationStatus {
+  OPEN
+  WAITING_FOR_CUSTOMER
+  WAITING_FOR_STAFF
+  RESOLVED
+  ARCHIVED
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum MessageStatus {
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+model Conversation {
+  id                 String             @id @default(cuid())
+  customerId         String?            @map("customer_id")
+  channel            ChannelType
+  externalId         String?            @map("external_id") // Phone number or IG user ID
+  senderName         String?            @map("sender_name")
+  senderIdentifier   String?            @map("sender_identifier")
+  status             ConversationStatus @default(OPEN)
+  subject            String?
+  lastMessageAt      DateTime?          @map("last_message_at")
+  lastMessagePreview String?            @map("last_message_preview") @db.Text
+  unreadCount        Int                @default(0) @map("unread_count")
+  isArchived         Boolean            @default(false) @map("is_archived")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  messages Message[]
+  orders   Order[]
+
+  @@index([customerId])
+  @@index([channel])
+  @@index([status])
+  @@index([lastMessageAt])
+  @@map("conversations")
+}
+
+model Message {
+  id               String           @id @default(cuid())
+  conversationId   String           @map("conversation_id")
+  direction        MessageDirection
+  content          String?          @db.Text
+  externalId       String?          @unique @map("external_id") // Provider message ID for deduplication
+  status           MessageStatus    @default(PENDING)
+  senderName       String?          @map("sender_name")
+  senderIdentifier String?          @map("sender_identifier")
+  metadata         Json?
+  createdAt        DateTime         @default(now()) @map("created_at")
+
+  conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  attachments  MessageAttachment[]
+
+  @@index([conversationId])
+  @@index([createdAt])
+  @@map("messages")
+}
+
+model MessageAttachment {
+  id         String  @id @default(cuid())
+  messageId  String  @map("message_id")
+  type       String  // "image", "video", "document", "audio"
+  url        String?
+  filename   String?
+  mimeType   String? @map("mime_type")
+  size       Int?
+  externalId String? @map("external_id")
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@map("message_attachments")
 }

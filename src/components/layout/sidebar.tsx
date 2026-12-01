@@ -14,9 +14,12 @@ import {
   BarChart3,
   UserCog,
   Settings,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
   ExternalLink,
+  Tag,
+  Store,
+  MessageSquare,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -24,7 +27,10 @@ import { useState } from "react";
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/orders", label: "Orders", icon: ShoppingBag },
+  { href: "/inbox", label: "Inbox", icon: MessageSquare },
+  { href: "/pos", label: "Point of Sale (POS)", icon: Store },
   { href: "/products", label: "Products & Catalog", icon: Package },
+  { href: "/barcode-labels", label: "Barcode Labels", icon: Tag },
   { href: "/inventory", label: "Inventory & Stock", icon: Warehouse },
   { href: "/scan-to-pack", label: "Scan to Pack", icon: Barcode },
   { href: "/returns", label: "Returns & Restock", icon: RotateCcw },
@@ -46,45 +52,37 @@ export function Sidebar({ className }: SidebarProps) {
   return (
     <aside
       className={cn(
-        "hidden lg:flex flex-col h-screen bg-sidebar-background text-sidebar-foreground border-r border-sidebar-border transition-all duration-300",
-        collapsed ? "w-[68px]" : "w-[240px]",
+        "hidden lg:flex flex-col h-full bg-white text-[#202321] rounded-2xl border border-[#EAE4DC] shadow-xs transition-all duration-300 py-3 px-2 shrink-0 z-20",
+        collapsed ? "w-[68px]" : "w-[224px]",
         className
       )}
     >
-      {/* Brand */}
-      <div className="flex items-center justify-between h-16 px-4 border-b border-sidebar-border">
-        <Link href="/dashboard" className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-sidebar-primary flex items-center justify-center flex-shrink-0">
-            <span className="text-sm font-bold text-sidebar-primary-foreground font-heading">
-              R
-            </span>
-          </div>
-          {!collapsed && (
-            <div className="min-w-0">
-              <h1 className="text-sm font-semibold text-sidebar-primary-foreground font-heading truncate">
-                Ruha Aura
-              </h1>
-              <p className="text-[10px] text-sidebar-foreground/60 truncate">
-                Retail Management
-              </p>
-            </div>
+      {/* Navigation Header / Quick Collapse Toggle */}
+      <div className="px-2.5 py-1.5 mb-1 flex items-center justify-between border-b border-[#EAE4DC]/50">
+        {!collapsed ? (
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-sans">
+            Menu
+          </span>
+        ) : null}
+        <button
+          onClick={() => setCollapsed(!collapsed)}
+          className={cn(
+            "p-1.5 rounded-lg text-slate-400 hover:text-[#202321] hover:bg-[#FAF6F0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45]",
+            collapsed ? "mx-auto" : ""
           )}
-        </Link>
-        {!collapsed && (
-          <Link
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Open customer-facing website in new tab"
-            className="p-1 rounded text-sidebar-foreground/60 hover:text-sidebar-primary-foreground hover:bg-sidebar-accent/50 transition-colors"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-          </Link>
-        )}
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {collapsed ? (
+            <PanelLeftOpen className="w-4 h-4 text-[#B38B45]" />
+          ) : (
+            <PanelLeftClose className="w-4 h-4 text-slate-500" />
+          )}
+        </button>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5 scrollbar-hide">
+      {/* Navigation List */}
+      <nav className="flex-1 overflow-y-auto py-1 space-y-1 scrollbar-hide">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -92,39 +90,70 @@ export function Sidebar({ className }: SidebarProps) {
             (item.href !== "/dashboard" && pathname.startsWith(item.href));
 
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
-                  : "text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground",
-                collapsed && "justify-center px-2"
+            <div key={item.href} className="relative group">
+              <Link
+                href={item.href}
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45]",
+                  collapsed && "justify-center px-2",
+                  isActive
+                    ? "bg-[#F7F2E7] text-[#B38B45] font-semibold border-l-3 border-[#B38B45] shadow-2xs"
+                    : "text-[#202321] hover:bg-[#FAF6F0] hover:text-[#202321]"
+                )}
+                aria-label={item.label}
+              >
+                <Icon
+                  className={cn(
+                    "w-4 h-4 flex-shrink-0 transition-transform group-hover:scale-105",
+                    isActive ? "text-[#B38B45]" : "text-slate-500"
+                  )}
+                />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+              </Link>
+
+              {/* Tooltip in collapsed mode */}
+              {collapsed && (
+                <div className="absolute left-full ml-3 px-2.5 py-1 bg-[#202321] text-white text-[11px] font-medium rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity z-50 whitespace-nowrap">
+                  {item.label}
+                </div>
               )}
-              title={collapsed ? item.label : undefined}
-            >
-              <Icon className="w-4 h-4 flex-shrink-0" />
-              {!collapsed && <span className="truncate">{item.label}</span>}
-            </Link>
+            </div>
           );
         })}
       </nav>
 
-      {/* Collapse Toggle */}
-      <div className="p-2 border-t border-sidebar-border">
+      {/* Bottom Actions: Storefront Link & Quick Collapse Pill */}
+      <div className="pt-2 border-t border-[#EAE4DC] flex flex-col gap-1">
+        <Link
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open customer storefront"
+          className={cn(
+            "flex items-center text-xs font-medium text-slate-600 hover:text-[#202321] hover:bg-[#FAF6F0] rounded-xl px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45]",
+            collapsed ? "justify-center px-2" : "gap-2.5"
+          )}
+        >
+          <ExternalLink className="w-4 h-4 shrink-0 text-slate-500" />
+          {!collapsed && <span className="truncate">Storefront</span>}
+        </Link>
+
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="w-full flex items-center justify-center p-2 rounded-md text-sidebar-foreground/60 hover:text-sidebar-primary-foreground hover:bg-sidebar-accent/50 transition-colors text-xs"
+          className={cn(
+            "w-full flex items-center text-xs font-medium text-slate-500 hover:text-[#202321] hover:bg-[#FAF6F0] rounded-xl px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45]",
+            collapsed ? "justify-center px-2" : "gap-2.5"
+          )}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? (
-            <ChevronRight className="w-4 h-4" />
+            <PanelLeftOpen className="w-4 h-4 text-[#B38B45]" />
           ) : (
-            <div className="flex items-center gap-2">
-              <ChevronLeft className="w-4 h-4" />
-              <span>Collapse</span>
-            </div>
+            <>
+              <PanelLeftClose className="w-4 h-4 shrink-0 text-slate-400" />
+              <span className="truncate">Collapse Sidebar</span>
+            </>
           )}
         </button>
       </div>

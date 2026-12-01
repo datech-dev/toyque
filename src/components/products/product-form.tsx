@@ -1,32 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  productCreateSchema,
-  ProductCreateInput,
-} from "@/lib/validations/product";
+import { productCreateSchema, ProductCreateInput } from "@/lib/validations/product";
 import {
   createProductAction,
   updateProductAction,
-  deleteProductAction,
+  createCategoryAction,
+  getNextSkuAction,
 } from "@/actions/product.actions";
 import {
-  Scissors,
+  Layers,
+  Image as ImageIcon,
   Plus,
   Trash2,
   Loader2,
+  Package,
+  Upload,
+  Star,
+  Check,
+  FolderPlus,
   Sparkles,
-  Layers,
-  Image as ImageIcon,
+  Barcode,
 } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { toast } from "sonner";
 
 interface CategoryOption {
   id: string;
   name: string;
+  slug?: string;
 }
 
 interface ProductFormProps {
@@ -35,78 +40,65 @@ interface ProductFormProps {
   isEditing?: boolean;
 }
 
-const COMMON_FABRICS = [
-  "Raw Silk",
-  "Pure Kanchipuram Silk",
-  "Organza",
-  "Georgette",
-  "Velvet",
-  "Chanderi",
-  "Banarasi Brocade",
-  "Tissue Silk",
-  "Cotton Silk",
-  "Net",
-];
-
-const COMMON_COLLECTIONS = [
-  "Bridal 2026",
-  "Aari & Zardosi Festive",
-  "Heritage Silks",
-  "Modern Pastels",
-  "Reception Glam",
-  "Haldi & Mehendi",
-];
-
 export function ProductForm({
-  categories,
+  categories: initialCategories,
   initialData,
   isEditing = false,
 }: ProductFormProps) {
   const router = useRouter();
+  const [categoriesList, setCategoriesList] = useState<CategoryOption[]>(initialCategories);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
+
+  // New Category inline creation state
+  const [showNewCategory, setShowNewCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [creatingCategory, setCreatingCategory] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     register,
     handleSubmit,
     control,
-    watch,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<ProductCreateInput>({
     resolver: zodResolver(productCreateSchema) as any,
     defaultValues: {
       name: initialData?.name || "",
-      sku: initialData?.sku || "",
+      slug: initialData?.slug || "",
+      categoryId: initialData?.categoryId || initialCategories[0]?.id || "",
+      targetAgeGroup: initialData?.targetAgeGroup || "All Ages",
+      material: initialData?.material || "",
+      dimensions: initialData?.dimensions || "",
       description: initialData?.description || "",
-      categoryId: initialData?.categoryId || "",
-      collection: initialData?.collection || "",
-      price: initialData?.price || 0,
-      costPrice: initialData?.costPrice || undefined,
-      salePrice: initialData?.salePrice || undefined,
-      availableQuantity: initialData?.availableQuantity || 0,
-      lowStockThreshold: initialData?.lowStockThreshold || 5,
-      fabric: initialData?.fabric || "",
-      color: initialData?.color || "",
-      sizeOptions: initialData?.sizeOptions || [],
-      isCustomizable: initialData?.isCustomizable ?? true,
       isActive: initialData?.isActive ?? true,
-      images: initialData?.images || [],
-      variants: initialData?.variants || [],
+      variants: initialData?.variants && initialData.variants.length > 0
+        ? initialData.variants
+        : [
+            {
+              sku: "",
+              variantName: "Standard",
+              color: "",
+              sizeOrStyle: "",
+              packCount: 1,
+              costPrice: 100,
+              sellingPrice: 199,
+              mrp: 299,
+              barcode: "",
+              availableQuantity: 10,
+              isActive: true,
+            },
+          ],
+      images: initialData?.images && initialData.images.length > 0
+        ? initialData.images
+        : [],
     },
   });
 
-  // Dynamic Image fields
-  const {
-    fields: imageFields,
-    append: appendImage,
-    remove: removeImage,
-  } = useFieldArray({
-    control,
-    name: "images",
-  });
-
-  // Dynamic Variant fields
   const {
     fields: variantFields,
     append: appendVariant,
@@ -116,454 +108,623 @@ export function ProductForm({
     name: "variants",
   });
 
-  const isCustomizable = watch("isCustomizable");
+  const {
+    fields: imageFields,
+    append: appendImage,
+    remove: removeImage,
+    replace: replaceImages,
+  } = useFieldArray({
+    control,
+    name: "images",
+  });
 
-  const onSubmit = async (data: ProductCreateInput) => {
-    setLoading(true);
-    setError("");
+  const selectedCategoryId = watch("categoryId");
+  const productName = watch("name");
+  const currentImages = watch("images");
 
+  // Auto-generate slug from name if creating
+  useEffect(() => {
+    if (!isEditing && productName) {
+      const generatedSlug = productName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "");
+      setValue("slug", generatedSlug, { shouldValidate: true });
+    }
+  }, [productName, isEditing, setValue]);
+
+  // Auto-assign SKU on category selection if SKU is empty
+  useEffect(() => {
+    if (!isEditing && selectedCategoryId) {
+      getNextSkuAction(selectedCategoryId, 0, variantFields.length || 1).then((res) => {
+        if (res.success && res.sku) {
+          // If the first variant has no SKU, populate it
+          const currentFirstSku = watch("variants.0.sku");
+          if (!currentFirstSku || currentFirstSku.trim() === "") {
+            setValue("variants.0.sku", res.sku);
+            setValue("variants.0.barcode", res.sku);
+          }
+        }
+      });
+    }
+  }, [selectedCategoryId, isEditing, variantFields.length, setValue, watch]);
+
+  // Handle Quick Category Creation
+  const handleCreateCategory = async () => {
+    if (!newCategoryName.trim() || newCategoryName.trim().length < 2) {
+      toast.error("Please enter a category name (at least 2 characters).");
+      return;
+    }
+
+    setCreatingCategory(true);
     try {
-      if (isEditing && initialData?.id) {
-        const res = await updateProductAction(initialData.id, data);
-        if (!res.success) {
-          setError(res.error || "Failed to update product.");
-          setLoading(false);
-          return;
-        }
-        router.push(`/products/${initialData.id}`);
-      } else {
-        const res = await createProductAction(data);
-        if (!res.success) {
-          setError(res.error || "Failed to create product.");
-          setLoading(false);
-          return;
-        }
-        router.push("/products");
+      const res = await createCategoryAction(newCategoryName.trim());
+      if (!res.success || !res.data) {
+        toast.error(res.error || "Failed to create category");
+        return;
       }
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred.");
-      setLoading(false);
+
+      const created = res.data;
+      setCategoriesList((prev) => [...prev, { id: created.id, name: created.name, slug: created.slug }]);
+      setValue("categoryId", created.id, { shouldValidate: true });
+
+      // Automatically compute the new SKU sequence for the new category
+      const skuRes = await getNextSkuAction(created.id, 0, variantFields.length || 1);
+      if (skuRes.success && skuRes.sku) {
+        setValue("variants.0.sku", skuRes.sku);
+        setValue("variants.0.barcode", skuRes.sku);
+      }
+
+      toast.success(`Category "${created.name}" created and selected!`);
+      setNewCategoryName("");
+      setShowNewCategory(false);
+    } catch {
+      toast.error("Failed to create category.");
+    } finally {
+      setCreatingCategory(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (!initialData?.id) return;
-    if (!confirm("Are you sure you want to archive this product design?")) return;
+  // Add new variant with auto-incremented SKU
+  const handleAddVariant = async () => {
+    const nextIdx = variantFields.length;
+    let nextSku = "";
 
-    setLoading(true);
-    const res = await deleteProductAction(initialData.id);
-    if (res.success) {
-      router.push("/products");
+    if (selectedCategoryId) {
+      const res = await getNextSkuAction(selectedCategoryId, nextIdx, nextIdx + 1);
+      if (res.success && res.sku) {
+        nextSku = res.sku;
+      }
+    }
+
+    appendVariant({
+      sku: nextSku,
+      variantName: `Variant ${nextIdx + 1}`,
+      color: "",
+      sizeOrStyle: "",
+      packCount: 1,
+      costPrice: 100,
+      sellingPrice: 199,
+      mrp: 299,
+      barcode: nextSku,
+      availableQuantity: 10,
+      isActive: true,
+    });
+  };
+
+  // Multiple image upload handler
+  const handleImageFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setUploadingImages(true);
+    const formData = new FormData();
+    for (let i = 0; i < files.length; i++) {
+      formData.append("file", files[i]);
+    }
+
+    try {
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        toast.error(data.error || "Image upload failed");
+        return;
+      }
+
+      const newUploaded = data.files.map((f: any, idx: number) => ({
+        url: f.url,
+        altText: productName || f.filename,
+        isPrimary: imageFields.length === 0 && idx === 0,
+        sortOrder: imageFields.length + idx,
+      }));
+
+      for (const img of newUploaded) {
+        appendImage(img);
+      }
+
+      toast.success(`${newUploaded.length} image(s) uploaded successfully!`);
+    } catch {
+      toast.error("Network error while uploading images.");
+    } finally {
+      setUploadingImages(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
+
+  // Set primary image
+  const setPrimaryImage = (index: number) => {
+    const updated = (currentImages || []).map((img, idx) => ({
+      ...img,
+      isPrimary: idx === index,
+    }));
+    replaceImages(updated);
+  };
+
+  const onSubmit = async (values: ProductCreateInput) => {
+    try {
+      setLoading(true);
+      setError("");
+
+      if (isEditing && initialData?.id) {
+        const res = await updateProductAction(initialData.id, values);
+        if (!res.success || !res.data) {
+          setError(res.error || "Failed to update product");
+          return;
+        }
+        toast.success("Product updated successfully!");
+        router.push(`/products/${initialData.id}`);
+      } else {
+        const res = await createProductAction(values);
+        if (!res.success || !res.data) {
+          setError(res.error || "Failed to create product");
+          return;
+        }
+        toast.success("Product created successfully!");
+        router.push(`/products/${res.data.id}`);
+      }
       router.refresh();
-    } else {
-      setError(res.error || "Failed to delete product.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 max-w-5xl">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {error && (
-        <div className="p-3.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium">
+        <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-xs text-red-600 font-medium">
           {error}
         </div>
       )}
 
-      {/* 1. Basic Product Information */}
-      <div className="bg-card rounded-xl border border-border p-6 shadow-sm space-y-4">
-        <h3 className="font-semibold text-base font-heading text-foreground flex items-center gap-2">
-          <Scissors className="w-4 h-4 text-primary" />
-          Garment & Design Information
-        </h3>
+      {/* 1. Basic Product Info */}
+      <div className="bg-card rounded-xl border border-border/80 p-6 shadow-sm space-y-4">
+        <h2 className="text-sm font-semibold flex items-center gap-1.5 text-foreground font-heading">
+          <Package className="w-4 h-4 text-primary" /> Master Product Details
+        </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5 sm:col-span-2">
-            <label className="text-xs font-medium text-foreground">
-              Design / Product Name *
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              Product Name *
             </label>
             <input
-              type="text"
               {...register("name")}
-              placeholder="e.g. Royal Emerald Bridal Aari Work Blouse"
-              className="w-full px-3 py-2 text-sm bg-muted/40 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              type="text"
+              placeholder="e.g. Wooden Rainbow Stacker"
+              className="w-full text-xs rounded-lg border border-border bg-background px-3 py-2 focus:ring-1 focus:ring-primary focus:outline-none"
             />
             {errors.name && (
-              <p className="text-[11px] text-destructive">{errors.name.message}</p>
+              <p className="text-[11px] text-red-500 mt-1">{errors.name.message}</p>
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
-              SKU / Design Code *
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              URL Slug *
             </label>
             <input
+              {...register("slug")}
               type="text"
-              {...register("sku")}
-              placeholder="e.g. BL-EMR-001"
-              className="w-full px-3 py-2 text-sm bg-muted/40 border border-border rounded-lg text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              placeholder="e.g. wooden-rainbow-stacker"
+              className="w-full text-xs rounded-lg border border-border bg-background px-3 py-2 font-mono focus:ring-1 focus:ring-primary focus:outline-none"
             />
-            {errors.sku && (
-              <p className="text-[11px] text-destructive">{errors.sku.message}</p>
+            {errors.slug && (
+              <p className="text-[11px] text-red-500 mt-1">{errors.slug.message}</p>
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">Category</label>
+          {/* Category Dropdown with inline creation */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-semibold text-muted-foreground">
+                Category *
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowNewCategory(!showNewCategory)}
+                className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
+              >
+                <FolderPlus className="w-3.5 h-3.5" />
+                {showNewCategory ? "Cancel" : "+ New Category"}
+              </button>
+            </div>
+
+            {showNewCategory ? (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  placeholder="e.g. Handmade Hairbands"
+                  className="w-full text-xs rounded-lg border border-primary/50 bg-background px-3 py-2 focus:outline-none focus:ring-1 focus:ring-primary"
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  onClick={handleCreateCategory}
+                  disabled={creatingCategory}
+                  className="px-3 py-2 bg-primary text-primary-foreground text-xs font-semibold rounded-lg hover:bg-primary/90 flex items-center gap-1 flex-shrink-0"
+                >
+                  {creatingCategory ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  Save
+                </button>
+              </div>
+            ) : (
+              <select
+                {...register("categoryId")}
+                className="w-full text-xs rounded-lg border border-border bg-background px-3 py-2 focus:ring-1 focus:ring-primary focus:outline-none"
+              >
+                {categoriesList.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            {errors.categoryId && (
+              <p className="text-[11px] text-red-500 mt-1">{errors.categoryId.message}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              Target Age Group
+            </label>
             <select
-              {...register("categoryId")}
-              className="w-full px-3 py-2 text-sm bg-muted/40 border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              {...register("targetAgeGroup")}
+              className="w-full text-xs rounded-lg border border-border bg-background px-3 py-2 focus:ring-1 focus:ring-primary focus:outline-none"
             >
-              <option value="">Select Category</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
+              <option value="All Ages">All Ages</option>
+              <option value="0–2 Years">0–2 Years</option>
+              <option value="3–5 Years">3–5 Years</option>
+              <option value="6–8 Years">6–8 Years</option>
+              <option value="9+ Years">9+ Years</option>
             </select>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">Collection / Series</label>
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              Material (Optional)
+            </label>
             <input
+              {...register("material")}
               type="text"
-              list="collections-list"
-              {...register("collection")}
-              placeholder="e.g. Bridal 2026"
-              className="w-full px-3 py-2 text-sm bg-muted/40 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              placeholder="e.g. Beechwood / Silk / Brass"
+              className="w-full text-xs rounded-lg border border-border bg-background px-3 py-2 focus:ring-1 focus:ring-primary focus:outline-none"
             />
-            <datalist id="collections-list">
-              {COMMON_COLLECTIONS.map((col) => (
-                <option key={col} value={col} />
-              ))}
-            </datalist>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">Primary Fabric</label>
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              Dimensions / Specs (Optional)
+            </label>
             <input
+              {...register("dimensions")}
               type="text"
-              list="fabrics-list"
-              {...register("fabric")}
-              placeholder="e.g. Raw Silk"
-              className="w-full px-3 py-2 text-sm bg-muted/40 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-            <datalist id="fabrics-list">
-              {COMMON_FABRICS.map((f) => (
-                <option key={f} value={f} />
-              ))}
-            </datalist>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">Base Color</label>
-            <input
-              type="text"
-              {...register("color")}
-              placeholder="e.g. Emerald Green & Gold"
-              className="w-full px-3 py-2 text-sm bg-muted/40 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
-
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
-            <label className="text-xs font-medium text-foreground">Design Description</label>
-            <textarea
-              rows={3}
-              {...register("description")}
-              placeholder="Detailed description of craftsmanship, hand embroidery, neckline, cut, and embellishment specifications..."
-              className="w-full px-3 py-2 text-sm bg-muted/40 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Pricing & Stock */}
-      <div className="bg-card rounded-xl border border-border p-6 shadow-sm space-y-4">
-        <h3 className="font-semibold text-base font-heading text-foreground">
-          Pricing & Inventory Stock
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
-              Base Price (₹) *
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              {...register("price")}
-              placeholder="0.00"
-              className="w-full px-3 py-2 text-sm bg-muted/40 border border-border rounded-lg text-foreground font-semibold focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-            {errors.price && (
-              <p className="text-[11px] text-destructive">{errors.price.message}</p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
-              Special / Sale Price (₹)
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              {...register("salePrice")}
-              placeholder="Leave blank if none"
-              className="w-full px-3 py-2 text-sm bg-muted/40 border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
-              Estimated Cost Price (₹)
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              {...register("costPrice")}
-              placeholder="Materials + Labor"
-              className="w-full px-3 py-2 text-sm bg-muted/40 border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
-              Available Quantity (Stock)
-            </label>
-            <input
-              type="number"
-              {...register("availableQuantity")}
-              placeholder="0"
-              className="w-full px-3 py-2 text-sm bg-muted/40 border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              placeholder="e.g. 20cm x 15cm"
+              className="w-full text-xs rounded-lg border border-border bg-background px-3 py-2 focus:ring-1 focus:ring-primary focus:outline-none"
             />
           </div>
         </div>
 
-        {/* Customization Toggle */}
-        <div className="pt-2 border-t border-border/60 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-purple-600" />
-            <div>
-              <div className="text-xs font-semibold text-foreground">
-                Custom Tailoring & Measurements
-              </div>
-              <div className="text-[11px] text-muted-foreground">
-                Allow clients to order this garment with custom tailor measurements and neckline options
-              </div>
-            </div>
-          </div>
-          <input
-            type="checkbox"
-            {...register("isCustomizable")}
-            className="w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer"
+        <div>
+          <label className="block text-xs font-semibold text-muted-foreground mb-1">
+            Description
+          </label>
+          <textarea
+            {...register("description")}
+            rows={3}
+            placeholder="Detailed description of the product..."
+            className="w-full text-xs rounded-lg border border-border bg-background px-3 py-2 focus:ring-1 focus:ring-primary focus:outline-none"
           />
         </div>
       </div>
 
-      {/* 3. Product Images Gallery */}
-      <div className="bg-card rounded-xl border border-border p-6 shadow-sm space-y-4">
+      {/* 2. Product Images Gallery & Multi-Upload */}
+      <div className="bg-card rounded-xl border border-border/80 p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-base font-heading text-foreground flex items-center gap-2">
-            <ImageIcon className="w-4 h-4 text-primary" />
-            Design Image Gallery
-          </h3>
+          <div>
+            <h2 className="text-sm font-semibold flex items-center gap-1.5 text-foreground font-heading">
+              <ImageIcon className="w-4 h-4 text-primary" /> Product Imagery
+            </h2>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              Upload multiple images. Click the star icon to designate the primary catalog image.
+            </p>
+          </div>
           <button
             type="button"
-            onClick={() =>
-              appendImage({
-                url: "",
-                altText: "",
-                isPrimary: imageFields.length === 0,
-                sortOrder: imageFields.length,
-              })
-            }
-            className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploadingImages}
+            className="px-3.5 py-1.5 bg-secondary text-secondary-foreground hover:bg-secondary/80 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors border border-border"
           >
-            <Plus className="w-3.5 h-3.5" /> Add Image URL
+            {uploadingImages ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Upload className="w-3.5 h-3.5" />
+            )}
+            Upload Images
           </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,image/avif"
+            className="hidden"
+            onChange={handleImageFilesSelected}
+          />
         </div>
 
+        {/* Upload Drop Area / Previews */}
         {imageFields.length === 0 ? (
-          <p className="text-xs text-muted-foreground italic">
-            No images added yet. Click &quot;Add Image URL&quot; to include lookbook / Instagram photoshoot photos.
-          </p>
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            className="border-2 border-dashed border-border rounded-xl p-8 text-center cursor-pointer hover:border-primary/50 transition-colors bg-muted/10"
+          >
+            <Upload className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
+            <p className="text-xs font-medium text-foreground">Click or drag images to upload</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">PNG, JPG, WebP up to 10MB each</p>
+          </div>
         ) : (
-          <div className="space-y-3">
-            {imageFields.map((field, idx) => (
-              <div
-                key={field.id}
-                className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg border border-border/60"
-              >
-                <div className="flex-1 space-y-1">
-                  <input
-                    type="url"
-                    {...register(`images.${idx}.url` as const)}
-                    placeholder="https://example.com/photos/blouse-front.jpg"
-                    className="w-full px-3 py-1.5 text-xs bg-card border border-border rounded text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+            {imageFields.map((field, index) => {
+              const isPrimary = watch(`images.${index}.isPrimary`);
+              const url = watch(`images.${index}.url`);
 
-                <div className="w-48">
-                  <input
-                    type="text"
-                    {...register(`images.${idx}.altText` as const)}
-                    placeholder="Label / Alt text"
-                    className="w-full px-3 py-1.5 text-xs bg-card border border-border rounded text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
-                    {...register(`images.${idx}.isPrimary` as const)}
-                    className="rounded text-primary focus:ring-primary"
-                  />
-                  Primary
-                </label>
-
-                <button
-                  type="button"
-                  onClick={() => removeImage(idx)}
-                  className="p-1 text-muted-foreground hover:text-destructive transition-colors"
+              return (
+                <div
+                  key={field.id}
+                  className={`relative group rounded-lg overflow-hidden border aspect-square bg-muted/20 ${
+                    isPrimary ? "border-primary ring-2 ring-primary/20" : "border-border"
+                  }`}
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
+                  <Image
+                    src={url}
+                    alt="Product preview"
+                    fill
+                    className="object-cover"
+                  />
+
+                  {/* Primary Badge */}
+                  {isPrimary && (
+                    <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-primary text-primary-foreground shadow-sm flex items-center gap-0.5">
+                      <Star className="w-2.5 h-2.5 fill-current" /> Primary
+                    </span>
+                  )}
+
+                  {/* Hover Actions */}
+                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-1">
+                    {!isPrimary && (
+                      <button
+                        type="button"
+                        onClick={() => setPrimaryImage(index)}
+                        title="Set as primary"
+                        className="p-1.5 rounded-full bg-white text-charcoal hover:bg-white/90 text-xs shadow"
+                      >
+                        <Star className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => removeImage(index)}
+                      title="Delete image"
+                      className="p-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 text-xs shadow"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* 4. Product Variants (Sizes / Colors) */}
-      <div className="bg-card rounded-xl border border-border p-6 shadow-sm space-y-4">
+      {/* 3. Variant Matrix with Auto-Incremented SKU & Barcode */}
+      <div className="bg-card rounded-xl border border-border/80 p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-base font-heading text-foreground flex items-center gap-2">
-            <Layers className="w-4 h-4 text-primary" />
-            Size / Color Variants (Ready to Wear)
-          </h3>
+          <div>
+            <h2 className="text-sm font-semibold flex items-center gap-1.5 text-foreground font-heading">
+              <Layers className="w-4 h-4 text-primary" /> Product Variants
+            </h2>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              Unique Code 128 barcodes and SKUs are automatically generated.
+            </p>
+          </div>
           <button
             type="button"
-            onClick={() =>
-              appendVariant({
-                name: "Standard - 38",
-                sku: `${watch("sku") || "SKU"}-38`,
-                size: "38",
-                color: watch("color") || "",
-                price: undefined,
-                stock: 1,
-                isActive: true,
-              })
-            }
+            onClick={handleAddVariant}
             className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" /> Add Variant
           </button>
         </div>
 
-        {variantFields.length === 0 ? (
-          <p className="text-xs text-muted-foreground italic">
-            No specific variants added. Garment is managed by base design SKU and custom measurements.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {variantFields.map((field, idx) => (
+        <div className="space-y-4">
+          {variantFields.map((field, index) => {
+            const currentSku = watch(`variants.${index}.sku`);
+            const currentBarcode = watch(`variants.${index}.barcode`);
+
+            return (
               <div
                 key={field.id}
-                className="grid grid-cols-1 sm:grid-cols-6 gap-2 p-3 bg-muted/30 rounded-lg border border-border/60 items-center"
+                className="p-4 rounded-lg border border-border/70 bg-muted/20 space-y-3 relative"
               >
-                <div className="sm:col-span-2">
-                  <input
-                    type="text"
-                    {...register(`variants.${idx}.name` as const)}
-                    placeholder="Variant name (e.g. Size 36)"
-                    className="w-full px-2.5 py-1.5 text-xs bg-card border border-border rounded text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-
-                <div>
-                  <input
-                    type="text"
-                    {...register(`variants.${idx}.sku` as const)}
-                    placeholder="Variant SKU"
-                    className="w-full px-2.5 py-1.5 text-xs bg-card border border-border rounded text-foreground font-mono focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-
-                <div>
-                  <input
-                    type="text"
-                    {...register(`variants.${idx}.size` as const)}
-                    placeholder="Size (e.g. 38)"
-                    className="w-full px-2.5 py-1.5 text-xs bg-card border border-border rounded text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-
-                <div>
-                  <input
-                    type="number"
-                    {...register(`variants.${idx}.stock` as const)}
-                    placeholder="Stock"
-                    className="w-full px-2.5 py-1.5 text-xs bg-card border border-border rounded text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-
-                <div className="flex items-center justify-end">
+                {variantFields.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => removeVariant(idx)}
-                    className="p-1 text-muted-foreground hover:text-destructive transition-colors"
+                    onClick={() => removeVariant(index)}
+                    className="absolute top-3 right-3 text-red-500 hover:text-red-700 p-1"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[11px] font-semibold text-muted-foreground">
+                        SKU (Auto) *
+                      </label>
+                      <span className="text-[10px] text-primary flex items-center gap-0.5 font-medium">
+                        <Sparkles className="w-2.5 h-2.5" /> Sequential
+                      </span>
+                    </div>
+                    <input
+                      {...register(`variants.${index}.sku` as const)}
+                      type="text"
+                      placeholder="e.g. RA-CL-37"
+                      onChange={(e) => {
+                        const val = e.target.value.toUpperCase();
+                        setValue(`variants.${index}.sku`, val);
+                        setValue(`variants.${index}.barcode`, val);
+                      }}
+                      className="w-full text-xs rounded border border-border bg-background px-2.5 py-1.5 font-mono uppercase focus:ring-1 focus:ring-primary focus:outline-none font-bold text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                      Variant Name *
+                    </label>
+                    <input
+                      {...register(`variants.${index}.variantName` as const)}
+                      type="text"
+                      placeholder="e.g. Standard / Large"
+                      className="w-full text-xs rounded border border-border bg-background px-2.5 py-1.5 focus:ring-1 focus:ring-primary focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                      Color (Optional)
+                    </label>
+                    <input
+                      {...register(`variants.${index}.color` as const)}
+                      type="text"
+                      placeholder="e.g. Pastel Pink"
+                      className="w-full text-xs rounded border border-border bg-background px-2.5 py-1.5 focus:ring-1 focus:ring-primary focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                      Size / Style (Optional)
+                    </label>
+                    <input
+                      {...register(`variants.${index}.sizeOrStyle` as const)}
+                      type="text"
+                      placeholder="e.g. Medium"
+                      className="w-full text-xs rounded border border-border bg-background px-2.5 py-1.5 focus:ring-1 focus:ring-primary focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                      Cost Price (₹) *
+                    </label>
+                    <input
+                      {...register(`variants.${index}.costPrice` as const)}
+                      type="number"
+                      step="0.01"
+                      className="w-full text-xs rounded border border-border bg-background px-2.5 py-1.5 font-mono focus:ring-1 focus:ring-primary focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                      Selling Price (₹) *
+                    </label>
+                    <input
+                      {...register(`variants.${index}.sellingPrice` as const)}
+                      type="number"
+                      step="0.01"
+                      className="w-full text-xs rounded border border-border bg-background px-2.5 py-1.5 font-mono focus:ring-1 focus:ring-primary focus:outline-none font-bold text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                      MRP (₹)
+                    </label>
+                    <input
+                      {...register(`variants.${index}.mrp` as const)}
+                      type="number"
+                      step="0.01"
+                      className="w-full text-xs rounded border border-border bg-background px-2.5 py-1.5 font-mono focus:ring-1 focus:ring-primary focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                      Initial Stock
+                    </label>
+                    <input
+                      {...register(`variants.${index}.availableQuantity` as const)}
+                      type="number"
+                      className="w-full text-xs rounded border border-border bg-background px-2.5 py-1.5 font-mono focus:ring-1 focus:ring-primary focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[11px] font-semibold text-muted-foreground">
+                        Code 128 Barcode
+                      </label>
+                      <Barcode className="w-3 h-3 text-muted-foreground" />
+                    </div>
+                    <input
+                      {...register(`variants.${index}.barcode` as const)}
+                      type="text"
+                      placeholder="Auto from SKU"
+                      className="w-full text-xs rounded border border-border bg-background px-2.5 py-1.5 font-mono focus:ring-1 focus:ring-primary focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex items-center justify-between pt-4">
-        {isEditing && initialData?.id ? (
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={loading}
-            className="text-xs font-semibold text-destructive hover:underline flex items-center gap-1.5"
-          >
-            <Trash2 className="w-3.5 h-3.5" /> Archive Product
-          </button>
-        ) : (
-          <div />
-        )}
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            Cancel
-          </button>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className={buttonVariants({
-              variant: "default",
-              size: "sm",
-              className: "bg-primary text-primary-foreground min-w-[120px]",
-            })}
-          >
-            {loading ? (
-              <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
-            ) : isEditing ? (
-              "Save Changes"
-            ) : (
-              "Create Design"
-            )}
-          </button>
-        </div>
+      <div className="flex justify-end gap-3 pt-4 border-t border-border/60">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="px-5 py-2.5 text-xs font-semibold rounded-lg border border-border hover:bg-muted text-foreground transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={loading || uploadingImages}
+          className="px-6 py-2.5 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-2 shadow-sm disabled:opacity-50 transition-colors"
+        >
+          {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+          {isEditing ? "Save Product Changes" : "Create Product & Generate Barcodes"}
+        </button>
       </div>
     </form>
   );

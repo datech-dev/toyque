@@ -1,32 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { OrderStatus } from "@prisma/client";
-import { updateOrderStatusAction } from "@/actions/order.actions";
 import {
-  CheckCircle,
   Clock,
-  Scissors,
-  Sparkles,
-  Ruler,
-  CheckCheck,
+  Package,
   PackageCheck,
   Truck,
-  Loader2,
-  ChevronRight,
+  CheckCircle2,
+  RotateCcw,
+  XCircle,
 } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 
 const STAGES: { status: OrderStatus; label: string; icon: React.ElementType }[] = [
-  { status: "CONFIRMED", label: "Confirmed", icon: CheckCircle },
-  { status: "MEASUREMENT_PENDING", label: "Measurements", icon: Ruler },
-  { status: "CUTTING", label: "Master Cutting", icon: Scissors },
-  { status: "STITCHING", label: "Tailoring", icon: Clock },
-  { status: "FINISHING", label: "Finishing / Aari", icon: Sparkles },
-  { status: "QUALITY_CHECK", label: "QC Check", icon: CheckCheck },
-  { status: "READY", label: "Ready for Trial", icon: PackageCheck },
-  { status: "DELIVERED", label: "Delivered", icon: Truck },
+  { status: "PENDING_PAYMENT", label: "Pending", icon: Clock },
+  { status: "CONFIRMED", label: "Confirmed", icon: Package },
+  { status: "PACKED", label: "Packed", icon: PackageCheck },
+  { status: "DISPATCHED", label: "Dispatched", icon: Truck },
+  { status: "DELIVERED", label: "Delivered", icon: CheckCircle2 },
 ];
 
 interface OrderLifecycleStepperProps {
@@ -34,110 +24,71 @@ interface OrderLifecycleStepperProps {
   currentStatus: OrderStatus;
 }
 
-export function OrderLifecycleStepper({ orderId, currentStatus }: OrderLifecycleStepperProps) {
-  const router = useRouter();
-  const [loading, setLoading] = useState(false);
+export function OrderLifecycleStepper({ currentStatus }: OrderLifecycleStepperProps) {
+  if (currentStatus === OrderStatus.CANCELLED) {
+    return (
+      <div className="bg-card rounded-xl border border-red-500/30 p-4 shadow-sm flex items-center gap-3 text-red-600 bg-red-500/5">
+        <XCircle className="w-5 h-5 flex-shrink-0" />
+        <div>
+          <p className="text-xs font-bold">Order Cancelled</p>
+          <p className="text-[11px] text-muted-foreground">This order was cancelled and inventory stock was released.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (currentStatus === OrderStatus.RETURN_PENDING || currentStatus === OrderStatus.RETURNED) {
+    return (
+      <div className="bg-card rounded-xl border border-rose-500/30 p-4 shadow-sm flex items-center gap-3 text-rose-600 bg-rose-500/5">
+        <RotateCcw className="w-5 h-5 flex-shrink-0" />
+        <div>
+          <p className="text-xs font-bold">Customer Return ({currentStatus === OrderStatus.RETURN_PENDING ? "Inspection Pending" : "Returned & Restocked"})</p>
+          <p className="text-[11px] text-muted-foreground">Return parcel processing through reverse logistics inspection.</p>
+        </div>
+      </div>
+    );
+  }
 
   const currentIndex = STAGES.findIndex((s) => s.status === currentStatus);
-  const nextStage =
-    currentIndex >= 0 && currentIndex < STAGES.length - 1 ? STAGES[currentIndex + 1] : null;
-
-  const handleStageChange = async (status: OrderStatus) => {
-    setLoading(true);
-    try {
-      await updateOrderStatusAction(orderId, {
-        status,
-      });
-      router.refresh();
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
-    <div className="bg-card rounded-xl border border-border p-6 shadow-sm space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <h3 className="font-bold text-base font-heading text-foreground">
-            Production &amp; Fulfillment Lifecycle
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Track garment movement across master cutting, tailoring, finishing, and QC inspection
-          </p>
-        </div>
+    <div className="bg-card rounded-xl border border-border/60 p-4 shadow-sm">
+      <div className="flex items-center justify-between">
+        {STAGES.map((stage, idx) => {
+          const Icon = stage.icon;
+          const isCompleted = idx < currentIndex;
+          const isCurrent = idx === currentIndex;
 
-        {nextStage && (
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handleStageChange(nextStage.status)}
-            className={buttonVariants({
-              variant: "default",
-              size: "sm",
-              className: "bg-primary text-primary-foreground font-semibold shadow-sm",
-            })}
-          >
-            {loading ? (
-              <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
-            ) : (
-              <>
-                Advance to {nextStage.label} <ChevronRight className="w-4 h-4 ml-1" />
-              </>
-            )}
-          </button>
-        )}
-      </div>
-
-      {/* Progress Stepper Line */}
-      <div className="relative">
-        <div className="overflow-x-auto pb-2">
-          <div className="flex items-center justify-between min-w-[720px] relative">
-            {/* Background connecting bar */}
-            <div className="absolute top-1/2 left-4 right-4 h-1 bg-muted -translate-y-1/2 z-0" />
-
-            {STAGES.map((stage, idx) => {
-              const Icon = stage.icon;
-              const isPassed = idx < currentIndex;
-              const isCurrent = idx === currentIndex;
-
-              return (
+          return (
+            <div key={stage.status} className="flex-1 flex flex-col items-center relative">
+              {idx > 0 && (
                 <div
-                  key={stage.status}
-                  className="flex flex-col items-center relative z-10 space-y-2 cursor-pointer group"
-                  onClick={() => handleStageChange(stage.status)}
-                >
-                  <div
-                    className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
-                      isCurrent
-                        ? "bg-primary text-primary-foreground ring-4 ring-primary/20 scale-110 shadow-sm"
-                        : isPassed
-                        ? "bg-emerald-600 text-white"
-                        : "bg-muted text-muted-foreground border border-border group-hover:border-primary/50"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </div>
-
-                  <div className="text-center">
-                    <span
-                      className={`text-xs block font-medium whitespace-nowrap ${
-                        isCurrent
-                          ? "text-primary font-bold"
-                          : isPassed
-                          ? "text-foreground font-semibold"
-                          : "text-muted-foreground"
-                      }`}
-                    >
-                      {stage.label}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                  className={`absolute top-3.5 right-1/2 left-[-50%] h-[2px] -z-0 ${
+                    idx <= currentIndex ? "bg-primary" : "bg-border/60"
+                  }`}
+                />
+              )}
+              <div
+                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs z-10 transition-colors ${
+                  isCurrent
+                    ? "bg-primary text-primary-foreground font-bold ring-4 ring-primary/20"
+                    : isCompleted
+                    ? "bg-primary text-primary-foreground font-semibold"
+                    : "bg-muted text-muted-foreground border border-border/60"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+              </div>
+              <span
+                className={`text-[10px] mt-1.5 font-medium whitespace-nowrap ${
+                  isCurrent ? "text-foreground font-bold" : "text-muted-foreground"
+                }`}
+              >
+                {stage.label}
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
