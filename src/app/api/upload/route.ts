@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
+import { AuthenticationError, AuthorizationError } from "@/lib/errors";
 import { storage } from "@/lib/storage";
 
 const ALLOWED_MIME_TYPES = [
@@ -13,14 +14,28 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await auth();
-    if (!session?.user?.id) {
+    // Enforce server-side authentication + staff role (OWNER, ADMIN, STAFF) before reading body or writing files
+    await requireStaff();
+  } catch (err: unknown) {
+    if (err instanceof AuthenticationError) {
       return NextResponse.json(
-        { success: false, error: "Unauthorized. Please sign in." },
+        { success: false, error: err.message },
         { status: 401 }
       );
     }
+    if (err instanceof AuthorizationError) {
+      return NextResponse.json(
+        { success: false, error: err.message },
+        { status: 403 }
+      );
+    }
+    return NextResponse.json(
+      { success: false, error: "Unauthorized." },
+      { status: 401 }
+    );
+  }
 
+  try {
     const formData = await req.formData();
     const files = formData.getAll("file") as File[];
 
@@ -78,12 +93,11 @@ export async function POST(req: NextRequest) {
       success: true,
       files: uploadedResults,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Upload error:", error);
     return NextResponse.json(
-      { success: false, error: error?.message || "File upload failed." },
+      { success: false, error: "Failed to process image upload." },
       { status: 500 }
     );
   }
 }
-

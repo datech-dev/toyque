@@ -131,11 +131,15 @@ export async function requireAuth() {
 
 /**
  * Require STAFF, ADMIN, or OWNER role.
- * Throws 403 AuthorizationError for CUSTOMER role.
+ * Throws 403 AuthorizationError for CUSTOMER or any non-staff role.
  */
 export async function requireStaff() {
   const user = await requireAuth();
-  if (user.role === UserRole.CUSTOMER) {
+  if (
+    user.role !== UserRole.OWNER &&
+    user.role !== UserRole.ADMIN &&
+    user.role !== UserRole.STAFF
+  ) {
     throw new AuthorizationError("Staff privileges required to access internal operations");
   }
   return user;
