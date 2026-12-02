@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Heart, ArrowRight } from "lucide-react";
 import { useCart } from "@/context/cart-context";
 import { useWishlist } from "@/context/wishlist-context";
-import { toast } from "sonner";
 
 export interface ShowcaseProductItem {
   id: string;
@@ -87,7 +86,6 @@ export function FeaturedFavourites({ showcase, products = [] }: FeaturedFavourit
       quantity: 1,
       availableStock: Math.max(1, p.availableQuantity),
     });
-    toast.success(`Added ${p.name} to your bag`);
     openCart();
   };
 
@@ -102,9 +100,6 @@ export function FeaturedFavourites({ showcase, products = [] }: FeaturedFavourit
       salePrice: p.salePrice || null,
       image: p.primaryImage,
     });
-    toast.success(
-      isInWishlist(p.id) ? "Removed from wishlist" : "Added to your favourites"
-    );
   };
 
   return (

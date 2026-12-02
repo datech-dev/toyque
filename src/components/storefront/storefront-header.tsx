@@ -42,9 +42,15 @@ export function StorefrontHeader() {
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2) {
-      setSearchResults([]);
-      setShowSearchDropdown(false);
-      return;
+      let active = true;
+      Promise.resolve().then(() => {
+        if (!active) return;
+        setSearchResults([]);
+        setShowSearchDropdown(false);
+      });
+      return () => {
+        active = false;
+      };
     }
 
     const timer = setTimeout(async () => {

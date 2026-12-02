@@ -131,9 +131,9 @@ export function ProductCard({ product }: ProductCardProps) {
           <Heart className={`w-3.5 h-3.5 ${isFavorited ? "fill-current" : ""}`} />
         </motion.button>
 
-        {/* Quick Add Overlay on Hover */}
+        {/* Quick Add Overlay (visible on touch/mobile, reveal on hover for desktop) */}
         {!isOutOfStock && (
-          <div className="absolute inset-x-2 bottom-2 z-10 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+          <div className="absolute inset-x-2 bottom-2 z-10 opacity-100 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-300">
             <motion.button
               whileTap={{ scale: 0.96 }}
               onClick={handleQuickAdd}

@@ -38,9 +38,17 @@ export default function TrackOrderPage() {
   useEffect(() => {
     const initialOrder = searchParams.get("order");
     const initialPhone = searchParams.get("phone");
-    if (initialOrder && initialPhone) {
-      fetchTracking(initialOrder, initialPhone);
-    }
+    if (!initialOrder || !initialPhone) return;
+
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        fetchTracking(initialOrder, initialPhone);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [searchParams]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -76,7 +84,7 @@ export default function TrackOrderPage() {
                   required
                   value={orderNumber}
                   onChange={(e) => setOrderNumber(e.target.value)}
-                  placeholder="e.g. AZ-2026-0001"
+                  placeholder="e.g. RA-ORD-00001"
                   className="w-full bg-[#FDFBF7] border border-[#EAE4DC] rounded p-2.5 text-xs text-[#1F2421] outline-none focus:border-[#D4AF37]"
                 />
               </div>

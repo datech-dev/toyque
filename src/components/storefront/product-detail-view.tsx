@@ -174,7 +174,6 @@ export function ProductDetailView({
       availableStock: currentStock,
     });
 
-    toast.success(`Added ${quantity} × ${product.name} to your bag`);
     openCart();
   };
 
@@ -204,9 +203,6 @@ export function ProductDetailView({
       salePrice: currentMrp,
       image: images[0],
     });
-    toast.success(
-      isFavorited ? "Removed from favourites" : "Saved to favourites"
-    );
   };
 
   // WhatsApp Enquiry Link (retains product SKU for backend concierge lookup)

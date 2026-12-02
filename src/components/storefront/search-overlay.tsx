@@ -19,17 +19,29 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 100);
-    } else {
+      const timer = setTimeout(() => inputRef.current?.focus(), 100);
+      return () => clearTimeout(timer);
+    }
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
       setQuery("");
       setResults([]);
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, [isOpen]);
 
   useEffect(() => {
     if (!query.trim() || query.length < 2) {
-      setResults([]);
-      return;
+      let active = true;
+      Promise.resolve().then(() => {
+        if (active) setResults([]);
+      });
+      return () => {
+        active = false;
+      };
     }
 
     const timer = setTimeout(async () => {
@@ -38,7 +50,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
         const res = await fetch(`/api/storefront/search?q=${encodeURIComponent(query)}`);
         if (res.ok) {
           const data = await res.json();
-          setResults(data.products || []);
+          setResults(data.results || data.products || []);
         }
       } catch {
         // ignore

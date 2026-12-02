@@ -31,6 +31,13 @@ export function InstagramSyncCard({ initialData, className }: InstagramSyncCardP
   const [data, setData] = useState<InstagramSyncResult>(initialData);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    Promise.resolve().then(() => setNowMs(Date.now()));
+    const interval = setInterval(() => setNowMs(Date.now()), 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Close modal on Escape key press
   useEffect(() => {
@@ -70,7 +77,10 @@ export function InstagramSyncCard({ initialData, className }: InstagramSyncCardP
     if (!isoString) return "Never synced";
     const date = new Date(isoString);
     if (isNaN(date.getTime())) return "Recently";
-    const diffMs = Date.now() - date.getTime();
+    if (nowMs === null) {
+      return date.toLocaleDateString("en-IN", { month: "short", day: "numeric" });
+    }
+    const diffMs = nowMs - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
     if (diffMins < 1) return "Just now";
     if (diffMins < 60) return `${diffMins}m ago`;

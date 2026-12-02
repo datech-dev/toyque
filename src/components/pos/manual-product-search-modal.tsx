@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Search, X, Plus, Package, Check, AlertTriangle } from "lucide-react";
 import { searchCatalogueAction } from "@/actions/barcode.actions";
 import { formatCurrency } from "@/lib/utils";
@@ -42,16 +42,35 @@ export function ManualProductSearchModal({
   const [isLoading, setIsLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const loadResults = useCallback(async (searchVal: string) => {
+    setIsLoading(true);
+    try {
+      const data = await searchCatalogueAction(searchVal);
+      setResults(data as CatalogItem[]);
+    } catch {
+      toast.error("Failed to load catalog items.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   // Focus input on open and load initial recent products
   useEffect(() => {
-    if (isOpen) {
-      inputRef.current?.focus();
-      loadResults("");
-    } else {
-      setQuery("");
-      setResults([]);
-    }
-  }, [isOpen]);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      if (isOpen) {
+        inputRef.current?.focus();
+        loadResults("");
+      } else {
+        setQuery("");
+        setResults([]);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, loadResults]);
 
   // Escape key handler
   useEffect(() => {
@@ -63,18 +82,6 @@ export function ManualProductSearchModal({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
-
-  const loadResults = async (searchVal: string) => {
-    setIsLoading(true);
-    try {
-      const data = await searchCatalogueAction(searchVal);
-      setResults(data as CatalogItem[]);
-    } catch {
-      toast.error("Failed to load catalog items.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleQueryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;

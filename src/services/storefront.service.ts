@@ -125,7 +125,7 @@ export async function getStorefrontProducts(filters: StorefrontFilterParams = {}
   ]);
 
   // Handle client-friendly sorting when requested
-  let sortedProducts = [...products];
+  const sortedProducts = [...products];
   if (sortBy === "price_asc") {
     sortedProducts.sort((a, b) => {
       const minA = a.variants.length > 0 ? Math.min(...a.variants.map((v) => Number(v.sellingPrice))) : 0;
@@ -585,6 +585,24 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
     throw new ValidationError("No valid product variants found in order items");
   }
 
+  const [thresholdSetting, chargeSetting, resolvedVariants] = await Promise.all([
+    prisma.businessSetting.findUnique({ where: { key: "free_shipping_threshold" } }),
+    prisma.businessSetting.findUnique({ where: { key: "standard_shipping_charge" } }),
+    prisma.productVariant.findMany({
+      where: { id: { in: resolvedItems.map((i) => i.variantId) } },
+      select: { id: true, sellingPrice: true },
+    }),
+  ]);
+  const freeThreshold = Number(thresholdSetting?.value ?? 499);
+  const standardCharge = Number(chargeSetting?.value ?? 50);
+  const computedSubtotal = resolvedItems.reduce((sum, item) => {
+    const variant = resolvedVariants.find((v) => v.id === item.variantId);
+    return sum + (variant ? Number(variant.sellingPrice) * item.quantity : 0);
+  }, 0);
+  const netSubtotal = Math.max(0, computedSubtotal - discountAmount);
+  const shippingAmount =
+    netSubtotal >= freeThreshold || netSubtotal === 0 ? 0 : standardCharge;
+
   const order = await createOrder({
     channel: OrderChannel.WEBSITE_DIRECT,
     customerId: customer.id,
@@ -599,7 +617,7 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
       pincode: cInput.pincode.trim(),
     },
     discountAmount,
-    shippingAmount: 0,
+    shippingAmount,
     isCod: paymentMethod === "COD",
   });
 

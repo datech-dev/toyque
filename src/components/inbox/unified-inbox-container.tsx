@@ -44,7 +44,7 @@ export function UnifiedInboxContainer({
   // Load conversation details when selectedId changes (if not already loaded)
   useEffect(() => {
     if (!selectedId) {
-      setActiveDetails(null);
+      Promise.resolve().then(() => setActiveDetails(null));
       return;
     }
 

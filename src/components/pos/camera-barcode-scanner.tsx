@@ -84,12 +84,17 @@ export function CameraBarcodeScanner({
 
   // Open / Close lifecycle
   useEffect(() => {
-    if (isOpen) {
-      startStream();
-    } else {
-      stopStream();
-    }
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      if (isOpen) {
+        startStream();
+      } else {
+        stopStream();
+      }
+    });
     return () => {
+      active = false;
       stopStream();
     };
   }, [isOpen, startStream, stopStream]);

@@ -16,8 +16,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useCart } from "@/context/cart-context";
-import { formatCurrency } from "@/lib/utils";
-import { toast } from "sonner";
+import { formatCurrency, getEffectiveUnitPrice } from "@/lib/utils";
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, subtotal, totalItems } = useCart();
@@ -176,7 +175,7 @@ export default function CartPage() {
 
                         {/* Unit Price */}
                         <div className="text-xs font-semibold text-[#202321] pt-0.5">
-                          {formatCurrency(item.salePrice || item.price)}
+                          {formatCurrency(getEffectiveUnitPrice(item.price, item.salePrice))}
                           <span className="text-[11px] text-slate-400 font-normal"> / piece</span>
                         </div>
 
@@ -223,16 +222,13 @@ export default function CartPage() {
 
                       {/* Line Item Total */}
                       <div className="text-sm font-bold text-[#202321] text-right min-w-[85px] font-mono">
-                        {formatCurrency((item.salePrice || item.price) * item.quantity)}
+                        {formatCurrency(getEffectiveUnitPrice(item.price, item.salePrice) * item.quantity)}
                       </div>
 
                       {/* Remove Button */}
                       <button
                         type="button"
-                        onClick={() => {
-                          removeItem(item.id);
-                          toast.info(`Removed ${item.name} from shopping bag.`);
-                        }}
+                        onClick={() => removeItem(item.id)}
                         className="p-2 text-slate-400 hover:text-rose-600 transition-colors rounded-lg hover:bg-white"
                         aria-label="Remove item"
                         title="Remove creation from bag"

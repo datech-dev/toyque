@@ -1,7 +1,7 @@
 "use client";
 
 import { useCart } from "@/context/cart-context";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getEffectiveUnitPrice } from "@/lib/utils";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Sparkles } from "lucide-react";
@@ -120,7 +120,7 @@ export function CartDrawer() {
                       </div>
 
                       <div className="text-xs font-bold text-[#202321] mt-1">
-                        {formatCurrency(item.salePrice || item.price)}
+                        {formatCurrency(getEffectiveUnitPrice(item.price, item.salePrice))}
                       </div>
                     </div>
 
@@ -147,7 +147,7 @@ export function CartDrawer() {
                       </div>
 
                       <span className="text-xs font-bold text-[#202321]">
-                        {formatCurrency((item.salePrice || item.price) * item.quantity)}
+                        {formatCurrency(getEffectiveUnitPrice(item.price, item.salePrice) * item.quantity)}
                       </span>
                     </div>
                   </div>

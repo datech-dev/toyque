@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { addMoney, subtractMoney, formatCurrency, isValidIndianPhone, formatPhone } from "@/lib/utils";
+import { addMoney, subtractMoney, formatCurrency, getEffectiveUnitPrice, isValidIndianPhone, formatPhone } from "@/lib/utils";
 import { ORDER_STATUS_TRANSITIONS } from "@/lib/constants";
 
 describe("Financial and Currency Calculations", () => {
@@ -16,6 +16,14 @@ describe("Financial and Currency Calculations", () => {
   it("formats Indian Rupee (INR) currency strings properly", () => {
     expect(formatCurrency(12500)).toContain("12,500");
     expect(formatCurrency(150000)).toContain("1,50,000");
+  });
+
+  it("uses selling price instead of higher MRP in cart calculations", () => {
+    // Storefront feeds pass MRP in salePrice (> sellingPrice)
+    expect(getEffectiveUnitPrice(249, 399)).toBe(249);
+    expect(getEffectiveUnitPrice(249, null)).toBe(249);
+    // Only apply salePrice when it is strictly lower than base price
+    expect(getEffectiveUnitPrice(399, 249)).toBe(249);
   });
 });
 

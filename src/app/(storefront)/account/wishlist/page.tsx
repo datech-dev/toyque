@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Heart, ShoppingBag, Trash2, ArrowRight } from "lucide-react";
 import { useWishlist } from "@/context/wishlist-context";
 import { useCart } from "@/context/cart-context";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getEffectiveUnitPrice } from "@/lib/utils";
 
 export default function WishlistPage() {
   const { items, removeItem, totalItems } = useWishlist();
@@ -93,7 +93,7 @@ export default function WishlistPage() {
                   {item.name}
                 </Link>
                 <div className="text-xs font-bold text-[#9A6B00]">
-                  {formatCurrency(item.salePrice || item.price)}
+                  {formatCurrency(getEffectiveUnitPrice(item.price, item.salePrice))}
                 </div>
 
                 <button

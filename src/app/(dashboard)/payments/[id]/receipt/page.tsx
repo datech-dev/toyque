@@ -18,10 +18,12 @@ interface ReceiptPageProps {
 export default async function PaymentReceiptPage({ params }: ReceiptPageProps) {
   const { id } = await params;
 
+  let payment: Awaited<ReturnType<typeof getPaymentDetails>>;
   try {
-    const payment = await getPaymentDetails(id);
-    return <PaymentReceipt payment={payment as any} />;
-  } catch (error) {
+    payment = await getPaymentDetails(id);
+  } catch {
     notFound();
   }
+
+  return <PaymentReceipt payment={payment as any} />;
 }

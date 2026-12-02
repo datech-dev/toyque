@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/context/cart-context";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getEffectiveUnitPrice } from "@/lib/utils";
 import {
   ShieldCheck,
   Lock,
@@ -84,14 +84,20 @@ export default function CheckoutPage() {
 
   // Validate pincode serviceability dynamically
   useEffect(() => {
+    let active = true;
     const cleanPin = formData.pincode.trim();
     if (cleanPin.length === 6 && /^\d{6}$/.test(cleanPin)) {
       checkPincodeServiceability(cleanPin, subtotal).then((res) => {
-        setPincodeStatus(res);
+        if (active) setPincodeStatus(res);
       });
     } else {
-      setPincodeStatus(null);
+      Promise.resolve().then(() => {
+        if (active) setPincodeStatus(null);
+      });
     }
+    return () => {
+      active = false;
+    };
   }, [formData.pincode, subtotal]);
 
   const selectSavedAddress = (addr: any) => {
@@ -306,7 +312,7 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                   <span className="font-mono font-bold text-slate-900 shrink-0">
-                    {formatCurrency((item.salePrice || item.price) * item.quantity)}
+                    {formatCurrency(getEffectiveUnitPrice(item.price, item.salePrice) * item.quantity)}
                   </span>
                 </div>
               ))}
@@ -727,7 +733,7 @@ export default function CheckoutPage() {
                       </p>
                     </div>
                     <span className="text-xs font-bold text-[#202321] font-mono">
-                      {formatCurrency((item.salePrice || item.price) * item.quantity)}
+                      {formatCurrency(getEffectiveUnitPrice(item.price, item.salePrice) * item.quantity)}
                     </span>
                   </div>
                 ))}

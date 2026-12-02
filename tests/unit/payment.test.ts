@@ -59,7 +59,7 @@ describe("Payment & Financial Ledger Calculations", () => {
 
   it("should handle voiding payment balance restoration", () => {
     const orderTotal = 10000;
-    let activePayments = [
+    const activePayments = [
       { id: "p1", amount: 4000, isVoided: false },
       { id: "p2", amount: 6000, isVoided: false },
     ];

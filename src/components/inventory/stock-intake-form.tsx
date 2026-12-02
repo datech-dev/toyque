@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { intakeStockAction, adjustStockAction } from "@/actions/inventory.actions";
 import { Loader2, Plus, Sliders } from "lucide-react";
@@ -22,8 +22,14 @@ export function StockIntakeForm({ variants }: StockIntakeFormProps) {
   const [variantId, setVariantId] = useState(variants[0]?.id || "");
   const [quantity, setQuantity] = useState(10);
   const [unitCostPrice, setUnitCostPrice] = useState<number | undefined>(undefined);
-  const [referenceNumber, setReferenceNumber] = useState(`PO-${Date.now().toString().slice(-6)}`);
+  const [referenceNumber, setReferenceNumber] = useState("");
   const [isDamagedWriteOff, setIsDamagedWriteOff] = useState(false);
+
+  useEffect(() => {
+    Promise.resolve().then(() => {
+      setReferenceNumber((prev) => prev || `PO-${Date.now().toString().slice(-6)}`);
+    });
+  }, []);
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");

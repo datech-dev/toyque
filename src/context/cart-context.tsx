@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { getEffectiveUnitPrice } from "@/lib/utils";
 
 export interface CartItem {
   id: string; // generated unique key: `${productId}_${size}_${color}`
@@ -41,16 +42,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   // Load from localStorage on mount
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(CART_STORAGE_KEY);
-      if (saved) {
-        setItems(JSON.parse(saved));
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const saved = localStorage.getItem(CART_STORAGE_KEY);
+        if (saved) {
+          setItems(JSON.parse(saved));
+        }
+      } catch {
+        // ignore
+      } finally {
+        setIsLoaded(true);
       }
-    } catch {
-      // ignore
-    } finally {
-      setIsLoaded(true);
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Sync to localStorage
@@ -115,7 +123,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const subtotal = items.reduce((acc, item) => {
-    const activePrice = item.salePrice || item.price;
+    const activePrice = getEffectiveUnitPrice(item.price, item.salePrice);
     return acc + activePrice * item.quantity;
   }, 0);
 

@@ -9,6 +9,18 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
+ * Resolve the effective unit price for a cart or wishlist item.
+ * Storefront feeds map sellingPrice -> price and MRP -> salePrice, so only
+ * treat salePrice as an active discount when it is strictly less than price.
+ */
+export function getEffectiveUnitPrice(price: number, salePrice?: number | null): number {
+  if (typeof salePrice === "number" && salePrice > 0 && salePrice < price) {
+    return salePrice;
+  }
+  return price;
+}
+
+/**
  * Format currency value in INR.
  * Uses the Indian numbering system.
  */

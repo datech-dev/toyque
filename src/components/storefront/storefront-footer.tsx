@@ -32,7 +32,7 @@ export function StorefrontFooter() {
           <ul>
             <li><Link href="/shop">All Products</Link></li>
             <li><Link href="/shop?category=earrings">Jewellery Collection</Link></li>
-            <li><Link href="/shop?category=hair-clips">Hair Accessories</Link></li>
+            <li><Link href="/shop?category=hair-accessories">Hair Accessories</Link></li>
             <li><Link href="/shop?category=hair-clips">Claw Clips</Link></li>
             <li><Link href="/shop?category=earrings&style=stud">Stud Sets</Link></li>
             <li><Link href="/shop?category=scrunchies">Scrunchies</Link></li>
@@ -44,7 +44,7 @@ export function StorefrontFooter() {
         <div className="footer-col">
           <h4>A Little Help</h4>
           <ul>
-            <li><Link href="/shop?saved=1">Saved Favourites</Link></li>
+            <li><Link href="/account/wishlist">Saved Favourites</Link></li>
             <li><Link href="/#about">Our Story</Link></li>
             <li><Link href="/track-order">Track Order</Link></li>
             <li><a href="https://wa.me/918220431210" target="_blank" rel="noopener noreferrer">WhatsApp Support</a></li>
@@ -83,7 +83,7 @@ export function StorefrontFooter() {
       <div className="footer-modern-bottom">
         <span>&copy; {new Date().getFullYear()} Ruha Aura. All rights reserved.</span>
         <span>Handcrafted with love in India &middot; Free delivery on orders over ₹499</span>
-        <a href="#home" style={{ color: "#e2b89a", textDecoration: "none" }}>
+        <a href="#" style={{ color: "#e2b89a", textDecoration: "none" }}>
           Back to top &uarr;
         </a>
       </div>
