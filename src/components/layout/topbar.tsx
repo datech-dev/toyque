@@ -25,6 +25,7 @@ import { cn, getInitials } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { signOut } from "next-auth/react";
 
 interface TopbarProps {
   user: {
@@ -54,7 +55,14 @@ export function Topbar({ user }: TopbarProps) {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showMobileDrawer, setShowMobileDrawer] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const pathname = usePathname();
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    setShowUserMenu(false);
+    await signOut({ callbackUrl: "/login" });
+  };
 
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between h-14 sm:h-16 px-4 lg:px-6 bg-white border-b border-[#EAE4DC] shadow-xs">
@@ -167,14 +175,14 @@ export function Topbar({ user }: TopbarProps) {
                   </Link>
                 </div>
                 <div className="pt-1 border-t border-[#EAE4DC]/60">
-                  <form action="/api/auth/signout" method="POST">
-                    <button
-                      type="submit"
-                      className="w-full flex items-center gap-2.5 px-4 py-2 text-rose-700 hover:bg-rose-50 transition-colors text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-                    >
-                      <LogOut className="w-4 h-4" /> Sign out
-                    </button>
-                  </form>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    disabled={isSigningOut}
+                    className="w-full flex items-center gap-2.5 px-4 py-2 text-rose-700 hover:bg-rose-50 transition-colors text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:opacity-50 cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" /> {isSigningOut ? "Signing out..." : "Sign out"}
+                  </button>
                 </div>
               </div>
             </>

@@ -1,23 +1,32 @@
-import { auth } from "@/lib/auth";
+import { auth, getCurrentUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import { ForceSignOut } from "@/components/auth/force-sign-out";
 
 export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
+  const userRecord = await getCurrentUser();
 
-  if (!session?.user) {
+  if (!userRecord) {
+    const staleSession = await auth();
+    if (staleSession?.user) {
+      return <ForceSignOut />;
+    }
     redirect("/login");
   }
 
+  if (userRecord.role === "CUSTOMER") {
+    redirect("/account");
+  }
+
   const user = {
-    name: session.user.name || "User",
-    email: session.user.email || "",
-    role: (session.user as { role?: string }).role || "STAFF",
+    name: userRecord.name || "User",
+    email: userRecord.email || "",
+    role: userRecord.role || "STAFF",
   };
 
   return (
