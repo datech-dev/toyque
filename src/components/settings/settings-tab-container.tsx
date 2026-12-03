@@ -11,12 +11,17 @@ interface SettingsTabContainerProps {
   settings: Record<string, string>;
   auditLogs: any[];
   initialTab?: "general" | "integrations" | "security" | "audit";
+  currentUser?: {
+    name: string;
+    email: string;
+  };
 }
 
 export function SettingsTabContainer({
   settings,
   auditLogs,
   initialTab = "general",
+  currentUser,
 }: SettingsTabContainerProps) {
   const [activeTab, setActiveTab] = useState<"general" | "integrations" | "security" | "audit">(
     initialTab
@@ -82,7 +87,7 @@ export function SettingsTabContainer({
       {/* Tab Contents */}
       {activeTab === "general" && <BusinessSettingsForm initialSettings={settings} />}
       {activeTab === "integrations" && <IntegrationsSettingsForm initialSettings={settings} />}
-      {activeTab === "security" && <AccountSecurityForm />}
+      {activeTab === "security" && <AccountSecurityForm currentUser={currentUser} />}
       {activeTab === "audit" && <AuditLogTable logs={auditLogs} />}
     </div>
   );

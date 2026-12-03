@@ -8,6 +8,7 @@ import { UserRole } from "@prisma/client";
 import { requireAuth } from "@/lib/auth";
 import { logAudit } from "@/services/audit.service";
 import { strongPasswordSchema } from "@/lib/password";
+import { validateEmailWithMx } from "@/lib/email-validation";
 
 const registerSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters"),
@@ -120,7 +121,15 @@ export async function registerCustomerAction(input: RegisterCustomerInput) {
     }
 
     const { fullName, email, phone, password } = validated.data;
-    const normalizedEmail = email.toLowerCase().trim();
+    const emailCheck = await validateEmailWithMx(email);
+    if (!emailCheck.valid) {
+      return {
+        success: false,
+        error: emailCheck.error || "Please provide a valid email address with active mail servers.",
+      };
+    }
+
+    const normalizedEmail = emailCheck.normalizedEmail;
     const cleanPhone = phone.trim().replace(/\D/g, "");
 
     const existingUser = await prisma.user.findUnique({
@@ -415,6 +424,70 @@ export async function confirmPasswordResetAction(input: {
     return {
       success: false,
       error: "Failed to reset password. Please try again.",
+    };
+  }
+}
+
+export async function updateOwnProfileAction(input: {
+  name: string;
+  email: string;
+}) {
+  try {
+    const currentUser = await requireAuth();
+    const cleanName = input.name.trim();
+    if (cleanName.length < 2) {
+      return { success: false, error: "Display name must be at least 2 characters." };
+    }
+
+    const emailCheck = await validateEmailWithMx(input.email);
+    if (!emailCheck.valid) {
+      return {
+        success: false,
+        error: emailCheck.error || "Please provide a valid email address.",
+      };
+    }
+
+    const normalizedEmail = emailCheck.normalizedEmail;
+    const existing = await prisma.user.findFirst({
+      where: {
+        email: normalizedEmail,
+        id: { not: currentUser.id },
+      },
+      select: { id: true },
+    });
+
+    if (existing) {
+      return {
+        success: false,
+        error: "Another account is already using this email address.",
+      };
+    }
+
+    const emailChanged = normalizedEmail !== currentUser.email.toLowerCase();
+
+    await prisma.user.update({
+      where: { id: currentUser.id },
+      data: {
+        name: cleanName,
+        email: normalizedEmail,
+        tokenVersion: { increment: 1 },
+      },
+    });
+
+    await logAudit({
+      userId: currentUser.id,
+      action: "update",
+      entityType: "user_profile",
+      entityId: currentUser.id,
+      newValue: { name: cleanName, email: normalizedEmail, emailChanged },
+    });
+
+    return { success: true, emailChanged };
+  } catch (err: unknown) {
+    console.error("Update profile error:", err);
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to update profile.",
     };
   }
 }

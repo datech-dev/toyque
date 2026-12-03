@@ -12,6 +12,7 @@ import {
   CreateStaffUserInput,
 } from "@/services/staff.service";
 import { strongPasswordSchema } from "@/lib/password";
+import { validateEmailWithMx } from "@/lib/email-validation";
 
 export async function createStaffUserAction(data: CreateStaffUserInput) {
   try {
@@ -25,6 +26,14 @@ export async function createStaffUserAction(data: CreateStaffUserInput) {
       return { success: false, error: "Only an Owner can create another Owner account." };
     }
 
+    const emailCheck = await validateEmailWithMx(data.email);
+    if (!emailCheck.valid) {
+      return {
+        success: false,
+        error: emailCheck.error || "Please provide a valid email address with active MX records.",
+      };
+    }
+
     const passwordCheck = strongPasswordSchema.safeParse(data.password);
     if (!passwordCheck.success) {
       return {
@@ -33,7 +42,7 @@ export async function createStaffUserAction(data: CreateStaffUserInput) {
       };
     }
 
-    const user = await createStaffUser(data, actor.id);
+    const user = await createStaffUser({ ...data, email: emailCheck.normalizedEmail }, actor.id);
     revalidatePath("/staff");
     return { success: true, user };
   } catch (error) {

@@ -1,4 +1,5 @@
 import { getBusinessSettings, getAuditLogs } from "@/services/settings.service";
+import { getCurrentUser } from "@/lib/auth";
 import { SettingsTabContainer } from "@/components/settings/settings-tab-container";
 import { Settings } from "lucide-react";
 
@@ -23,9 +24,10 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
       ? params.tab
       : "general";
 
-  const [settings, auditLogsResult] = await Promise.all([
+  const [settings, auditLogsResult, currentUser] = await Promise.all([
     getBusinessSettings(),
     getAuditLogs({ search: params.search }),
+    getCurrentUser(),
   ]);
 
   return (
@@ -48,6 +50,11 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         settings={settings}
         auditLogs={auditLogsResult.items as any}
         initialTab={initialTab}
+        currentUser={
+          currentUser
+            ? { name: currentUser.name, email: currentUser.email }
+            : undefined
+        }
       />
     </div>
   );
