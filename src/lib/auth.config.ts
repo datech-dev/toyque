@@ -24,7 +24,7 @@ export const authConfig: NextAuthConfig = {
           if (callbackUrl && !callbackUrl.startsWith("/login")) {
             return Response.redirect(new URL(callbackUrl, nextUrl));
           }
-          const destination = userRole === "CUSTOMER" ? "/account" : "/dashboard";
+          const destination = userRole === "CUSTOMER" ? "/about" : "/dashboard";
           return Response.redirect(new URL(destination, nextUrl));
         }
         return true;
@@ -65,7 +65,7 @@ export const authConfig: NextAuthConfig = {
       if (isInternalRoute) {
         if (pathname === "/admin") {
           return Response.redirect(
-            new URL(isLoggedIn ? (userRole === "CUSTOMER" ? "/account" : "/dashboard") : "/login", nextUrl)
+            new URL(isLoggedIn ? (userRole === "CUSTOMER" ? "/about" : "/dashboard") : "/login", nextUrl)
           );
         }
         if (!isLoggedIn) return false;

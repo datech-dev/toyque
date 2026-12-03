@@ -45,3 +45,4 @@ jobs:
             pm2 restart /root/ruha-aura-ecosystem.config.cjs --update-env
             pm2 save
           ENDSSH
+
