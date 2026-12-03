@@ -4,8 +4,14 @@ import { useState, Suspense } from "react";
 import Image from "next/image";
 import { signIn, getSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Loader2, ArrowRight, ShieldCheck, UserCheck } from "lucide-react";
-import { registerCustomerAction } from "@/actions/auth.actions";
+import { Eye, EyeOff, Loader2, ArrowRight, ShieldCheck, UserCheck, KeyRound, ArrowLeft } from "lucide-react";
+import {
+  registerCustomerAction,
+  requestPasswordResetAction,
+  confirmPasswordResetAction,
+} from "@/actions/auth.actions";
+import { isStrongPassword } from "@/lib/password";
+import { PasswordStrengthChecklist } from "@/components/shared/password-strength-checklist";
 import { toast } from "sonner";
 
 function LoginForm() {
@@ -13,7 +19,7 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl");
 
-  const [mode, setMode] = useState<"signin" | "register">("signin");
+  const [mode, setMode] = useState<"signin" | "register" | "forgot">("signin");
 
   // Sign In State
   const [email, setEmail] = useState("");
@@ -26,6 +32,15 @@ function LoginForm() {
   const [registerEmail, setRegisterEmail] = useState("");
   const [registerPassword, setRegisterPassword] = useState("");
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
+
+  // Forgot Password State
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetStep, setResetStep] = useState<"request" | "verify" | "unconfigured">("request");
+  const [resetCode, setResetCode] = useState("");
+  const [resetNewPassword, setResetNewPassword] = useState("");
+  const [resetConfirmPassword, setResetConfirmPassword] = useState("");
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [resetInfo, setResetInfo] = useState("");
 
   // Status
   const [error, setError] = useState("");
@@ -72,6 +87,10 @@ function LoginForm() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (!isStrongPassword(registerPassword)) {
+      setError("Please choose a strong password meeting all requirements below.");
+      return;
+    }
     setLoading(true);
 
     try {
@@ -112,6 +131,65 @@ function LoginForm() {
     }
   };
 
+  // Handle Forgot Password Step 1: Request Code
+  const handleRequestReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setResetInfo("");
+    setLoading(true);
+    try {
+      const res = await requestPasswordResetAction(resetEmail);
+      if (!res.success) {
+        setError(res.error || "Could not send reset code.");
+        return;
+      }
+      setResetInfo(res.message || "");
+      if (res.deliveryConfigured) {
+        setResetStep("verify");
+      } else {
+        setResetStep("unconfigured");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle Forgot Password Step 2: Confirm Code + Set Strong Password
+  const handleConfirmReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!isStrongPassword(resetNewPassword)) {
+      setError("Please choose a strong password meeting all requirements.");
+      return;
+    }
+    if (resetNewPassword !== resetConfirmPassword) {
+      setError("New password and confirmation do not match.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await confirmPasswordResetAction({
+        email: resetEmail,
+        code: resetCode,
+        newPassword: resetNewPassword,
+      });
+      if (!res.success) {
+        setError(res.error || "Invalid or expired verification code.");
+        return;
+      }
+      toast.success("Password reset successfully! Please sign in with your new password.");
+      setEmail(resetEmail);
+      setPassword("");
+      setResetCode("");
+      setResetNewPassword("");
+      setResetConfirmPassword("");
+      setResetStep("request");
+      setMode("signin");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6 max-w-md mx-auto">
       {/* Brand Logo Header */}
@@ -127,46 +205,54 @@ function LoginForm() {
           />
         </div>
         <h1 className="font-serif text-2xl text-[#2c1620] font-normal">
-          {mode === "signin" ? "Welcome back" : "Join Ruha Aura"}
+          {mode === "signin"
+            ? "Welcome back"
+            : mode === "register"
+            ? "Join Ruha Aura"
+            : "Reset Password"}
         </h1>
         <p className="text-xs text-[#8c6e61] mt-1">
           {mode === "signin"
             ? "Sign in to access your orders, saved favourites, or staff portal"
-            : "Create your client account for seamless checkout & order tracking"}
+            : mode === "register"
+            ? "Create your client account for seamless checkout & order tracking"
+            : "Recover access with a verification code and a strong new password"}
         </p>
       </div>
 
       {/* Tabs Switcher: Sign In vs Create Account */}
-      <div className="flex rounded-xl bg-[#FAF6EE] p-1 border border-[#ebdcd0]">
-        <button
-          type="button"
-          onClick={() => {
-            setMode("signin");
-            setError("");
-          }}
-          className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
-            mode === "signin"
-              ? "bg-white text-[#460329] shadow-xs"
-              : "text-[#8c6e61] hover:text-[#460329]"
-          }`}
-        >
-          Sign In
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMode("register");
-            setError("");
-          }}
-          className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
-            mode === "register"
-              ? "bg-white text-[#460329] shadow-xs"
-              : "text-[#8c6e61] hover:text-[#460329]"
-          }`}
-        >
-          Create Account
-        </button>
-      </div>
+      {mode !== "forgot" && (
+        <div className="flex rounded-xl bg-[#FAF6EE] p-1 border border-[#ebdcd0]">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("signin");
+              setError("");
+            }}
+            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
+              mode === "signin"
+                ? "bg-white text-[#460329] shadow-xs"
+                : "text-[#8c6e61] hover:text-[#460329]"
+            }`}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("register");
+              setError("");
+            }}
+            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
+              mode === "register"
+                ? "bg-white text-[#460329] shadow-xs"
+                : "text-[#8c6e61] hover:text-[#460329]"
+            }`}
+          >
+            Create Account
+          </button>
+        </div>
+      )}
 
       {/* Card Form */}
       <div className="bg-white rounded-2xl border border-[#ebdcd0] p-6 shadow-sm">
@@ -206,6 +292,19 @@ function LoginForm() {
                 >
                   Password
                 </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("forgot");
+                    setResetEmail(email);
+                    setResetStep("request");
+                    setResetInfo("");
+                    setError("");
+                  }}
+                  className="text-[11px] font-semibold text-[#460329] hover:underline cursor-pointer"
+                >
+                  Forgot password?
+                </button>
               </div>
               <div className="relative">
                 <input
@@ -247,7 +346,7 @@ function LoginForm() {
               )}
             </button>
           </form>
-        ) : (
+        ) : mode === "register" ? (
           /* ================= REGISTER FORM ================= */
           <form onSubmit={handleRegister} className="space-y-4">
             <div className="space-y-1.5">
@@ -310,7 +409,7 @@ function LoginForm() {
                 htmlFor="registerPassword"
                 className="text-xs font-semibold text-[#3e2934]"
               >
-                Password (min 6 characters)
+                Strong Password
               </label>
               <div className="relative">
                 <input
@@ -318,9 +417,9 @@ function LoginForm() {
                   type={showRegisterPassword ? "text" : "password"}
                   value={registerPassword}
                   onChange={(e) => setRegisterPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Create a strong password"
                   required
-                  minLength={6}
+                  minLength={8}
                   className="w-full px-3.5 py-2.5 pr-10 text-xs bg-[#FAF6EE] border border-[#ebdcd0] rounded-xl focus:outline-none focus:border-[#460329] transition-colors"
                 />
                 <button
@@ -332,6 +431,7 @@ function LoginForm() {
                   {showRegisterPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <PasswordStrengthChecklist password={registerPassword} />
             </div>
 
             <button
@@ -352,6 +452,128 @@ function LoginForm() {
               )}
             </button>
           </form>
+        ) : (
+          /* ================= FORGOT PASSWORD FORM ================= */
+          <div className="space-y-4">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("signin");
+                setError("");
+                setResetInfo("");
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8c6e61] hover:text-[#460329] cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Sign In</span>
+            </button>
+
+            {resetInfo && (
+              <div className="p-3 text-xs text-amber-900 bg-amber-50 rounded-lg border border-amber-200 leading-relaxed">
+                {resetInfo}
+              </div>
+            )}
+
+            {resetStep === "request" ? (
+              <form onSubmit={handleRequestReset} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="resetEmail" className="text-xs font-semibold text-[#3e2934]">
+                    Registered Email Address
+                  </label>
+                  <input
+                    id="resetEmail"
+                    type="email"
+                    value={resetEmail}
+                    onChange={(e) => setResetEmail(e.target.value)}
+                    placeholder="you@ruhaaura.com"
+                    required
+                    className="w-full px-3.5 py-2.5 text-xs bg-[#FAF6EE] border border-[#ebdcd0] rounded-xl focus:outline-none focus:border-[#460329]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 px-4 text-xs font-semibold tracking-wider uppercase text-white bg-[#460329] rounded-xl hover:bg-[#6c2348] disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
+                  <span>Send Reset Code</span>
+                </button>
+              </form>
+            ) : resetStep === "verify" ? (
+              <form onSubmit={handleConfirmReset} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-[#3e2934]">6-Digit Code</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={resetCode}
+                    onChange={(e) => setResetCode(e.target.value.replace(/\D/g, ""))}
+                    placeholder="123456"
+                    required
+                    className="w-full px-3.5 py-2.5 text-xs bg-[#FAF6EE] border border-[#ebdcd0] rounded-xl font-mono tracking-widest focus:outline-none focus:border-[#460329]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-[#3e2934]">New Strong Password</label>
+                  <div className="relative">
+                    <input
+                      type={showResetPassword ? "text" : "password"}
+                      value={resetNewPassword}
+                      onChange={(e) => setResetNewPassword(e.target.value)}
+                      required
+                      minLength={8}
+                      className="w-full px-3.5 py-2.5 pr-10 text-xs bg-[#FAF6EE] border border-[#ebdcd0] rounded-xl focus:outline-none focus:border-[#460329]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowResetPassword(!showResetPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
+                    >
+                      {showResetPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  <PasswordStrengthChecklist password={resetNewPassword} />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-[#3e2934]">Confirm New Password</label>
+                  <input
+                    type="password"
+                    value={resetConfirmPassword}
+                    onChange={(e) => setResetConfirmPassword(e.target.value)}
+                    required
+                    className="w-full px-3.5 py-2.5 text-xs bg-[#FAF6EE] border border-[#ebdcd0] rounded-xl focus:outline-none focus:border-[#460329]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 px-4 text-xs font-semibold tracking-wider uppercase text-white bg-[#460329] rounded-xl hover:bg-[#6c2348] disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>Update Password</span>
+                </button>
+              </form>
+            ) : (
+              <div className="space-y-3 text-xs text-[#6b5349] bg-[#FAF6EE] p-4 rounded-xl border border-[#ebdcd0]">
+                <p className="font-semibold text-[#3e2934]">How to recover your password right now:</p>
+                <ul className="list-disc pl-4 space-y-1.5">
+                  <li>
+                    <strong>Staff / Customers:</strong> Ask the Store Owner/Admin to set a new strong password for your email in <strong>Dashboard → Staff &amp; RBAC</strong>.
+                  </li>
+                  <li>
+                    <strong>Store Owner (Server CLI):</strong> Run on your VPS:
+                    <code className="block mt-1 p-2 rounded bg-white border border-[#ebdcd0] font-mono text-[11px] break-all">
+                      npx tsx --env-file=.env scripts/reset-password.ts owner@ruhaaura.com &quot;NewStrongPass@2026&quot;
+                    </code>
+                  </li>
+                  <li>
+                    <strong>Enable Automated Reset Codes:</strong> Add <code className="font-mono">RESEND_API_KEY</code> in <code className="font-mono">.env</code> or enable WhatsApp Cloud API in <strong>Settings → Channel APIs</strong>.
+                  </li>
+                </ul>
+              </div>
+            )}
+          </div>
         )}
       </div>
 

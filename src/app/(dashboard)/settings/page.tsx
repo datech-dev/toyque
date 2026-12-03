@@ -19,7 +19,7 @@ interface SettingsPageProps {
 export default async function SettingsPage({ searchParams }: SettingsPageProps) {
   const params = await searchParams;
   const initialTab =
-    params.tab === "integrations" || params.tab === "audit"
+    params.tab === "integrations" || params.tab === "audit" || params.tab === "security"
       ? params.tab
       : "general";
 

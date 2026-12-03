@@ -47,7 +47,7 @@ export function MobileNav() {
               { label: "Scan to Pack", href: "/scan-to-pack" },
               { label: "Stock Intake", href: "/inventory/new" },
               { label: "New Customer", href: "/customers/new" },
-              { label: "Record Payment", href: "/payments/new" },
+              { label: "Payments Ledger", href: "/payments" },
             ].map((action) => (
               <Link
                 key={action.href}

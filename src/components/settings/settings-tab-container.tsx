@@ -4,12 +4,13 @@ import { useState } from "react";
 import { BusinessSettingsForm } from "./business-settings-form";
 import { IntegrationsSettingsForm } from "./integrations-settings-form";
 import { AuditLogTable } from "./audit-log-table";
-import { Building, MessageSquare, History } from "lucide-react";
+import { AccountSecurityForm } from "./account-security-form";
+import { Building, MessageSquare, History, KeyRound } from "lucide-react";
 
 interface SettingsTabContainerProps {
   settings: Record<string, string>;
   auditLogs: any[];
-  initialTab?: "general" | "integrations" | "audit";
+  initialTab?: "general" | "integrations" | "security" | "audit";
 }
 
 export function SettingsTabContainer({
@@ -17,14 +18,14 @@ export function SettingsTabContainer({
   auditLogs,
   initialTab = "general",
 }: SettingsTabContainerProps) {
-  const [activeTab, setActiveTab] = useState<"general" | "integrations" | "audit">(
+  const [activeTab, setActiveTab] = useState<"general" | "integrations" | "security" | "audit">(
     initialTab
   );
 
   return (
     <div className="space-y-6">
       {/* Tabs Bar */}
-      <div className="flex border-b border-border gap-2">
+      <div className="flex flex-wrap border-b border-border gap-2">
         <button
           type="button"
           onClick={() => setActiveTab("general")}
@@ -53,6 +54,19 @@ export function SettingsTabContainer({
 
         <button
           type="button"
+          onClick={() => setActiveTab("security")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
+            activeTab === "security"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <KeyRound className="w-4 h-4" />
+          <span>Password &amp; Security</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveTab("audit")}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
             activeTab === "audit"
@@ -68,6 +82,7 @@ export function SettingsTabContainer({
       {/* Tab Contents */}
       {activeTab === "general" && <BusinessSettingsForm initialSettings={settings} />}
       {activeTab === "integrations" && <IntegrationsSettingsForm initialSettings={settings} />}
+      {activeTab === "security" && <AccountSecurityForm />}
       {activeTab === "audit" && <AuditLogTable logs={auditLogs} />}
     </div>
   );

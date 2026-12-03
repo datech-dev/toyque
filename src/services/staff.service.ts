@@ -140,3 +140,30 @@ export async function toggleStaffStatus(userId: string, isActive: boolean, actor
 
   return user;
 }
+
+export async function resetStaffPassword(
+  userId: string,
+  newPassword: string,
+  actorId: string
+) {
+  const hashedPassword = await bcrypt.hash(newPassword, 12);
+
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      hashedPassword,
+      tokenVersion: { increment: 1 },
+    },
+    select: { id: true, email: true, role: true },
+  });
+
+  await logAudit({
+    userId: actorId,
+    action: "update",
+    entityType: "staff_password_reset",
+    entityId: userId,
+    newValue: { resetByAdmin: true },
+  });
+
+  return user;
+}
