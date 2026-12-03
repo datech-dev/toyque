@@ -124,8 +124,11 @@ export function StorefrontHeader() {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/shop?q=${encodeURIComponent(searchQuery.trim())}`);
+    const q = searchQuery.trim();
+    if (q) {
+      setShowSearchDropdown(false);
+      setIsMobileMenuOpen(false);
+      router.push(`/shop?search=${encodeURIComponent(q)}`);
     }
   };
 
@@ -209,7 +212,7 @@ export function StorefrontHeader() {
               {/* Instant Search Results Dropdown */}
               {showSearchDropdown && (
                 <div
-                  className="absolute left-0 right-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-[#EAE4DC] shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150"
+                  className="absolute right-0 top-full mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-[#EAE4DC] shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150"
                   role="listbox"
                 >
                   <div className="p-3 bg-[#FAF8F5] border-b border-[#EAE4DC] flex items-center justify-between text-xs">
@@ -309,7 +312,7 @@ export function StorefrontHeader() {
                         type="button"
                         onClick={() => {
                           setShowSearchDropdown(false);
-                          router.push(`/shop?q=${encodeURIComponent(searchQuery.trim())}`);
+                          router.push(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
                         }}
                         className="text-xs font-semibold text-[#460329] hover:underline inline-flex items-center gap-1"
                       >

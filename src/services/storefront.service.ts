@@ -3,6 +3,7 @@ import { Prisma, OrderChannel } from "@prisma/client";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { createOrder } from "./order.service";
 import { getInstagramAccountMetrics } from "./instagram.service";
+import { buildProductSearchWhere, scoreProductSearchMatch } from "@/lib/storefront-search";
 
 export interface StorefrontFilterParams {
   categorySlug?: string;
@@ -62,11 +63,7 @@ export async function getStorefrontProducts(filters: StorefrontFilterParams = {}
   }
 
   if (search && search.trim()) {
-    const term = search.trim();
-    where.OR = [
-      { name: { contains: term, mode: "insensitive" } },
-      { description: { contains: term, mode: "insensitive" } },
-    ];
+    where.AND = [buildProductSearchWhere(search)];
   }
 
   // Variant price and stock filtering
@@ -93,13 +90,17 @@ export async function getStorefrontProducts(filters: StorefrontFilterParams = {}
     orderBy = { createdAt: "desc" };
   }
 
+  const searchTerm = search?.trim() || "";
   const skip = (page - 1) * pageSize;
+
+  // When searching with default relevance/newest order, fetch matches and rank by relevance before slicing
+  const useRelevanceRanking = Boolean(searchTerm) && sortBy === "newest";
 
   const [products, totalCount] = await Promise.all([
     prisma.product.findMany({
       where,
-      skip,
-      take: pageSize,
+      skip: useRelevanceRanking ? 0 : skip,
+      take: useRelevanceRanking ? 200 : pageSize,
       orderBy,
       include: {
         category: { select: { id: true, name: true, slug: true } },
@@ -124,9 +125,15 @@ export async function getStorefrontProducts(filters: StorefrontFilterParams = {}
     prisma.product.count({ where }),
   ]);
 
-  // Handle client-friendly sorting when requested
-  const sortedProducts = [...products];
-  if (sortBy === "price_asc") {
+  // Handle client-friendly sorting or search relevance ranking when requested
+  let sortedProducts = [...products];
+  if (useRelevanceRanking) {
+    sortedProducts.sort(
+      (a, b) =>
+        scoreProductSearchMatch(b, searchTerm) - scoreProductSearchMatch(a, searchTerm)
+    );
+    sortedProducts = sortedProducts.slice(skip, skip + pageSize);
+  } else if (sortBy === "price_asc") {
     sortedProducts.sort((a, b) => {
       const minA = a.variants.length > 0 ? Math.min(...a.variants.map((v) => Number(v.sellingPrice))) : 0;
       const minB = b.variants.length > 0 ? Math.min(...b.variants.map((v) => Number(v.sellingPrice))) : 0;

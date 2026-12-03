@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { buildProductSearchWhere, scoreProductSearchMatch } from "@/lib/storefront-search";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Instant Search API for Ruha Aura Storefront.
- * Searches active products across name, category, and SKU.
- * Returns up to 8 matched items with prices, availability, and image.
+ * Searches active products across name, description, category, and SKU.
+ * Ranks exact/whole-word title and category matches above substring matches,
+ * returning up to 8 items with prices, availability, and image.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -17,23 +19,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ results: [] });
     }
 
-    const products = await prisma.product.findMany({
+    const candidates = await prisma.product.findMany({
       where: {
         isActive: true,
-        OR: [
-          { name: { contains: query, mode: "insensitive" } },
-          { description: { contains: query, mode: "insensitive" } },
-          { category: { name: { contains: query, mode: "insensitive" } } },
-          {
-            variants: {
-              some: {
-                sku: { contains: query, mode: "insensitive" },
-              },
-            },
-          },
-        ],
+        variants: { some: { isActive: true } },
+        AND: [buildProductSearchWhere(query)],
       },
-      take: 8,
+      take: 100,
       include: {
         category: {
           select: { name: true, slug: true },
@@ -43,6 +35,7 @@ export async function GET(request: NextRequest) {
           orderBy: { sortOrder: "asc" },
         },
         variants: {
+          where: { isActive: true },
           select: {
             id: true,
             sku: true,
@@ -56,7 +49,14 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
-    const results = products.map((p) => {
+    const ranked = [...candidates]
+      .sort(
+        (a, b) =>
+          scoreProductSearchMatch(b, query) - scoreProductSearchMatch(a, query)
+      )
+      .slice(0, 8);
+
+    const results = ranked.map((p) => {
       const minVariant = p.variants[0];
       const totalStock = p.variants.reduce((sum, v) => sum + v.availableQuantity, 0);
 

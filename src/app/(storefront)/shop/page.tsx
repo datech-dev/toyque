@@ -17,6 +17,7 @@ interface ShopPageProps {
     category?: string;
     age?: string;
     search?: string;
+    q?: string;
     sort?: "newest" | "price_asc" | "price_desc" | "popular";
     inStock?: string;
     minPrice?: string;
@@ -28,6 +29,7 @@ interface ShopPageProps {
 export default async function ShopPage({ searchParams }: ShopPageProps) {
   const params = await searchParams;
   const page = Number(params.page) || 1;
+  const searchQuery = (params.search || params.q || "").trim() || undefined;
   const inStockOnly = params.inStock === "true";
   const minPrice = params.minPrice ? Number(params.minPrice) : undefined;
   const maxPrice = params.maxPrice ? Number(params.maxPrice) : undefined;
@@ -36,7 +38,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     getStorefrontProducts({
       categorySlug: params.category,
       targetAgeGroup: params.age && params.age !== "All Ages" ? params.age : undefined,
-      search: params.search,
+      search: searchQuery,
       minPrice,
       maxPrice,
       sortBy: params.sort || "newest",
@@ -92,7 +94,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     const q = new URLSearchParams();
     if (params.category) q.set("category", params.category);
     if (params.age) q.set("age", params.age);
-    if (params.search) q.set("search", params.search);
+    if (searchQuery) q.set("search", searchQuery);
     if (params.sort) q.set("sort", params.sort);
     if (params.inStock) q.set("inStock", params.inStock);
     if (params.minPrice) q.set("minPrice", params.minPrice);
@@ -124,7 +126,11 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
             </nav>
             <div className="flex items-baseline gap-2.5">
               <h1 className="font-heading text-xl sm:text-2xl font-semibold text-[#202321] tracking-tight">
-                {activeCategory ? activeCategory.name : "All Collections"}
+                {searchQuery
+                  ? `Search: "${searchQuery}"`
+                  : activeCategory
+                  ? activeCategory.name
+                  : "All Collections"}
               </h1>
               <span className="text-xs text-slate-500 font-medium">
                 ({pagination.total} items)
@@ -139,6 +145,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 
         {/* Compact Filter Bar */}
         <CatalogFilterBar
+          key={searchQuery || ""}
           categories={categories}
           totalResults={pagination.total}
           currentCount={formattedProducts.length}

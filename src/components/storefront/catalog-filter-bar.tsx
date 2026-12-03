@@ -50,7 +50,7 @@ export function CatalogFilterBar({
 
   // Active filter values from URL
   const activeCategory = searchParams.get("category") || "";
-  const activeSearch = searchParams.get("search") || "";
+  const activeSearch = searchParams.get("search") || searchParams.get("q") || "";
   const activeAge = searchParams.get("age") || "";
   const activeInStock = searchParams.get("inStock") === "true";
   const activeSort = searchParams.get("sort") || "newest";
@@ -62,6 +62,14 @@ export function CatalogFilterBar({
   // Helper to update query params without losing others
   const updateParams = (updates: Record<string, string | undefined | null>) => {
     const params = new URLSearchParams(searchParams.toString());
+    // Normalize legacy ?q= parameter to ?search= when updating filters
+    if ("search" in updates || params.has("q")) {
+      const legacyQ = params.get("q");
+      params.delete("q");
+      if (!("search" in updates) && legacyQ && !params.has("search")) {
+        params.set("search", legacyQ);
+      }
+    }
     // Reset to page 1 on filter change unless updating page itself
     if (!updates.page) {
       params.delete("page");
