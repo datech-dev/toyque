@@ -64,6 +64,11 @@ export function Topbar({ user }: TopbarProps) {
     await signOut({ callbackUrl: "/login" });
   };
 
+  const rawName = user?.name?.trim() || "Ruha Aura";
+  const roleLabel = user?.role || "STAFF";
+  const displayName =
+    rawName.replace(new RegExp(`\\s*${roleLabel}$`, "i"), "").trim() || rawName;
+
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between h-14 sm:h-16 px-4 lg:px-6 bg-white border-b border-[#EAE4DC] shadow-xs">
       {/* Left: Mobile Menu Button & Brand Logo */}
@@ -133,14 +138,14 @@ export function Topbar({ user }: TopbarProps) {
             aria-expanded={showUserMenu}
           >
             <div className="w-7 h-7 rounded-lg bg-[#202321] text-white flex items-center justify-center text-xs font-semibold shadow-xs">
-              {getInitials(user?.name || "Ruha Aura")}
+              {getInitials(displayName)}
             </div>
             <div className="hidden sm:flex flex-col">
               <span className="text-xs font-semibold text-[#202321] leading-tight truncate max-w-[120px]">
-                {user?.name || "Admin"}
+                {displayName}
               </span>
               <span className="text-[10px] text-slate-500 leading-tight">
-                {user?.role || "STAFF"}
+                {roleLabel}
               </span>
             </div>
           </button>
@@ -154,7 +159,7 @@ export function Topbar({ user }: TopbarProps) {
               />
               <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-[#EAE4DC] shadow-lg py-2 z-50 text-xs">
                 <div className="px-4 py-2 border-b border-[#EAE4DC]/60">
-                  <p className="font-semibold text-[#202321]">{user?.name || "Admin"}</p>
+                  <p className="font-semibold text-[#202321]">{displayName}</p>
                   <p className="text-slate-500 truncate">{user?.email}</p>
                 </div>
                 <div className="py-1">

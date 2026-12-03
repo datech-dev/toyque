@@ -611,7 +611,7 @@
 }
 @media (max-width: 580px) {
   .favourites-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .ref-card-title { font-size: 15px; }
+  .ref-card-title { font-size: 13px; }
 }
 
 /* Catalogue Card Inside Favourites */
@@ -714,11 +714,11 @@
   font-weight: 600;
 }
 .ref-card-title {
-  font-family: var(--serif);
-  font-size: 19px;
-  line-height: 1.25;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.38;
   color: var(--espresso);
-  font-weight: 400;
+  font-weight: 600;
   margin: 0;
   text-decoration: none;
 }
