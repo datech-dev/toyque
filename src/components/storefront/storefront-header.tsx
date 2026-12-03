@@ -164,10 +164,7 @@ export function StorefrontHeader() {
           {/* Desktop Navigation Links */}
           <nav className="ref-desktop-nav" aria-label="Main navigation">
             {NAV_LINKS.map((link) => {
-              const isActive =
-                link.href === "/shop"
-                  ? pathname === "/shop" && !window?.location?.search
-                  : pathname === link.href;
+              const isActive = pathname === link.href;
               return (
                 <Link
                   key={link.label}
