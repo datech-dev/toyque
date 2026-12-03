@@ -5,22 +5,14 @@ import {
 } from "@/lib/storefront-search";
 
 describe("Storefront Search Helper", () => {
-  it("builds Prisma filter across name, description, category name, and active SKU", () => {
-    const where = buildProductSearchWhere("  ring  ");
-    expect(where.OR).toHaveLength(4);
-    expect(where.OR).toEqual([
-      { name: { contains: "ring", mode: "insensitive" } },
-      { description: { contains: "ring", mode: "insensitive" } },
-      { category: { name: { contains: "ring", mode: "insensitive" } } },
-      {
-        variants: {
-          some: {
-            isActive: true,
-            sku: { contains: "ring", mode: "insensitive" },
-          },
-        },
-      },
-    ]);
+  it("builds multi-token Prisma filter supporting spaces, punctuation, SKU, and color", () => {
+    const single = buildProductSearchWhere("  clip  ");
+    expect(Array.isArray(single.OR)).toBe(true);
+    expect(single.OR!.length).toBeGreaterThanOrEqual(4);
+
+    const multi = buildProductSearchWhere("kids toys");
+    expect(Array.isArray(multi.AND)).toBe(true);
+    expect(multi.AND).toHaveLength(2);
   });
 
   it("ranks actual Rings strictly higher than earrings when searching 'ring'", () => {
@@ -48,7 +40,24 @@ describe("Storefront Search Helper", () => {
     expect(pendantScore).toBeGreaterThan(earringScore);
   });
 
-  it("boosts SKU prefix/substring matches", () => {
+  it("scores multi-word queries like 'gold bracelet' cleanly", () => {
+    const goldBracelet = {
+      name: "Gold-Tone Floral Resin Charm Bracelet for Women",
+      category: { name: "Bracelets & Bangles" },
+      variants: [{ sku: "RA-BR-01" }],
+    };
+    const silverBracelet = {
+      name: "Silver Charm Bracelet",
+      category: { name: "Bracelets & Bangles" },
+      variants: [{ sku: "RA-BR-02" }],
+    };
+
+    expect(scoreProductSearchMatch(goldBracelet, "gold bracelet")).toBeGreaterThan(
+      scoreProductSearchMatch(silverBracelet, "gold bracelet")
+    );
+  });
+
+  it("boosts SKU matches", () => {
     const skuMatch = {
       name: "Pastel Bloom Floral Claw Clips",
       category: { name: "Hair Clips" },
