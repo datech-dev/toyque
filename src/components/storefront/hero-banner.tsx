@@ -191,24 +191,33 @@ export function HeroBanner({
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6"
             >
-              <div className="relative rounded-3xl overflow-hidden bg-white border border-[#e8d9ce] shadow-xl shadow-[#460329]/8 aspect-[4/3] sm:aspect-[16/12]">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={current.id}
-                    initial={{ opacity: 0, scale: 1.04 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.98 }}
-                    transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute inset-0"
-                  >
-                    <img
-                      src={current.image}
-                      alt={current.title}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#200615]/70 via-[#200615]/10 to-transparent" />
-                  </motion.div>
-                </AnimatePresence>
+              <div className="relative rounded-3xl overflow-hidden bg-[#f7efe7] border border-[#e8d9ce] shadow-xl shadow-[#460329]/8 aspect-[4/3] sm:aspect-[16/12]">
+                {/* Keep all slides mounted so images preload cleanly and crossfade without a blank flash */}
+                {HERO_SLIDES.map((slide, idx) => {
+                  const isSlideActive = idx === activeSlide;
+                  return (
+                    <motion.div
+                      key={slide.id}
+                      initial={false}
+                      animate={{
+                        opacity: isSlideActive ? 1 : 0,
+                        scale: isSlideActive ? 1 : 1.03,
+                      }}
+                      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                      aria-hidden={!isSlideActive}
+                      className={`absolute inset-0 ${isSlideActive ? "z-10" : "z-0 pointer-events-none"}`}
+                    >
+                      <img
+                        src={slide.image}
+                        alt={slide.title}
+                        loading="eager"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#200615]/70 via-[#200615]/10 to-transparent" />
+                    </motion.div>
+                  );
+                })}
 
                 {/* Active Collection Caption Card at Bottom */}
                 <div className="absolute inset-x-4 bottom-4 sm:inset-x-6 sm:bottom-6 z-20 flex flex-col sm:flex-row sm:items-end justify-between gap-3">

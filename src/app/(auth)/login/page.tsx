@@ -70,7 +70,7 @@ function LoginForm() {
         if (callbackUrl && !callbackUrl.startsWith("/login")) {
           router.push(callbackUrl);
         } else if (role === "CUSTOMER") {
-          router.push("/about");
+          router.push("/#about");
         } else {
           router.push("/dashboard");
         }
@@ -120,7 +120,7 @@ function LoginForm() {
         setEmail(registerEmail);
       } else {
         toast.success("Welcome to Ruha Aura!");
-        const destination = callbackUrl && !callbackUrl.startsWith("/login") ? callbackUrl : "/about";
+        const destination = callbackUrl && !callbackUrl.startsWith("/login") ? callbackUrl : "/#about";
         router.push(destination);
         router.refresh();
       }

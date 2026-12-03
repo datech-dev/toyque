@@ -65,7 +65,7 @@ export function StorefrontFooter() {
             <li><Link href="/shop?category=jewellery">Jewellery</Link></li>
             <li><Link href="/shop?category=hair-accessories">Hair Accessories</Link></li>
             <li><Link href="/shop?category=kids-toys">Kids&apos; Toys</Link></li>
-            <li><Link href="/about">Our Story</Link></li>
+            <li><Link href="/#about">Our Story</Link></li>
           </ul>
         </div>
 
