@@ -1,9 +1,15 @@
+"use client";
+
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { formatCurrency } from "@/lib/utils";
-import { Eye, Edit3, ShoppingBag, Layers, AlertCircle } from "lucide-react";
+import { Eye, Edit3, ShoppingBag, Layers, Trash2, Loader2, CheckSquare, Square } from "lucide-react";
+import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
 import { DeleteProductButton } from "./DeleteProductButton";
+import { bulkDeleteProductsAction } from "@/actions/product.actions";
 
 export interface ProductWithDetails {
   id: string;
@@ -34,6 +40,128 @@ export function ProductGrid({
   viewMode = "grid",
   canEdit = false,
 }: ProductGridProps) {
+  const router = useRouter();
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [confirmBulkOpen, setConfirmBulkOpen] = useState(false);
+  const [isBulkPending, startBulkTransition] = useTransition();
+
+  const visibleProductIds = products.map((p) => p.id);
+  const selectedOnPage = selectedIds.filter((id) => visibleProductIds.includes(id));
+  const allSelectedOnPage =
+    products.length > 0 && selectedOnPage.length === products.length;
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (allSelectedOnPage) {
+      setSelectedIds((prev) => prev.filter((id) => !visibleProductIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleProductIds])));
+    }
+  };
+
+  const handleBulkDelete = () => {
+    if (selectedOnPage.length === 0) return;
+    startBulkTransition(async () => {
+      const res = await bulkDeleteProductsAction(selectedOnPage);
+      if (res.success) {
+        toast.success(`Deleted ${res.count ?? selectedOnPage.length} product(s)`);
+        setSelectedIds((prev) => prev.filter((id) => !selectedOnPage.includes(id)));
+        setConfirmBulkOpen(false);
+        router.refresh();
+      } else {
+        toast.error(res.error || "Failed to delete selected products");
+      }
+    });
+  };
+
+  const bulkToolbar = canEdit && products.length > 0 && (
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#EAE4DC] shadow-2xs mb-3">
+      <div className="flex items-center gap-2.5 text-xs">
+        <button
+          type="button"
+          onClick={toggleSelectAll}
+          className="inline-flex items-center gap-1.5 font-medium text-[#202321] hover:text-[#B38B45] cursor-pointer"
+        >
+          {allSelectedOnPage ? (
+            <CheckSquare className="w-4 h-4 text-[#202321]" />
+          ) : (
+            <Square className="w-4 h-4 text-[#888]" />
+          )}
+          <span>{allSelectedOnPage ? "Deselect All" : "Select All on Page"}</span>
+        </button>
+        {selectedOnPage.length > 0 && (
+          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FAF4E7] text-[#B38B45] border border-[#EFE7D5]">
+            {selectedOnPage.length} selected
+          </span>
+        )}
+      </div>
+
+      {selectedOnPage.length > 0 && (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedIds([])}
+            className="px-2.5 py-1 rounded-lg text-xs font-medium text-[#666] hover:text-[#202321] hover:bg-[#FAF8F5] cursor-pointer"
+          >
+            Clear
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmBulkOpen(true)}
+            disabled={isBulkPending}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs cursor-pointer disabled:opacity-50"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete Selected ({selectedOnPage.length})</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  const bulkConfirmModal = confirmBulkOpen && (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="bg-white rounded-2xl border border-[#EAE4DC] shadow-xl max-w-sm w-full p-5 space-y-4">
+        <div className="space-y-1">
+          <h3 className="text-sm font-bold text-[#202321]">
+            Delete {selectedOnPage.length} Product{selectedOnPage.length === 1 ? "" : "s"}?
+          </h3>
+          <p className="text-xs text-[#666] leading-relaxed">
+            Are you sure you want to delete the {selectedOnPage.length} selected product
+            {selectedOnPage.length === 1 ? "" : "s"}? They will be removed from the storefront and active catalog.
+          </p>
+        </div>
+        <div className="flex items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => setConfirmBulkOpen(false)}
+            disabled={isBulkPending}
+            className="px-3.5 py-1.5 rounded-lg text-xs font-medium border border-[#EAE4DC] text-[#555] hover:bg-[#FAF8F5] cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleBulkDelete}
+            disabled={isBulkPending}
+            className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            {isBulkPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>{isBulkPending ? "Deleting..." : "Delete All Selected"}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
   if (products.length === 0) {
     return (
       <div className="bg-white rounded-2xl border border-[#EAE4DC] p-10 text-center shadow-2xs">
@@ -65,12 +193,25 @@ export function ProductGrid({
   // TABLE / LIST VIEW
   if (viewMode === "table") {
     return (
-      <div className="bg-white rounded-2xl border border-[#EAE4DC] shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-[#EAE4DC] bg-[#FAF8F5] text-[#555] font-medium">
-                <th className="py-2.5 px-3">Product</th>
+      <>
+        {bulkToolbar}
+        <div className="bg-white rounded-2xl border border-[#EAE4DC] shadow-2xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-[#EAE4DC] bg-[#FAF8F5] text-[#555] font-medium">
+                  {canEdit && (
+                    <th className="py-2.5 pl-3 pr-1 w-8">
+                      <input
+                        type="checkbox"
+                        checked={allSelectedOnPage}
+                        onChange={toggleSelectAll}
+                        aria-label="Select all products on page"
+                        className="rounded border-[#D8CFBF] accent-[#202321] cursor-pointer"
+                      />
+                    </th>
+                  )}
+                  <th className="py-2.5 px-3">Product</th>
                 <th className="py-2.5 px-3">Category</th>
                 <th className="py-2.5 px-3">Age / Material</th>
                 <th className="py-2.5 px-3">Variants &amp; SKU</th>
@@ -94,11 +235,24 @@ export function ProductGrid({
                 );
                 const firstSku = product.variants[0]?.sku;
 
+                const isSelected = selectedOnPage.includes(product.id);
+
                 return (
                   <tr
                     key={product.id}
-                    className="hover:bg-[#FAF6EE]/50 transition-colors"
+                    className={`hover:bg-[#FAF6EE]/50 transition-colors ${isSelected ? "bg-[#FAF4E7]/60" : ""}`}
                   >
+                    {canEdit && (
+                      <td className="py-2.5 pl-3 pr-1">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelect(product.id)}
+                          aria-label={`Select ${product.name}`}
+                          className="rounded border-[#D8CFBF] accent-[#202321] cursor-pointer"
+                        />
+                      </td>
+                    )}
                     {/* Product Cell */}
                     <td className="py-2.5 px-3">
                       <div className="flex items-center gap-2.5">
@@ -236,12 +390,16 @@ export function ProductGrid({
           </table>
         </div>
       </div>
+      {bulkConfirmModal}
+      </>
     );
   }
 
   // GRID VIEW (Compact 220–260px cards on desktop, 2-column on mobile)
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
+    <>
+      {bulkToolbar}
+      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
       {products.map((product) => {
         const primaryImage =
           product.images.find((img) => img.isPrimary) || product.images[0];
@@ -255,14 +413,34 @@ export function ProductGrid({
           0
         );
 
+        const isSelected = selectedOnPage.includes(product.id);
+
         return (
           <div
             key={product.id}
-            className="group bg-white rounded-xl sm:rounded-2xl border border-[#EAE4DC] hover:border-[#D8CFBF] hover:shadow-sm transition-all duration-200 overflow-hidden flex flex-col justify-between"
+            className={`group bg-white rounded-xl sm:rounded-2xl border hover:shadow-sm transition-all duration-200 overflow-hidden flex flex-col justify-between ${
+              isSelected
+                ? "border-[#202321] ring-1 ring-[#202321]/30"
+                : "border-[#EAE4DC] hover:border-[#D8CFBF]"
+            }`}
           >
             <div>
               {/* Product Image Area (~175px height, object-contain to preserve full image) */}
               <div className="relative h-[175px] w-full bg-[#FAF8F5] overflow-hidden flex items-center justify-center p-2 rounded-t-xl sm:rounded-t-2xl">
+                {canEdit && (
+                  <label
+                    className="absolute top-2 left-2 z-10 flex items-center justify-center w-6 h-6 rounded-md bg-white/90 border border-[#EAE4DC] shadow-2xs cursor-pointer hover:bg-white"
+                    title={`Select ${product.name}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleSelect(product.id)}
+                      aria-label={`Select ${product.name}`}
+                      className="rounded border-[#D8CFBF] accent-[#202321] cursor-pointer"
+                    />
+                  </label>
+                )}
                 {imageUrl && imageUrl.trim() !== "" ? (
                   <Image
                     src={imageUrl}
@@ -366,5 +544,7 @@ export function ProductGrid({
         );
       })}
     </div>
+    {bulkConfirmModal}
+    </>
   );
 }

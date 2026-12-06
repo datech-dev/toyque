@@ -311,6 +311,28 @@ export async function deleteProduct(id: string, actorId: string) {
   return product;
 }
 
+export async function bulkDeleteProducts(ids: string[], actorId: string) {
+  const uniqueIds = Array.from(new Set(ids.filter((id) => id.trim().length > 0)));
+  if (uniqueIds.length === 0) {
+    return { count: 0 };
+  }
+
+  const result = await prisma.product.updateMany({
+    where: { id: { in: uniqueIds }, isActive: true },
+    data: { isActive: false },
+  });
+
+  await logAudit({
+    userId: actorId,
+    action: "bulk_delete",
+    entityType: "product",
+    entityId: uniqueIds.join(","),
+    newValue: { count: result.count },
+  });
+
+  return result;
+}
+
 export async function deleteCategory(id: string, actorId: string) {
   const activeProductCount = await prisma.product.count({
     where: { categoryId: id, isActive: true },

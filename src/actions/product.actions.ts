@@ -12,6 +12,7 @@ import {
   createProduct,
   updateProduct,
   deleteProduct,
+  bulkDeleteProducts,
   createCategory,
   deleteCategory,
 } from "@/services/product.service";
@@ -93,6 +94,31 @@ export async function deleteProductAction(id: string) {
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to delete product.",
+    };
+  }
+}
+
+export async function bulkDeleteProductsAction(ids: string[]) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { success: false, error: "Unauthorized. Please sign in." };
+  }
+
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return { success: false, error: "Please select at least one product to delete." };
+  }
+
+  try {
+    const result = await bulkDeleteProducts(ids, session.user.id);
+    revalidatePath("/products");
+    revalidatePath("/shop");
+    revalidatePath("/");
+    return { success: true, count: result.count };
+  } catch (error) {
+    console.error("Failed to bulk delete products:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to bulk delete products.",
     };
   }
 }
