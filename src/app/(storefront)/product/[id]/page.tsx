@@ -18,17 +18,17 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     const primaryImg = product.images[0]?.imageUrl;
 
     return {
-      title: `${product.name} | Ruha Aura`,
-      description: product.description || `Handcrafted ${product.name} from Ruha Aura.`,
+      title: `${product.name} | Toyque`,
+      description: product.description || `Handcrafted ${product.name} from Toyque.`,
       openGraph: {
-        title: `${product.name} | Ruha Aura`,
+        title: `${product.name} | Toyque`,
         description: product.description || undefined,
         images: primaryImg ? [{ url: primaryImg }] : [],
       },
     };
   } catch {
     return {
-      title: "Product Not Found | Ruha Aura",
+      title: "Product Not Found | Toyque",
     };
   }
 }
@@ -136,7 +136,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       availability: product.availableQuantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       seller: {
         "@type": "Organization",
-        name: "Ruha Aura",
+        name: "Toyque",
       },
     },
   };

@@ -159,7 +159,7 @@ export const FILE_LIMITS = {
   ALLOWED_DOCUMENT_TYPES: ["application/pdf"],
 } as const;
 
-// Navigation items for sidebar (Ruha Aura Omnichannel Retail)
+// Navigation items for sidebar (Toyque Omnichannel Retail)
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: "LayoutDashboard", permission: null },
   { href: "/products", label: "Catalog", icon: "Package", permission: "products.view" },

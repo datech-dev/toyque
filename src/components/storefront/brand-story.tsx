@@ -12,7 +12,7 @@ export function BrandStory() {
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
     if (email) {
-      toast.success("Thank you for joining our Ruha Aura club!");
+      toast.success("Thank you for joining our Toyque club!");
       setEmail("");
     }
   };
@@ -35,7 +35,7 @@ export function BrandStory() {
             <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden border border-[#ebdcd0] bg-[#f7f2eb]">
               <img
                 src="/assets/gift-story.jpg"
-                alt="Ruha Aura curated gift unboxing"
+                alt="Toyque curated gift unboxing"
                 className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
               />
             </div>
@@ -55,7 +55,7 @@ export function BrandStory() {
               Joy, in the <em className="italic font-normal text-[#964b63]">smallest things.</em>
             </h2>
             <p className="text-sm text-[#6b635b] leading-relaxed max-w-xl">
-              At Ruha Aura, happiness lives in little everyday rituals &mdash; slipping on a satin bow before heading out, or watching little hands explore natural wooden puzzles. Every piece is hand-inspected and packed with care.
+              At Toyque, happiness lives in little everyday rituals &mdash; slipping on a satin bow before heading out, or watching little hands explore natural wooden puzzles. Every piece is hand-inspected and packed with care.
             </p>
 
             {/* Newsletter Invite integrated cleanly */}

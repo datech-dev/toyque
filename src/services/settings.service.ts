@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { logAudit } from "./audit.service";
 
 /**
- * Ruha Aura Business Settings Service
+ * Toyque Business Settings Service
  */
 
 export interface AuditLogFilterInput {
@@ -19,10 +19,10 @@ export async function getBusinessSettings(): Promise<Record<string, string>> {
   });
 
   const settingsMap: Record<string, string> = {
-    store_name: "Ruha Aura",
+    store_name: "Toyque",
     store_tagline: "Children's Toys, Hair Accessories & Jewellery",
     phone: "+91 98765 43210",
-    email: "hello@ruhaaura.com",
+    email: "hello@toyque.com",
     free_shipping_threshold: "999",
     flat_shipping_rate: "50",
     currency_symbol: "₹",
@@ -63,7 +63,7 @@ export async function updateBusinessSettings(
 }
 
 export async function getAuditLogs(_input: AuditLogFilterInput = {}) {
-  // Ruha Aura uses structured logging for settings audit
+  // Toyque uses structured logging for settings audit
   return {
     items: [],
     total: 0,

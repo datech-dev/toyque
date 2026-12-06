@@ -18,7 +18,7 @@ interface HeroSlide {
 const HERO_SLIDES: HeroSlide[] = [
   {
     id: "curated",
-    tag: "The Ruha Aura Edit",
+    tag: "The Toyque Edit",
     title: "Hair Accessories & Keepsakes",
     subtitle: "Snag-free satin bows, floral claw clips & plush treasures",
     image: "/assets/hero-flatlay.jpg",

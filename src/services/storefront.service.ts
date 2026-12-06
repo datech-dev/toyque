@@ -18,7 +18,7 @@ export interface StorefrontFilterParams {
 }
 
 /**
- * Ruha Aura Public Storefront Service
+ * Toyque Public Storefront Service
  * Provides catalog discovery, age-group filtering, structured variant resolution,
  * and dual-key order tracking.
  */
@@ -447,14 +447,14 @@ export async function getStorefrontConfig() {
     signature: {
       title: "Artisanal Charm & Gentle Touch",
       subtitle: "Safe, Eco-Conscious & Made to Cherish",
-      description: "From open-ended wooden puzzles that ignite curiosity to gentle floral hair bows and hypoallergenic silver jewellery, Ruha Aura brings warmth and elegance to everyday smiles.",
+      description: "From open-ended wooden puzzles that ignite curiosity to gentle floral hair bows and hypoallergenic silver jewellery, Toyque brings warmth and elegance to everyday smiles.",
       ctaText: "Explore Hair Accessories",
       ctaLink: "/shop?category=hair-accessories",
       image: "/products/catalog/category_accessories.webp",
     },
     story: {
       heading: "Rooted in Wonder, Crafted with Love",
-      text1: "Ruha Aura was born with a singular passion: creating safe, joyful, and heirloom-quality finished goods for young families.",
+      text1: "Toyque was born with a singular passion: creating safe, joyful, and heirloom-quality finished goods for young families.",
       text2: "Every piece is thoughtfully designed without harmful toxins or sharp corners, blending natural textures with heartwarming aesthetics.",
       ctaText: "Learn More",
       ctaLink: "/about",
@@ -465,11 +465,11 @@ export async function getStorefrontConfig() {
       heading: "Concierge Gifting & Party Favours",
       description: "Planning a birthday party, return gifts, or special bespoke hampers? Chat directly with our curation concierge on WhatsApp.",
       whatsappNumber: "919876543210",
-      whatsappMessage: "Hi Ruha Aura, I would like to enquire about custom gifting / party hampers.",
+      whatsappMessage: "Hi Toyque, I would like to enquire about custom gifting / party hampers.",
     },
     instagram: {
-      handle: "@ruhaaura.store",
-      url: "https://instagram.com/ruhaaura.store",
+      handle: "@toyque.store",
+      url: "https://instagram.com/toyque.store",
       images: [
         "/products/catalog/insta_1.webp",
         "/products/catalog/insta_2.webp",
@@ -478,7 +478,7 @@ export async function getStorefrontConfig() {
       ],
     },
     newsletter: {
-      heading: "Join the Ruha Aura Circle",
+      heading: "Join the Toyque Circle",
       subheading: "Receive early access to limited toy drops, festive accessory launches, and special community discounts.",
     },
   };
@@ -675,5 +675,5 @@ export async function subscribeNewsletter(email: string) {
       },
     });
   }
-  return { success: true, message: "Thank you for subscribing to Ruha Aura!" };
+  return { success: true, message: "Thank you for subscribing to Toyque!" };
 }

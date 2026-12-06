@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "Shipping & Delivery Policy | Ruha Aura",
-  description: "Learn about Ruha Aura's domestic shipping timelines, packaging, and real-time delivery tracking.",
+  title: "Shipping & Delivery Policy | Toyque",
+  description: "Learn about Toyque's domestic shipping timelines, packaging, and real-time delivery tracking.",
 };
 
 export default function ShippingPolicyPage() {
@@ -23,7 +23,7 @@ export default function ShippingPolicyPage() {
               1. Domestic Shipping Across India
             </h2>
             <p>
-              Ruha Aura provides <strong>complimentary standard shipping</strong> on all orders above ₹499 across India. For orders below ₹499, a nominal flat delivery charge of ₹49 is applied at checkout.
+              Toyque provides <strong>complimentary standard shipping</strong> on all orders above ₹499 across India. For orders below ₹499, a nominal flat delivery charge of ₹49 is applied at checkout.
             </p>
             <p>
               We partner with India&apos;s leading courier services—including BlueDart, DTDC, and Delhivery—to guarantee safe, shock-absorbent packaging and prompt doorstep delivery.

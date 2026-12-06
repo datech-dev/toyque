@@ -63,7 +63,7 @@ export async function checkPincodeServiceability(
   let maxDays = 5;
   let region = "National Standard Delivery";
 
-  // Tamil Nadu & South India Express (Ruha Aura Atelier is based in TN)
+  // Tamil Nadu & South India Express (Toyque Atelier is based in TN)
   if (["60", "61", "62", "63", "64"].includes(prefix2)) {
     estimatedDays = "1–2 business days";
     minDays = 1;

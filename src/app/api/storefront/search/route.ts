@@ -5,7 +5,7 @@ import { buildProductSearchWhere, scoreProductSearchMatch } from "@/lib/storefro
 export const dynamic = "force-dynamic";
 
 /**
- * Instant Search API for Ruha Aura Storefront.
+ * Instant Search API for Toyque Storefront.
  * Searches active products across name, description, category, and SKU.
  * Ranks exact/whole-word title and category matches above substring matches,
  * returning up to 8 items with prices, availability, and image.

@@ -16,7 +16,7 @@ export interface CreatePaymentIntentInput {
 }
 
 /**
- * Ruha Aura Payment & Two-Step Refund Service
+ * Toyque Payment & Two-Step Refund Service
  * Ensures cryptographic webhook verification, amount mismatch fraud detection,
  * and strict two-step refund capacity reservation under database parent row locks.
  */

@@ -8,7 +8,7 @@ import { ShieldAlert, ArrowLeft, Lock } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Official Tax Invoice | Ruha Aura",
+  title: "Official Tax Invoice | Toyque",
   description: "Official customer tax invoice and printable order receipt",
 };
 

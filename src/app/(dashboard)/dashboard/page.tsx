@@ -225,7 +225,7 @@ export default async function DashboardOverviewPage(props: DashboardPageProps) {
             Business Overview
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Ruha Aura Retail &amp; Operations Hub
+            Toyque Retail &amp; Operations Hub
           </p>
         </div>
 

@@ -6,7 +6,7 @@ import { Settings } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Business Settings | Ruha Aura",
+  title: "Business Settings | Toyque",
   description: "Boutique branding, sequence numbering, tax defaults, and social integrations",
 };
 

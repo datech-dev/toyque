@@ -12,9 +12,9 @@ interface CustomDesignProps {
 export function CustomDesignSection({
   enabled = true,
   heading = "Concierge Gifting & Return Hampers",
-  description = "Planning a celebration, return gifts for children, or special festive hampers? Connect directly with our Ruha Aura curation concierge for bespoke packs and custom selections.",
+  description = "Planning a celebration, return gifts for children, or special festive hampers? Connect directly with our Toyque curation concierge for bespoke packs and custom selections.",
   whatsappNumber = "+91 98765 43210",
-  whatsappMessage = "Hi Ruha Aura, I would like to enquire about bespoke gifting and party hampers.",
+  whatsappMessage = "Hi Toyque, I would like to enquire about bespoke gifting and party hampers.",
 }: CustomDesignProps) {
   if (!enabled) return null;
 

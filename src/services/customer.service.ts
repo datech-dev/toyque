@@ -4,7 +4,7 @@ import { CustomerCreateInput, CustomerUpdateInput, CustomerSearchInput } from "@
 import { logAudit } from "./audit.service";
 
 /**
- * Customer CRM Service for Ruha Aura
+ * Customer CRM Service for Toyque
  */
 
 export async function getCustomers(query: Partial<CustomerSearchInput> = {}) {

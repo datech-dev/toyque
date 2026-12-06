@@ -53,7 +53,7 @@ export function JewellerySection({ products }: JewellerySectionProps) {
             <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-stone-900 border border-stone-700/80 shadow-2xl">
               <Image
                 src="/assets/products/golden.jpg"
-                alt="Ruha Aura 18K Anti-Tarnish Jewellery"
+                alt="Toyque 18K Anti-Tarnish Jewellery"
                 fill
                 className="object-cover object-center brightness-95"
                 sizes="(max-width: 1024px) 100vw, 40vw"

@@ -119,7 +119,7 @@ function LoginForm() {
         setMode("signin");
         setEmail(registerEmail);
       } else {
-        toast.success("Welcome to Ruha Aura!");
+        toast.success("Welcome to Toyque!");
         const destination = callbackUrl && !callbackUrl.startsWith("/login") ? callbackUrl : "/#about";
         router.push(destination);
         router.refresh();
@@ -197,7 +197,7 @@ function LoginForm() {
         <div className="inline-flex items-center justify-center w-44 h-14 rounded-2xl overflow-hidden mb-3 relative bg-transparent">
           <Image
             src="/images/logo.png"
-            alt="Ruha Aura"
+            alt="Toyque"
             fill
             className="object-contain"
             priority
@@ -208,7 +208,7 @@ function LoginForm() {
           {mode === "signin"
             ? "Welcome back"
             : mode === "register"
-            ? "Join Ruha Aura"
+            ? "Join Toyque"
             : "Reset Password"}
         </h1>
         <p className="text-xs text-[#8c6e61] mt-1">
@@ -485,7 +485,7 @@ function LoginForm() {
                     type="email"
                     value={resetEmail}
                     onChange={(e) => setResetEmail(e.target.value)}
-                    placeholder="you@ruhaaura.com"
+                    placeholder="you@toyque.com"
                     required
                     className="w-full px-3.5 py-2.5 text-xs bg-[#FAF6EE] border border-[#ebdcd0] rounded-xl focus:outline-none focus:border-[#460329]"
                   />
@@ -564,7 +564,7 @@ function LoginForm() {
                   <li>
                     <strong>Store Owner (Server CLI):</strong> Run on your VPS:
                     <code className="block mt-1 p-2 rounded bg-white border border-[#ebdcd0] font-mono text-[11px] break-all">
-                      npx tsx --env-file=.env scripts/reset-password.ts owner@ruhaaura.com &quot;NewStrongPass@2026&quot;
+                      npx tsx --env-file=.env scripts/reset-password.ts owner@toyque.com &quot;NewStrongPass@2026&quot;
                     </code>
                   </li>
                   <li>

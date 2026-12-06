@@ -6,7 +6,7 @@ import { ArrowUpRight, Sparkles } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Categories & Collections | Ruha Aura",
+  title: "Categories & Collections | Toyque",
   description: "Browse Children's Toys, Hair Accessories, and Jewellery categories.",
 };
 
@@ -26,7 +26,7 @@ export default async function CollectionsPage() {
           </h1>
           <div className="w-12 h-px bg-[#D4AF37] mx-auto mt-4 mb-4" />
           <p className="text-xs sm:text-sm text-stone-600 font-light leading-relaxed">
-            Every piece in the Ruha Aura collection is carefully crafted with safe materials, gentle touches, and imaginative delight.
+            Every piece in the Toyque collection is carefully crafted with safe materials, gentle touches, and imaginative delight.
           </p>
         </div>
 

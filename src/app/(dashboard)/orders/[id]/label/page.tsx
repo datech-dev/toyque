@@ -56,7 +56,7 @@ export default async function OrderLabelPage({ params }: LabelPageProps) {
   });
 
   const settingsMap = Object.fromEntries(business.map((s: { key: string; value: string }) => [s.key, s.value]));
-  const storeName = settingsMap.store_name || "Ruha Aura Boutique";
+  const storeName = settingsMap.store_name || "Toyque Boutique";
   const storeAddress = settingsMap.store_address || "No. 14, Khader Nawaz Khan Road, Nungambakkam";
   const storeCity = settingsMap.store_city || "Chennai";
   const storeState = settingsMap.store_state || "Tamil Nadu";

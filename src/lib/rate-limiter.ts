@@ -1,5 +1,5 @@
 /**
- * Shared Persistent Rate Limiter — Ruha Aura
+ * Shared Persistent Rate Limiter — Toyque
  * Guards against brute-force attacks and abuse.
  */
 

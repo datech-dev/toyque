@@ -15,7 +15,7 @@ export function StorefrontFooter() {
   if (isMinimalFooter) {
     return (
       <footer className="bg-[#200615] text-[#ba998c] py-3.5 px-4 text-center text-[11px]">
-        <span>&copy; {new Date().getFullYear()} Ruha Aura &middot; </span>
+        <span>&copy; {new Date().getFullYear()} Toyque &middot; </span>
         <Link href="/privacy-policy" className="underline hover:text-[#fff8ee]">
           Privacy
         </Link>
@@ -45,7 +45,7 @@ export function StorefrontFooter() {
             <div className="relative w-28 h-7 flex items-center">
               <Image
                 src="/images/logo.png"
-                alt="Ruha Aura logo"
+                alt="Toyque logo"
                 fill
                 sizes="112px"
                 className="object-contain object-left"
@@ -85,8 +85,8 @@ export function StorefrontFooter() {
         <div className="footer-col">
           <h4>Customer Care</h4>
           <p style={{ fontSize: "12px", color: "#ffffff", marginBottom: "8px", lineHeight: "1.5" }}>
-            <a href="mailto:ruhaaura.store@gmail.com" style={{ color: "#f5eee6", textDecoration: "underline" }}>
-              ruhaaura.store@gmail.com
+            <a href="mailto:toyque.store@gmail.com" style={{ color: "#f5eee6", textDecoration: "underline" }}>
+              toyque.store@gmail.com
             </a>
             <br />
             WhatsApp:{" "}
@@ -105,7 +105,7 @@ export function StorefrontFooter() {
       </div>
 
       <div className="footer-modern-bottom">
-        <span>&copy; {new Date().getFullYear()} Ruha Aura. Free delivery over ₹499.</span>
+        <span>&copy; {new Date().getFullYear()} Toyque. Free delivery over ₹499.</span>
         <a href="#" style={{ color: "#e2b89a", textDecoration: "none" }}>
           Back to top &uarr;
         </a>

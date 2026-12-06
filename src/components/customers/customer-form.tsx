@@ -206,7 +206,7 @@ export function CustomerForm({ initialData, isEditing = false }: CustomerFormPro
             />
             <div>
               <p className="text-xs font-medium text-foreground flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Joined Ruha Aura VIP Community
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Joined Toyque VIP Community
               </p>
               <p className="text-[11px] text-muted-foreground">
                 Member of exclusive WhatsApp VIP group with early access to new toy drops and jewellery pieces.

@@ -150,12 +150,12 @@ export function StorefrontHeader() {
           <Link
             href="/"
             className="flex items-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] rounded-lg transition-opacity hover:opacity-90 py-0.5"
-            aria-label="Ruha Aura home"
+            aria-label="Toyque home"
           >
             <div className="relative w-24 h-8 sm:w-36 sm:h-10 md:w-40 md:h-11 max-h-[48px] flex items-center shrink-0">
               <Image
                 src="/images/logo.png"
-                alt="Ruha Aura"
+                alt="Toyque"
                 fill
                 sizes="(max-width: 640px) 96px, 160px"
                 className="object-contain object-left"
@@ -376,12 +376,12 @@ export function StorefrontHeader() {
                   href="/"
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="flex items-center py-1"
-                  aria-label="Ruha Aura Home"
+                  aria-label="Toyque Home"
                 >
                   <div className="relative w-36 h-10 flex items-center">
                     <Image
                       src="/images/logo.png"
-                      alt="Ruha Aura"
+                      alt="Toyque"
                       fill
                       sizes="144px"
                       className="object-contain object-left"

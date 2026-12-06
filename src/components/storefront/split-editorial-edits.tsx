@@ -75,7 +75,7 @@ export function SplitEditorialEdits() {
             <div className="capsule-photo">
               <img
                 src="https://media.yentto.com/products/ruha_aura/raec-27-1.webp"
-                alt="Ruha Aura Artisanal Stud and Earring Set"
+                alt="Toyque Artisanal Stud and Earring Set"
                 width={800}
                 height={980}
                 className="w-full h-full object-cover"

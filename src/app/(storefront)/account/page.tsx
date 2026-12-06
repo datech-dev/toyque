@@ -36,7 +36,7 @@ export default async function AccountPage() {
             Account Portal
           </h1>
           <p className="text-xs text-[#8c6e61] mb-6 leading-relaxed">
-            Sign in to view your orders, track deliveries, and manage your Ruha Aura client profile.
+            Sign in to view your orders, track deliveries, and manage your Toyque client profile.
           </p>
           <div className="space-y-3">
             <Link

@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "Terms and Conditions | Ruha Aura",
-  description: "Terms and conditions governing purchases of toys, hair accessories, and jewellery at Ruha Aura.",
+  title: "Terms and Conditions | Toyque",
+  description: "Terms and conditions governing purchases of toys, hair accessories, and jewellery at Toyque.",
 };
 
 export default function TermsPage() {
@@ -23,7 +23,7 @@ export default function TermsPage() {
               1. Platform Usage
             </h2>
             <p>
-              By accessing the Ruha Aura online store (<strong>ruhaaura.com</strong> or affiliated domains), you agree to comply with our conditions of sale, shipping policies, and privacy guidelines.
+              By accessing the Toyque online store (<strong>toyque.com</strong> or affiliated domains), you agree to comply with our conditions of sale, shipping policies, and privacy guidelines.
             </p>
           </section>
 

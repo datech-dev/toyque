@@ -10,6 +10,6 @@ export interface LogAuditParams {
 }
 
 export async function logAudit(params: LogAuditParams): Promise<void> {
-  // Ruha Aura structured audit log
+  // Toyque structured audit log
   console.log(`[AUDIT] ${params.action.toUpperCase()} ${params.entityType} (ID: ${params.entityId || "N/A"}) by User: ${params.userId || "system"}`);
 }

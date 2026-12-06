@@ -64,7 +64,7 @@ export function Topbar({ user }: TopbarProps) {
     await signOut({ callbackUrl: "/login" });
   };
 
-  const rawName = user?.name?.trim() || "Ruha Aura";
+  const rawName = user?.name?.trim() || "Toyque";
   const roleLabel = user?.role || "STAFF";
   const displayName =
     rawName.replace(new RegExp(`\\s*${roleLabel}$`, "i"), "").trim() || rawName;
@@ -85,12 +85,12 @@ export function Topbar({ user }: TopbarProps) {
         <Link
           href="/dashboard"
           className="flex items-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] rounded-lg transition-opacity hover:opacity-90"
-          aria-label="Ruha Aura Dashboard"
+          aria-label="Toyque Dashboard"
         >
           <div className="relative w-32 h-9 sm:w-36 sm:h-10 md:w-40 md:h-11 max-h-[48px] flex items-center">
             <Image
               src="/images/logo.png"
-              alt="Ruha Aura"
+              alt="Toyque"
               fill
               sizes="(max-width: 640px) 128px, 160px"
               className="object-contain object-left"
@@ -209,7 +209,7 @@ export function Topbar({ user }: TopbarProps) {
                   RA
                 </div>
                 <span className="font-heading font-bold text-sm text-[#202321]">
-                  Ruha Aura
+                  Toyque
                 </span>
               </div>
               <button

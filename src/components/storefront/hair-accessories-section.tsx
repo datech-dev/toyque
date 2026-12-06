@@ -45,7 +45,7 @@ export function HairAccessoriesSection({ products }: HairAccessoriesSectionProps
             <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-white border border-[#F0D5DC] shadow-md">
               <Image
                 src="/assets/hair-edit-model.jpg"
-                alt="Ruha Aura Gentle Hair Accessories"
+                alt="Toyque Gentle Hair Accessories"
                 fill
                 className="object-cover object-center"
                 sizes="(max-width: 1024px) 100vw, 40vw"
@@ -70,7 +70,7 @@ export function HairAccessoriesSection({ products }: HairAccessoriesSectionProps
                 Everyday styling without hair pull or headaches.
               </h3>
               <p className="text-sm text-slate-700 leading-relaxed font-normal">
-                Traditional plastic claws pinch sensitive scalps, and standard rubber elastics snap fragile hair strands. Every Ruha Aura piece is thoughtfully constructed with smooth acetate bevels and soft satin folds.
+                Traditional plastic claws pinch sensitive scalps, and standard rubber elastics snap fragile hair strands. Every Toyque piece is thoughtfully constructed with smooth acetate bevels and soft satin folds.
               </p>
             </div>
 

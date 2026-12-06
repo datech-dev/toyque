@@ -23,7 +23,7 @@ export interface ConversationFilterInput {
 }
 
 /**
- * 1. Get filtered list of conversations for Ruha Aura Inbox
+ * 1. Get filtered list of conversations for Toyque Inbox
  */
 export async function getConversations(input: ConversationFilterInput = {}) {
   const { channel, status, search, page = 1, pageSize = 30 } = input;
@@ -217,8 +217,8 @@ export async function sendMessage(params: {
       direction: MessageDirection.OUTBOUND,
       content,
       status: MessageStatus.SENT,
-      senderName: actorId ? "Ruha Aura Concierge" : "System",
-      senderIdentifier: "ruhaaura_official",
+      senderName: actorId ? "Toyque Concierge" : "System",
+      senderIdentifier: "toyque_official",
       attachments: mediaUrl
         ? {
             create: {

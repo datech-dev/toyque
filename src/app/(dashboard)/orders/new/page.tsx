@@ -6,7 +6,7 @@ import { ManualOrderForm } from "@/components/orders/manual-order-form";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "New Order | Ruha Aura",
+  title: "New Order | Toyque",
 };
 
 interface NewOrderPageProps {

@@ -45,7 +45,7 @@ export function ToysSection({ products }: ToysSectionProps) {
             <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-white border border-[#D5E2CD] shadow-md">
               <Image
                 src="/assets/kids-play-nursery.jpg"
-                alt="Ruha Aura Wooden Play Room"
+                alt="Toyque Wooden Play Room"
                 fill
                 className="object-cover object-center"
                 sizes="(max-width: 1024px) 100vw, 40vw"

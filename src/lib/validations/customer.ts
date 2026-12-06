@@ -2,7 +2,7 @@ import { z } from "zod";
 import { phoneSchema, phoneRequiredSchema, emailSchema, pincodeRequiredSchema } from "./common";
 
 /**
- * Customer validation schemas for Ruha Aura.
+ * Customer validation schemas for Toyque.
  */
 
 export const customerCreateSchema = z.object({

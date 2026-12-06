@@ -5,7 +5,7 @@ import { PaymentReceipt } from "@/components/payments/payment-receipt";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Official Bill & Receipt | Ruha Aura",
+  title: "Official Bill & Receipt | Toyque",
   description: "Printable official payment receipt and tax invoice",
 };
 

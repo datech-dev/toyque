@@ -156,7 +156,7 @@ export function GiftMatrix() {
           </div>
 
           <a
-            href="https://wa.me/919777052445?text=Hello%20Ruha%20Aura,%20I%20would%20like%20assistance%20with%20gift%20curation"
+            href="https://wa.me/919777052445?text=Hello%20Toyque,%20I%20would%20like%20assistance%20with%20gift%20curation"
             target="_blank"
             rel="noopener noreferrer"
             className="shrink-0 px-6 py-3 rounded-xl bg-[#202321] text-white text-xs font-bold tracking-wider uppercase hover:bg-black transition-all flex items-center gap-2 shadow-sm"

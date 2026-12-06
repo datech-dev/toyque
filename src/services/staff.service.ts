@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { logAudit } from "./audit.service";
 
 /**
- * Staff Administration & User Management Service for Ruha Aura
+ * Staff Administration & User Management Service for Toyque
  */
 
 export interface StaffFilterInput {

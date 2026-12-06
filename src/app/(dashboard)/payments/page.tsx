@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Payments & Invoices | Ruha Aura",
+  title: "Payments & Invoices | Toyque",
 };
 
 interface PaymentsPageProps {

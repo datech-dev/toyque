@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "Returns & Refunds Policy | Ruha Aura",
-  description: "Learn about Ruha Aura's 7-day hassle-free return guarantees, exchange process, and refund timelines for toys, hair accessories, and jewellery.",
+  title: "Returns & Refunds Policy | Toyque",
+  description: "Learn about Toyque's 7-day hassle-free return guarantees, exchange process, and refund timelines for toys, hair accessories, and jewellery.",
 };
 
 export default function ReturnsRefundsPage() {
@@ -23,7 +23,7 @@ export default function ReturnsRefundsPage() {
               1. 7-Day Hassle-Free Returns
             </h2>
             <p>
-              At Ruha Aura, your satisfaction and your child&apos;s delight are our top priorities. You may initiate a return or exchange within <strong>7 days</strong> of order delivery.
+              At Toyque, your satisfaction and your child&apos;s delight are our top priorities. You may initiate a return or exchange within <strong>7 days</strong> of order delivery.
             </p>
             <p>
               To be eligible for a full refund or exchange, items must be unused, in their original brand packaging, with all child-safe product tags, security labels, and accessories intact.
@@ -53,7 +53,7 @@ export default function ReturnsRefundsPage() {
               4. How to Request a Return or Exchange
             </h2>
             <p>
-              To initiate a return, message our Ruha Aura concierge on WhatsApp (<strong>+91 98765 43210</strong>) or email <strong>hello@ruhaaura.com</strong> with your Order Number and photos of the item in its packaging.
+              To initiate a return, message our Toyque concierge on WhatsApp (<strong>+91 98765 43210</strong>) or email <strong>hello@toyque.com</strong> with your Order Number and photos of the item in its packaging.
             </p>
             <p>
               Upon receiving and inspecting the returned item at our fulfillment hub, refunds are credited to the original payment source within 5 to 7 banking days.

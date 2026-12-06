@@ -3,8 +3,8 @@ import { getVariantsForBarcodeLabels } from "@/services/barcode.service";
 import { BarcodeLabelsManager } from "@/components/barcode/barcode-labels-manager";
 
 export const metadata: Metadata = {
-  title: "Barcode Labels | Ruha Aura",
-  description: "Select products, choose quantities, and print Code 128 barcode labels for Ruha Aura retail inventory.",
+  title: "Barcode Labels | Toyque",
+  description: "Select products, choose quantities, and print Code 128 barcode labels for Toyque retail inventory.",
 };
 
 export const dynamic = "force-dynamic";

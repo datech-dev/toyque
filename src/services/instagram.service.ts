@@ -106,7 +106,7 @@ export async function resolveInstagramCredentials(override?: {
   const verifyToken = (
     map.instagram_verify_token ||
     process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN ||
-    "ruha_aura_webhook_verify_token"
+    "toyque_webhook_verify_token"
   ).trim();
 
   const appSecret = (
@@ -240,7 +240,7 @@ export async function verifyInstagramConnection(override?: {
       }.`,
       details: {
         id: data.id,
-        name: data.name || data.username || "Ruha Aura",
+        name: data.name || data.username || "Toyque",
         username: data.username || "",
         followersCount: Number(data.followers_count || 0),
         tokenMode: creds.tokenMode,
@@ -258,7 +258,7 @@ export async function verifyInstagramConnection(override?: {
 }
 
 /**
- * Fetch verified live metrics for Ruha Aura's official Instagram Professional account
+ * Fetch verified live metrics for Toyque's official Instagram Professional account
  * from Meta Graph API v21.0, keeping tokens server-side only.
  */
 export async function getInstagramAccountMetrics(
@@ -383,8 +383,8 @@ export async function getInstagramAccountMetrics(
 
     const accountMetrics: InstagramAccountMetrics = {
       id: profileData.id,
-      name: profileData.name || "Ruha Aura",
-      username: profileData.username || "ruhaaura.store",
+      name: profileData.name || "Toyque",
+      username: profileData.username || "toyque.store",
       biography: profileData.biography || "",
       website: profileData.website || "",
       profilePictureUrl: profileData.profile_picture_url,

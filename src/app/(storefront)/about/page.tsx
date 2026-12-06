@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Sparkles, ShieldCheck, Heart, ArrowRight } from "lucide-react";
 
 export const metadata = {
-  title: "About Ruha Aura | Playful Elegance & Joyful Retail",
-  description: "Learn about Ruha Aura's world of joyful children's toys, handcrafted hair accessories, and sparkling jewellery designed for childhood wonder.",
+  title: "About Toyque | Playful Elegance & Joyful Retail",
+  description: "Learn about Toyque's world of joyful children's toys, handcrafted hair accessories, and sparkling jewellery designed for childhood wonder.",
 };
 
 export default function AboutPage() {
@@ -14,7 +14,7 @@ export default function AboutPage() {
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto space-y-3">
           <span className="text-xs uppercase tracking-[0.3em] text-[#6B7280] font-medium font-sans block">
-            The Ruha Aura Story
+            The Toyque Story
           </span>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-normal text-[#1F2421] tracking-tight">
             Curating Joy, Wonder & Everyday Sparkle.
@@ -26,7 +26,7 @@ export default function AboutPage() {
         <div className="relative h-[420px] sm:h-[520px] rounded-xl overflow-hidden shadow-xl bg-[#1F2421]">
           <Image
             src="/products/catalog/brand_story.webp"
-            alt="Ruha Aura Children's Collection"
+            alt="Toyque Children's Collection"
             fill
             priority
             sizes="100vw"
@@ -42,7 +42,7 @@ export default function AboutPage() {
               Playful Luxury for Growing Smiles
             </h2>
             <p>
-              Ruha Aura was born from a simple conviction: childhood should be filled with wholesome joy, tactile discovery, and whimsical beauty.
+              Toyque was born from a simple conviction: childhood should be filled with wholesome joy, tactile discovery, and whimsical beauty.
             </p>
             <p>
               From handcrafted wooden developmental puzzles to buttery-soft satin scrunchies and delicate kid-safe jewellery, every product in our collection is curated with love and obsessive attention to quality.
@@ -57,7 +57,7 @@ export default function AboutPage() {
               We believe everyday playthings and accessories should withstand the boundless energy of growing little ones. That is why our toys use certified non-toxic paints, smooth organic wood, and rounded corners.
             </p>
             <p>
-              Whether you are curating birthday return hampers or gifting a timeless keepsake, Ruha Aura turns simple moments into cherished memories.
+              Whether you are curating birthday return hampers or gifting a timeless keepsake, Toyque turns simple moments into cherished memories.
             </p>
           </div>
         </div>

@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Stock Intake | Ruha Aura",
+  title: "Stock Intake | Toyque",
 };
 
 export default async function NewInventoryItemPage() {

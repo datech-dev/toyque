@@ -342,10 +342,10 @@ export function IntegrationsSettingsForm({
             </label>
             <input
               type="text"
-              placeholder="ruha_aura_webhook_verify_token"
+              placeholder="toyque_webhook_verify_token"
               value={
                 settings.instagram_verify_token ||
-                "ruha_aura_webhook_verify_token"
+                "toyque_webhook_verify_token"
               }
               onChange={(e) =>
                 handleChange("instagram_verify_token", e.target.value)
@@ -895,10 +895,10 @@ export function IntegrationsSettingsForm({
             </label>
             <input
               type="text"
-              placeholder="ruha_aura_webhook_verify_token"
+              placeholder="toyque_webhook_verify_token"
               value={
                 settings.whatsapp_verify_token ||
-                "ruha_aura_webhook_verify_token"
+                "toyque_webhook_verify_token"
               }
               onChange={(e) =>
                 handleChange("whatsapp_verify_token", e.target.value)

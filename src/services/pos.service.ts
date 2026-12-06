@@ -30,7 +30,7 @@ export interface PosCounterSaleInput {
 }
 
 /**
- * Ruha Aura In-Store POS Service
+ * Toyque In-Store POS Service
  * Implements counter sale with deterministic multi-item stock locking and physical stock exit.
  *
  * CRITICAL RULE: Explicitly sets packed_quantity = quantity and

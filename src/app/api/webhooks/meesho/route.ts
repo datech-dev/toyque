@@ -13,7 +13,7 @@ import {
  * Meesho Supplier API Order & Status Push Webhook
  * - Verifies HMAC-SHA256 `x-meesho-signature` when meesho_webhook_secret is configured
  * - Deduplicates events via WebhookEvent(provider="MEESHO", eventId)
- * - Idempotently ingests incoming Meesho sub-orders into Ruha Aura Orders
+ * - Idempotently ingests incoming Meesho sub-orders into Toyque Orders
  */
 export async function POST(request: NextRequest) {
   try {

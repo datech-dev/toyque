@@ -41,7 +41,7 @@ export function SettingsTabContainer({
           }`}
         >
           <Building className="w-4 h-4" />
-          <span>Ruha Aura Store Settings</span>
+          <span>Toyque Store Settings</span>
         </button>
 
         <button

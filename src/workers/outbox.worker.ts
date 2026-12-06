@@ -11,7 +11,7 @@ export interface ClaimedOutboxJob {
 }
 
 /**
- * Ruha Aura Outbox Worker Engine
+ * Toyque Outbox Worker Engine
  * Executes single-transaction atomic CTE claiming:
  * Claims new PENDING jobs AND reclaims expired PROCESSING leases (crash recovery).
  */

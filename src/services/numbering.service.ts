@@ -9,7 +9,7 @@ const PREFIX_MAP: Record<SequenceType, string> = {
 };
 
 /**
- * Concurrency-safe human-readable sequence generator for Ruha Aura.
+ * Concurrency-safe human-readable sequence generator for Toyque.
  * Format: PREFIX-XXXXX (e.g. RA-ORD-00001)
  */
 export async function getNextSequenceNumber(

@@ -21,7 +21,7 @@ export function EditorialSpotlight() {
             <div className="relative aspect-[4/3] sm:aspect-[16/11] rounded-3xl overflow-hidden border border-stone-700/60 shadow-2xl bg-stone-900">
               <Image
                 src="/assets/kids-play-nursery.jpg"
-                alt="Ruha Aura Play & Wonder Studio"
+                alt="Toyque Play & Wonder Studio"
                 fill
                 className="object-cover object-center brightness-95"
                 sizes="(max-width: 1024px) 100vw, 50vw"

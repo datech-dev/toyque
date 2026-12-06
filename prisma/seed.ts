@@ -8,7 +8,7 @@ import Papa from "papaparse";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("🌱 Seeding Ruha Aura database...");
+  console.log("🌱 Seeding Toyque database...");
 
   const ownerEmail = process.env.SEED_OWNER_EMAIL;
   const ownerPassword = process.env.SEED_OWNER_PASSWORD;
@@ -47,7 +47,7 @@ async function main() {
   const owner = await prisma.user.create({
     data: {
       email: ownerEmail,
-      name: process.env.SEED_OWNER_NAME || "Ruha Aura Owner",
+      name: process.env.SEED_OWNER_NAME || "Toyque Owner",
       hashedPassword,
       role: UserRole.OWNER,
       isActive: true,
@@ -59,7 +59,7 @@ async function main() {
   // 3. Seed Default Business Settings
   await prisma.businessSetting.createMany({
     data: [
-      { key: "store_name", value: "Ruha Aura", group: "general" },
+      { key: "store_name", value: "Toyque", group: "general" },
       { key: "contact_whatsapp", value: "+910000000000", group: "general" },
       { key: "store_address", value: "Store Address Placeholder, City, State - 000000", group: "general" },
       { key: "free_shipping_threshold", value: "499", group: "shipping" },
@@ -69,7 +69,7 @@ async function main() {
   });
   console.log("✅ Business settings seeded");
 
-  // 4. Ingest 210 Authentic Ruha Aura Products from CSV
+  // 4. Ingest 210 Authentic Toyque Products from CSV
   const csvPath = path.resolve(__dirname, "data/ruha_aura_210_products.csv");
   if (!fs.existsSync(csvPath)) {
     console.warn(`⚠️ Warning: CSV file not found at ${csvPath}`);
@@ -112,7 +112,7 @@ async function main() {
         create: {
           name: categoryName,
           slug: categorySlug,
-          description: `${categoryName} Collection for Ruha Aura`,
+          description: `${categoryName} Collection for Toyque`,
           isActive: true,
         },
       });

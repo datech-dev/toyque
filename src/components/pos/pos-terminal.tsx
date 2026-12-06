@@ -518,7 +518,7 @@ export function PosTerminal() {
                 </div>
                 <p className="text-xs font-semibold text-[#202321]">Register is ready for scanning</p>
                 <p className="text-[11px] text-slate-500 max-w-sm mt-0.5">
-                  Scan any Ruha Aura barcode or enter an SKU. Items and server prices add automatically.
+                  Scan any Toyque barcode or enter an SKU. Items and server prices add automatically.
                 </p>
               </div>
             ) : (
@@ -768,7 +768,7 @@ export function PosTerminal() {
                     </span>
                   </div>
                   <p className="text-xs font-mono font-bold text-[#202321] mt-0.5 truncate">
-                    ruhaaura@icici
+                    toyque@icici
                   </p>
                   <p className="text-[10px] text-slate-500 leading-tight mt-0.5">
                     Scan with PhonePe, GPay, Paytm, or BHIM to pay ₹{grandTotal.toFixed(2)}

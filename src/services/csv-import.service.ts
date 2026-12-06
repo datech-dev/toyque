@@ -30,7 +30,7 @@ export interface CsvPreviewResult {
 }
 
 /**
- * Robust CSV Ingestion Service — Ruha Aura
+ * Robust CSV Ingestion Service — Toyque
  * CSV has no magic bytes: validates UTF-8 encoding, required header structure,
  * row limits (5,000 max / 10MB), SKU mapping, and produces an interactive preview
  * with detailed row-level error reporting before committing.

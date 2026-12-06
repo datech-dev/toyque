@@ -145,7 +145,7 @@ export async function testMeeshoConnection(
 }
 
 /**
- * Normalize Meesho raw sub-order JSON object into Ruha Aura's canonical order contract.
+ * Normalize Meesho raw sub-order JSON object into Toyque's canonical order contract.
  */
 export function normalizeMeeshoSubOrder(
   raw: any

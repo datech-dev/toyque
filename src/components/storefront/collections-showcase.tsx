@@ -14,7 +14,7 @@ const WORLDS = [
     href: "/shop?category=hair-accessories",
     cta: "Shop Hair Edit",
     image: "/products/catalog/category_accessories.webp",
-    alt: "Ruha Aura handcrafted hair clips and bows",
+    alt: "Toyque handcrafted hair clips and bows",
     cardBg: "bg-[#FAF0ED]",
   },
   {
@@ -26,7 +26,7 @@ const WORLDS = [
     href: "/shop?category=jewellery",
     cta: "Shop Jewellery",
     image: "/products/catalog/RA-BR-01-cover.webp",
-    alt: "Ruha Aura anti-tarnish bracelet and jewellery",
+    alt: "Toyque anti-tarnish bracelet and jewellery",
     cardBg: "bg-[#FAF6EE]",
   },
   {
@@ -38,7 +38,7 @@ const WORLDS = [
     href: "/shop?category=kids-toys",
     cta: "Shop Kids' Toys",
     image: "/products/catalog/RA-TY-01-cover.webp",
-    alt: "Ruha Aura natural wooden sensory kids toys",
+    alt: "Toyque natural wooden sensory kids toys",
     cardBg: "bg-[#F2F6EE]",
   },
 ];

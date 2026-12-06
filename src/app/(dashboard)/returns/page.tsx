@@ -5,7 +5,7 @@ import { RotateCcw } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Returns & Restock | Ruha Aura",
+  title: "Returns & Restock | Toyque",
   description: "Inspect returned parcels, quarantine damaged units, and restock sellable items",
 };
 

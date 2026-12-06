@@ -8,7 +8,7 @@ export interface StockReservationItem {
 }
 
 /**
- * Ruha Aura Finished-Goods Inventory Service
+ * Toyque Finished-Goods Inventory Service
  * Deterministic multi-item row locking (ORDER BY id ASC FOR UPDATE)
  * prevents race conditions and deadlocks across concurrent multi-channel checkouts.
  */

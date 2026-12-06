@@ -22,7 +22,7 @@ export default function ContactPage() {
     }
 
     setSubmitted(true);
-    toast.success("Thank you. Our Ruha Aura care team will contact you within 24 hours.");
+    toast.success("Thank you. Our Toyque care team will contact you within 24 hours.");
   };
 
   return (
@@ -33,7 +33,7 @@ export default function ContactPage() {
             Customer Care & Concierge
           </span>
           <h1 className="font-heading text-4xl sm:text-5xl font-normal text-[#1F2421] tracking-tight">
-            Contact Ruha Aura
+            Contact Toyque
           </h1>
           <div className="w-12 h-px bg-[#1F2421] mx-auto mt-4 mb-3" />
           <p className="text-xs sm:text-sm text-[#6B7280] font-light">
@@ -46,7 +46,7 @@ export default function ContactPage() {
           <div className="lg:col-span-5 space-y-6">
             <div className="bg-white p-8 rounded-xl border border-[#EAE4DC] shadow-sm space-y-6">
               <h2 className="font-heading text-2xl font-normal text-[#1F2421]">
-                Ruha Aura Retail Store
+                Toyque Retail Store
               </h2>
 
               <div className="space-y-4 text-xs text-[#6B7280]">
@@ -54,7 +54,7 @@ export default function ContactPage() {
                   <MapPin className="w-5 h-5 text-[#9A6B00] flex-shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-[#1F2421] block">Address:</strong>
-                    <span>Ruha Aura Retail Hub, Chennai, Tamil Nadu — 600018</span>
+                    <span>Toyque Retail Hub, Chennai, Tamil Nadu — 600018</span>
                   </div>
                 </div>
 
@@ -70,7 +70,7 @@ export default function ContactPage() {
                   <Mail className="w-5 h-5 text-[#9A6B00] flex-shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-[#1F2421] block">Email:</strong>
-                    <span>hello@ruhaaura.com</span>
+                    <span>hello@toyque.com</span>
                   </div>
                 </div>
 
@@ -86,7 +86,7 @@ export default function ContactPage() {
 
               <div className="pt-4 border-t border-[#EAE4DC]">
                 <a
-                  href="https://wa.me/919876543210?text=Hello%20Ruha%20Aura%2C%20I%20have%20an%20enquiry%20regarding%20products."
+                  href="https://wa.me/919876543210?text=Hello%20Toyque%2C%20I%20have%20an%20enquiry%20regarding%20products."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2 bg-[#1F2421] text-white py-3.5 px-4 text-xs font-semibold tracking-wider uppercase rounded shadow hover:bg-[#1F2421]/90 transition-colors"
@@ -115,7 +115,7 @@ export default function ContactPage() {
                     Message Dispatched Successfully
                   </h3>
                   <p className="text-xs text-[#6B7280] max-w-sm mx-auto font-light">
-                    Thank you, {formData.name}. Our Ruha Aura care team will contact you via WhatsApp or phone shortly.
+                    Thank you, {formData.name}. Our Toyque care team will contact you via WhatsApp or phone shortly.
                   </p>
                 </div>
               ) : (

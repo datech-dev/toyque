@@ -216,10 +216,10 @@ export function ProductDetailView({
     const pageUrl =
       typeof window !== "undefined"
         ? window.location.href
-        : `https://ruhaaura.com/product/${product.id}`;
+        : `https://toyque.com/product/${product.id}`;
 
     const textLines = [
-      "✨ *Ruha Aura Order Enquiry*",
+      "✨ *Toyque Order Enquiry*",
       "",
       `Hello! I would like to order:`,
       `• *Product*: ${product.name}`,
@@ -395,7 +395,7 @@ export function ProductDetailView({
                   }
                   className="text-xs font-bold uppercase tracking-[0.14em] text-[#8b3e55] hover:underline"
                 >
-                  {product.category?.name || "Ruha Aura"}
+                  {product.category?.name || "Toyque"}
                 </Link>
 
                 {!isOutOfStock ? (

@@ -9,7 +9,7 @@ export default function NotFound() {
       </div>
       <h1 className="text-3xl font-bold font-heading mb-2">Page Not Found</h1>
       <p className="text-sm text-muted-foreground max-w-md mb-6">
-        The page or resource you requested could not be located on Ruha Aura.
+        The page or resource you requested could not be located on Toyque.
       </p>
       <Link
         href="/"

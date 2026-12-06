@@ -179,7 +179,7 @@ export function RuhaAuraBill({
             <div className="flex justify-center mb-1">
               <Image
                 src="/logo.png"
-                alt="Ruha Aura"
+                alt="Toyque"
                 width={110}
                 height={35}
                 className="object-contain"
@@ -187,7 +187,7 @@ export function RuhaAuraBill({
               />
             </div>
             <p className="font-heading font-extrabold text-[12px] uppercase tracking-wider text-black">
-              Ruha Aura
+              Toyque
             </p>
             <p className="text-[9px] text-neutral-600">
               Children&apos;s Toys, Hair Accessories &amp; Jewellery
@@ -210,7 +210,7 @@ export function RuhaAuraBill({
               <div className="flex items-center gap-3">
                 <Image
                   src="/logo.png"
-                  alt="Ruha Aura"
+                  alt="Toyque"
                   width={140}
                   height={45}
                   className="object-contain"
@@ -218,7 +218,7 @@ export function RuhaAuraBill({
                 />
                 <div>
                   <h1 className="text-xl font-heading font-extrabold text-[#1F2421] tracking-tight uppercase">
-                    Ruha Aura
+                    Toyque
                   </h1>
                   <p className="text-[11px] font-medium text-neutral-600">
                     Children&apos;s Toys, Hair Accessories &amp; Jewellery
@@ -229,7 +229,7 @@ export function RuhaAuraBill({
                 <strong>Retail Store:</strong> 124 Express Avenue, Mount Road, Chennai, Tamil Nadu - 600002
               </p>
               <p className="text-[10px] text-neutral-500">
-                GSTIN: 33AAAAA0000A1Z5 • Phone: +91 98765 43210 • hello@ruhaaura.com
+                GSTIN: 33AAAAA0000A1Z5 • Phone: +91 98765 43210 • hello@toyque.com
               </p>
             </div>
 
@@ -397,7 +397,7 @@ export function RuhaAuraBill({
             ============================================================ */}
         <div className="text-center border-t border-neutral-300 pt-3 text-[9px] text-neutral-500 space-y-1">
           <p className="font-bold text-neutral-800 text-[10px]">
-            Thank you for shopping at Ruha Aura!
+            Thank you for shopping at Toyque!
           </p>
           <p>
             Toys, hair accessories, and jewellery are crafted and inspected with care.

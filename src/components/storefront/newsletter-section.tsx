@@ -10,7 +10,7 @@ interface NewsletterSectionProps {
 }
 
 export function NewsletterSection({
-  heading = "Join the Ruha Aura Circle",
+  heading = "Join the Toyque Circle",
   subheading = "Receive intimate previews of new toy drops, festive accessory launches, and special community discounts.",
 }: NewsletterSectionProps) {
   const [email, setEmail] = useState("");
@@ -35,7 +35,7 @@ export function NewsletterSection({
       const data = await res.json();
       if (res.ok) {
         setSubscribed(true);
-        toast.success(data.message || "Thank you for joining the Ruha Aura circle.");
+        toast.success(data.message || "Thank you for joining the Toyque circle.");
       } else {
         toast.error(data.error || "Subscription failed. Please try again.");
       }
@@ -64,7 +64,7 @@ export function NewsletterSection({
         {subscribed ? (
           <div className="mt-8 p-4 bg-[#F8F4EE] rounded-lg inline-flex items-center gap-2.5 text-[#1F2421] text-xs font-medium animate-fade-in-scale">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Welcome to the Ruha Aura circle. We look forward to sharing our joy with you.</span>
+            <span>Welcome to the Toyque circle. We look forward to sharing our joy with you.</span>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-8 max-w-md mx-auto">

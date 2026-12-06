@@ -25,7 +25,7 @@ export class WhatsAppAdapter implements ChannelAdapter {
         const map = Object.fromEntries(dbSettings.map((s) => [s.key, s.value]));
         token = token || map.whatsapp_access_token || "";
         phoneId = phoneId || map.whatsapp_phone_number_id || "";
-        verify = verify || map.whatsapp_verify_token || "ruha_aura_verify_token";
+        verify = verify || map.whatsapp_verify_token || "toyque_verify_token";
       } catch (err) {
         console.warn("[WhatsAppAdapter] Could not read DB credentials:", err);
       }
@@ -166,7 +166,7 @@ export class WhatsAppAdapter implements ChannelAdapter {
   verifyWebhook(req: Request): boolean {
     const url = new URL(req.url);
     const token = url.searchParams.get("hub.verify_token");
-    return token === (this.verifyToken || process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || "ruha_aura_webhook_verify_token");
+    return token === (this.verifyToken || process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || "toyque_webhook_verify_token");
   }
 
   parseIncomingWebhook(payload: unknown): IncomingMessagePayload[] {

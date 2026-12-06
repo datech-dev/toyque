@@ -256,7 +256,7 @@ export default function CheckoutPage() {
           {/* Centered Brand Logo */}
           <Link href="/" className="flex items-center justify-center">
             <span className="font-serif text-xl sm:text-2xl font-bold text-[#202321] tracking-tight">
-              Ruha Aura
+              Toyque
             </span>
           </Link>
 

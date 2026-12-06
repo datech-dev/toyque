@@ -9,8 +9,8 @@ interface InstagramGalleryProps {
 }
 
 export function InstagramGallery({
-  handle = "@ruhaaura.store",
-  url = "https://instagram.com/ruhaaura.store",
+  handle = "@toyque.store",
+  url = "https://instagram.com/toyque.store",
   images = [
     "/products/catalog/insta_1.webp",
     "/products/catalog/insta_2.webp",
@@ -53,7 +53,7 @@ export function InstagramGallery({
             >
               <Image
                 src={imgUrl}
-                alt={`Ruha Aura Moment ${idx + 1}`}
+                alt={`Toyque Moment ${idx + 1}`}
                 fill
                 sizes="(max-width: 768px) 50vw, 25vw"
                 className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
@@ -76,7 +76,7 @@ export function InstagramGallery({
             className="inline-flex items-center gap-2 border border-[#202321] text-[#202321] px-6 py-3 rounded-xl text-xs font-bold tracking-wider uppercase hover:bg-[#202321] hover:text-white transition-all shadow-2xs"
           >
             <InstagramIcon className="w-4 h-4" />
-            <span>Visit @ruhaaura.store</span>
+            <span>Visit @toyque.store</span>
           </a>
         </div>
       </div>

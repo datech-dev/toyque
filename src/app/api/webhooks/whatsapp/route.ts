@@ -5,7 +5,7 @@ import { processIncomingWebhookMessage } from "@/services/conversation.service";
 import crypto from "crypto";
 
 /**
- * WhatsApp Cloud API Webhook Endpoint for Ruha Aura
+ * WhatsApp Cloud API Webhook Endpoint for Toyque
  * GET: Webhook verification with Meta
  * POST: Receive real-time incoming WhatsApp messages & delivery receipts
  */
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const dbSetting = await prisma.businessSetting.findUnique({
       where: { key: "whatsapp_verify_token" },
     });
-    verifyToken = dbSetting?.value || "ruha_aura_webhook_verify_token";
+    verifyToken = dbSetting?.value || "toyque_webhook_verify_token";
   }
 
   if (mode === "subscribe" && token === verifyToken) {

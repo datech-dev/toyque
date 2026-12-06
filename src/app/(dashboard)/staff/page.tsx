@@ -6,7 +6,7 @@ import { UserRole } from "@prisma/client";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Staff Administration & RBAC | Ruha Aura",
+  title: "Staff Administration & RBAC | Toyque",
 };
 
 interface StaffPageProps {

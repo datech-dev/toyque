@@ -49,7 +49,7 @@ export default async function OrderConfirmationPage({ params }: OrderConfirmatio
               Order Confirmed
             </h1>
             <p className="text-xs sm:text-sm text-stone-600 mt-2">
-              Your Ruha Aura order has been placed successfully and is being prepped for dispatch.
+              Your Toyque order has been placed successfully and is being prepped for dispatch.
             </p>
           </div>
 
@@ -127,7 +127,7 @@ export default async function OrderConfirmationPage({ params }: OrderConfirmatio
 
           <div className="pt-4 text-xs text-stone-500 flex items-center justify-center gap-1.5">
             <Phone className="w-3.5 h-3.5" />
-            <span>Questions regarding this order? Contact Ruha Aura concierge: +91 98765 43210</span>
+            <span>Questions regarding this order? Contact Toyque concierge: +91 98765 43210</span>
           </div>
         </div>
       </div>

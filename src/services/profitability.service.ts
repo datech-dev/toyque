@@ -27,7 +27,7 @@ export interface ProjectedMarginSummary {
 }
 
 /**
- * Ruha Aura Financial & Profitability Service
+ * Toyque Financial & Profitability Service
  * Grounded strictly in fulfillment movements (dispatched_at IS NOT NULL or cogs_dispatched > 0).
  * Orders with recorded dispatch remain permanently visible in reporting even when
  * transitioning to RETURN_PENDING, RETURNED, or post-dispatch cancellation.

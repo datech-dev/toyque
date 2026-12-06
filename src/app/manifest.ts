@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Ruha Aura",
-    short_name: "Ruha Aura",
+    name: "Toyque",
+    short_name: "Toyque",
     description: "Playful luxury children's toys, hair accessories & jewellery",
     start_url: "/",
     display: "standalone",

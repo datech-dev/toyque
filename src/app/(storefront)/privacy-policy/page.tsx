@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "Privacy Policy | Ruha Aura",
-  description: "Privacy policy for Ruha Aura customer information, secure payment handling, and e-commerce shopping.",
+  title: "Privacy Policy | Toyque",
+  description: "Privacy policy for Toyque customer information, secure payment handling, and e-commerce shopping.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -50,7 +50,7 @@ export default function PrivacyPolicyPage() {
               4. Contact Our Data Protection Team
             </h2>
             <p>
-              If you have any questions or wish to request data deletion, contact us at <strong>hello@ruhaaura.com</strong>.
+              If you have any questions or wish to request data deletion, contact us at <strong>hello@toyque.com</strong>.
             </p>
           </section>
         </div>

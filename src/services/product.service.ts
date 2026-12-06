@@ -9,7 +9,7 @@ import { logAudit } from "./audit.service";
 import { generateUniqueSku, getNextSequentialSku } from "./barcode.service";
 
 /**
- * Product & Variant Catalog Service for Ruha Aura (Finished Goods)
+ * Product & Variant Catalog Service for Toyque (Finished Goods)
  */
 
 export async function createCategory(name: string, description?: string) {

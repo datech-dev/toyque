@@ -4,7 +4,7 @@ import { Bell, CheckCircle2, AlertCircle, MessageSquare } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "WhatsApp & Outbox Notifications | Ruha Aura",
+  title: "WhatsApp & Outbox Notifications | Toyque",
 };
 
 export default async function NotificationsPage() {

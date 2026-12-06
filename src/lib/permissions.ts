@@ -1,7 +1,7 @@
 import { UserRole } from "@prisma/client";
 
 /**
- * All available permissions in Ruha Aura.
+ * All available permissions in Toyque.
  * Format: "module.action"
  */
 export const PERMISSIONS = {
@@ -59,7 +59,7 @@ export const PERMISSIONS = {
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
 /**
- * Default permissions per role in Ruha Aura:
+ * Default permissions per role in Toyque:
  * - OWNER: All permissions.
  * - ADMIN: Operations, inventory, catalog, returns, orders, reports.
  * - STAFF: Daily operations (orders, packing, returns check-in, pos, basic catalog/inventory view).

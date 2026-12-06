@@ -420,7 +420,7 @@ export async function getBarcodePrintData(
 
     labels.push({
       variantId: v.id,
-      brand: "RUHA AURA",
+      brand: "TOYQUE",
       productName: v.product.name,
       variantName: v.variantName,
       sku: v.sku,

@@ -7,7 +7,7 @@ import { ChevronRight, SlidersHorizontal, ArrowLeft, ArrowRight } from "lucide-r
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Shop All Collections | Ruha Aura",
+  title: "Shop All Collections | Toyque",
   description:
     "Explore our collection of non-toxic wooden toys, gentle hair accessories, and waterproof 18K anti-tarnish jewellery.",
 };

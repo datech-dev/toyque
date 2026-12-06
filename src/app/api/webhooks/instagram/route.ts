@@ -5,7 +5,7 @@ import { processIncomingWebhookMessage } from "@/services/conversation.service";
 import crypto from "crypto";
 
 /**
- * Instagram Direct Graph API Webhook Endpoint for Ruha Aura
+ * Instagram Direct Graph API Webhook Endpoint for Toyque
  * GET: Webhook verification with Meta
  * POST: Receive real-time customer DMs and story mentions
  */
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const dbSetting = await prisma.businessSetting.findUnique({
       where: { key: "instagram_verify_token" },
     });
-    verifyToken = dbSetting?.value || "ruha_aura_webhook_verify_token";
+    verifyToken = dbSetting?.value || "toyque_webhook_verify_token";
   }
 
   if (mode === "subscribe" && token === verifyToken) {

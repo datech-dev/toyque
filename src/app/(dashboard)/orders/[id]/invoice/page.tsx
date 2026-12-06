@@ -5,7 +5,7 @@ import { RuhaAuraBill, BillData } from "@/components/billing/ruha-aura-bill";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Tax Invoice & Bill | Ruha Aura",
+  title: "Tax Invoice & Bill | Toyque",
   description: "Official printable invoice and customer receipt",
 };
 

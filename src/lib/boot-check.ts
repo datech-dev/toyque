@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 
 /**
- * Fail-Fast Boot Verification — Ruha Aura
+ * Fail-Fast Boot Verification — Toyque
  * Verifies essential environment variables and directory structure on startup.
  */
 export function verifyBootRequirements(): void {

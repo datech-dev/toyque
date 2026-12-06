@@ -8,7 +8,7 @@ import { OrderChannel } from "@prisma/client";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Channel Profitability & Financial Reports | Ruha Aura",
+  title: "Channel Profitability & Financial Reports | Toyque",
 };
 
 export default async function ReportsPage() {

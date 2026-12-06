@@ -108,7 +108,7 @@ export function InstagramSyncCard({ initialData, className }: InstagramSyncCardP
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-bold font-heading text-[#202321] truncate">
-                  {isConnected ? (account?.name || "Ruha Aura") : "Instagram Live Sync"}
+                  {isConnected ? (account?.name || "Toyque") : "Instagram Live Sync"}
                 </span>
 
                 {isConnected && account?.username && (
@@ -431,7 +431,7 @@ export function InstagramSyncCard({ initialData, className }: InstagramSyncCardP
 
             {/* Modal Footer */}
             <div className="px-5 py-3 border-t border-[#EAE4DC] bg-[#FAF8F5] flex items-center justify-between text-xs text-slate-500">
-              <span>Channel: Official Ruha Aura Instagram (@{account?.username || "ruhaaura.store"})</span>
+              <span>Channel: Official Toyque Instagram (@{account?.username || "toyque.store"})</span>
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="px-3.5 py-1.5 rounded-lg bg-white border border-[#EAE4DC] text-[#202321] hover:bg-[#FAF6F0] font-medium transition-colors"

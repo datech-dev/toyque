@@ -42,7 +42,7 @@ async function deliverResetCode(params: {
 }): Promise<{ delivered: boolean; channel?: "email" | "whatsapp" }> {
   // 1. Try Resend Email if configured
   const resendKey = process.env.RESEND_API_KEY?.trim();
-  const fromEmail = process.env.RESEND_FROM_EMAIL?.trim() || "Ruha Aura <no-reply@ruhaaura.com>";
+  const fromEmail = process.env.RESEND_FROM_EMAIL?.trim() || "Toyque <no-reply@toyque.com>";
   if (resendKey) {
     try {
       const res = await fetch("https://api.resend.com/emails", {
@@ -54,8 +54,8 @@ async function deliverResetCode(params: {
         body: JSON.stringify({
           from: fromEmail,
           to: [params.email],
-          subject: "Ruha Aura — Password Reset Verification Code",
-          text: `Hello ${params.name},\n\nYour Ruha Aura password reset code is: ${params.code}\n\nThis code expires in 15 minutes. If you did not request a reset, you can safely ignore this message.`,
+          subject: "Toyque — Password Reset Verification Code",
+          text: `Hello ${params.name},\n\nYour Toyque password reset code is: ${params.code}\n\nThis code expires in 15 minutes. If you did not request a reset, you can safely ignore this message.`,
         }),
       });
       if (res.ok) {
@@ -94,7 +94,7 @@ async function deliverResetCode(params: {
             to: targetPhone,
             type: "text",
             text: {
-              body: `Ruha Aura password reset code: ${params.code}. Valid for 15 minutes. Do not share this code with anyone.`,
+              body: `Toyque password reset code: ${params.code}. Valid for 15 minutes. Do not share this code with anyone.`,
             },
           }),
         });
