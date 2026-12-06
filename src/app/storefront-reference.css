@@ -4,18 +4,18 @@
    ======================================================== */
 
 :root {
-  --cream: #fbf7f0;
-  --paper: #fffcf6;
-  --plum: #460329;
-  --plum-dark: #32021d;
-  --ink: #3e2934;
-  --copper: #c58b72;
-  --blush: #efddd5;
-  --line: #e3d7cd;
-  --muted-brand: #968078;
-  --warm-gray: #6b635b;
-  --espresso: #2c1620;
-  --border: #ebdcd0;
+  --cream: #fffdf7;
+  --paper: #fff9ec;
+  --plum: #5e2bff;
+  --plum-dark: #4318d1;
+  --ink: #2a2438;
+  --copper: #ff4d8d;
+  --blush: #ffe3ec;
+  --line: #e8e2f7;
+  --muted-brand: #7b6f93;
+  --warm-gray: #5f5873;
+  --espresso: #231942;
+  --border: #e8e2f7;
   --serif: 'Cormorant Garamond', Georgia, serif;
   --sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -29,35 +29,35 @@
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #9d5d6e;
+  color: #ff4d8d;
   margin-bottom: 12px;
 }
 
 .ref-eyebrow-plum {
-  color: #460329;
+  color: #5e2bff;
 }
 
 /* Buttons */
 .button-plum {
-  background: var(--plum);
+  background: linear-gradient(135deg, #ff4d8d 0%, #7c3aed 100%);
   color: #ffffff;
   padding: 13px 26px;
-  border-radius: 6px;
+  border-radius: 9999px;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  box-shadow: 0 4px 16px rgba(70, 3, 41, 0.22);
+  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.28);
   transition: all 0.25s ease;
   border: none;
   cursor: pointer;
 }
 .button-plum:hover {
-  background: #6c2348;
+  background: linear-gradient(135deg, #ff2e79 0%, #6d28d9 100%);
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(70, 3, 41, 0.32);
+  box-shadow: 0 8px 24px rgba(255, 77, 141, 0.35);
 }
 
 /* ========================================================
@@ -466,8 +466,8 @@
    ======================================================== */
 .category-bubbles-section {
   padding: 44px 20px 44px;
-  background: #ffffff;
-  border-bottom: 1px solid #eee5db;
+  background: linear-gradient(180deg, #ffffff 0%, #fff9e6 100%);
+  border-bottom: 1px solid #f3e8ff;
   text-align: center;
 }
 .category-bubbles-header {
@@ -519,14 +519,20 @@
   height: 92px;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid #e7ded4;
-  background: #f3ede6;
-  box-shadow: 0 6px 18px rgba(70, 3, 41, 0.06);
-  transition: border-color 0.25s, box-shadow 0.25s;
+  border: 3px solid #ffd166;
+  background: #fff3b0;
+  box-shadow: 0 8px 20px rgba(94, 43, 255, 0.1);
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
 }
+.bubbles-wrap > div:nth-child(6n+1) .bubble-avatar { border-color: #ff6b9d; background: #ffe5ec; }
+.bubbles-wrap > div:nth-child(6n+2) .bubble-avatar { border-color: #ffb703; background: #fff3b0; }
+.bubbles-wrap > div:nth-child(6n+3) .bubble-avatar { border-color: #06d6a0; background: #d8f3dc; }
+.bubbles-wrap > div:nth-child(6n+4) .bubble-avatar { border-color: #00b4d8; background: #caf0f8; }
+.bubbles-wrap > div:nth-child(6n+5) .bubble-avatar { border-color: #9b5de5; background: #ebd8ff; }
+.bubbles-wrap > div:nth-child(6n+6) .bubble-avatar { border-color: #ff7a00; background: #ffe8d6; }
 .bubble-item:hover .bubble-avatar {
   border-color: var(--plum);
-  box-shadow: 0 10px 24px rgba(70, 3, 41, 0.12);
+  box-shadow: 0 12px 26px rgba(94, 43, 255, 0.22);
 }
 .bubble-avatar img {
   width: 100%;
@@ -1199,9 +1205,10 @@
    MODERN 4-COLUMN FOOTER
    ======================================================== */
 .footer-modern {
-  background: #200615;
-  color: #eedcd0;
-  padding: 32px 24px 18px;
+  background: linear-gradient(135deg, #2b1055 0%, #431870 50%, #1d2d6e 100%);
+  color: #f3e8ff;
+  padding: 36px 24px 20px;
+  border-top: 4px solid #ff4d8d;
 }
 .footer-modern-grid {
   max-width: 1240px;

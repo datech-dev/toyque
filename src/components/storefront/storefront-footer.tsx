@@ -41,14 +41,15 @@ export function StorefrontFooter() {
       <div className="footer-modern-grid">
         {/* Col 1: Brand Info */}
         <div className="footer-col-brand">
-          <div className="bg-white/95 rounded-lg px-2.5 py-1.5 shadow-sm inline-flex items-center mb-2.5">
-            <div className="relative w-28 h-7 flex items-center">
+          <div className="bg-white/95 rounded-xl px-3 py-2 shadow-sm inline-flex items-center mb-3">
+            <div className="relative w-36 h-10 flex items-center">
               <Image
-                src="/images/logo.png"
+                src="/images/toyque-logo.png"
                 alt="Toyque logo"
                 fill
-                sizes="112px"
+                sizes="144px"
                 className="object-contain object-left"
+                unoptimized
               />
             </div>
           </div>

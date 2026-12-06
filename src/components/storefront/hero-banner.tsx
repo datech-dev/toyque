@@ -76,15 +76,19 @@ export function HeroBanner({
 
   return (
     <div id="home">
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#FBF6F1] via-[#F7E8EC]/65 to-[#FAF4ED] border-b border-[#ebdcd0]">
-        {/* Subtle ambient radial accents */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#FFF0F6] via-[#FFF9DB] to-[#E6FCF5] border-b border-[#E9D8FD]">
+        {/* Playful colourful ambient radial accents */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#F7E8EC] blur-3xl opacity-70"
+          className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#FF8FAB]/45 blur-3xl opacity-80"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-[#EFE3D2] blur-3xl opacity-50"
+          className="pointer-events-none absolute top-1/3 left-1/2 w-80 h-80 rounded-full bg-[#FFD166]/45 blur-3xl opacity-75"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-[#72EFDD]/45 blur-3xl opacity-80"
         />
 
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 py-10 md:py-14 lg:py-16 relative z-10">
@@ -117,7 +121,9 @@ export function HeroBanner({
               >
                 Small treasures.
                 <br />
-                <em className="italic font-normal text-[#8b3e55]">Everyday elegance.</em>
+                <em className="italic font-semibold text-transparent bg-clip-text bg-gradient-to-r from-[#FF4D8D] via-[#7C3AED] to-[#00B4D8]">
+                  Playful everyday joy.
+                </em>
               </motion.h1>
 
               <motion.p
@@ -139,7 +145,7 @@ export function HeroBanner({
                 <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
                   <Link
                     href={ctaLink}
-                    className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#460329] hover:bg-[#6c2348] text-white text-sm font-semibold shadow-md shadow-[#460329]/20 transition-colors"
+                    className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-gradient-to-r from-[#FF4D8D] to-[#7C3AED] hover:from-[#FF2E79] hover:to-[#6D28D9] text-white text-sm font-semibold shadow-lg shadow-[#7C3AED]/25 transition-all"
                   >
                     <span>{ctaText}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -148,10 +154,10 @@ export function HeroBanner({
 
                 <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
                   <Link
-                    href="/shop?category=jewellery"
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-[#FAF4ED] text-[#460329] border border-[#d9c7bc] text-sm font-semibold transition-colors shadow-2xs"
+                    href="/shop?category=kids-toys"
+                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#FFF3B0] hover:bg-[#FFE066] text-[#231942] border border-[#FFD166] text-sm font-semibold transition-colors shadow-2xs"
                   >
-                    <span>Shop Jewellery</span>
+                    <span>Shop Kids&apos; Toys</span>
                   </Link>
                 </motion.div>
               </motion.div>
@@ -279,15 +285,15 @@ export function HeroBanner({
         </div>
       </section>
 
-      {/* Smooth Infinite Animated Brand Marquee */}
-      <div className="bg-[#200615] text-[#f7eee7] py-2.5 overflow-hidden border-b border-[#3a1228]">
+              {/* Smooth Infinite Animated Brand Marquee */}
+      <div className="bg-gradient-to-r from-[#6C2BD9] via-[#FF4D8D] to-[#FF8A00] text-white py-2.5 overflow-hidden">
         <div className="flex w-max animate-[marquee_28s_linear_infinite] hover:[animation-play-state:paused]">
           {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
             <div key={idx} className="flex items-center gap-6 px-6 whitespace-nowrap">
-              <span className="text-[11px] font-medium tracking-[0.14em] uppercase">
+              <span className="text-[11px] font-semibold tracking-[0.14em] uppercase">
                 {item}
               </span>
-              <span className="text-[#C6A66B] text-xs" aria-hidden="true">
+              <span className="text-[#FFE066] text-xs" aria-hidden="true">
                 ✦
               </span>
             </div>

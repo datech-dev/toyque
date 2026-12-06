@@ -196,10 +196,11 @@ function LoginForm() {
       <div className="text-center">
         <div className="inline-flex items-center justify-center w-44 h-14 rounded-2xl overflow-hidden mb-3 relative bg-transparent">
           <Image
-            src="/images/logo.png"
+            src="/images/toyque-logo.png"
             alt="Toyque"
             fill
             className="object-contain"
+            unoptimized
             priority
             sizes="176px"
           />

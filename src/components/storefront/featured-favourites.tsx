@@ -136,8 +136,8 @@ export function FeaturedFavourites({ showcase, products = [] }: FeaturedFavourit
                   type="button"
                   className={`relative px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer border ${
                     isSelected
-                      ? "text-white border-[#8b3e55]"
-                      : "text-[#6b635b] bg-white border-[#ebdcd0] hover:border-[#8b3e55] hover:text-[#8b3e55]"
+                      ? "text-white border-[#7C3AED]"
+                      : "text-[#5F5873] bg-white border-[#E8E2F7] hover:border-[#FF4D8D] hover:text-[#FF4D8D]"
                   }`}
                   onClick={() => setActiveTab(tab.id)}
                   role="tab"
@@ -147,7 +147,7 @@ export function FeaturedFavourites({ showcase, products = [] }: FeaturedFavourit
                     <motion.span
                       layoutId="favActiveTabPill"
                       transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                      className="absolute inset-0 rounded-full bg-[#8b3e55] -z-0"
+                      className="absolute inset-0 rounded-full bg-gradient-to-r from-[#FF4D8D] to-[#7C3AED] -z-0"
                     />
                   )}
                   <span className="relative z-10">{tab.label}</span>

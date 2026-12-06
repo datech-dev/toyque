@@ -19,7 +19,7 @@ export function BrandStory() {
 
   return (
     <section
-      className="py-12 md:py-16 px-4 sm:px-6 bg-[#FAF4ED] border-b border-[#ebdcd0]"
+      className="py-12 md:py-16 px-4 sm:px-6 bg-gradient-to-b from-[#F0F7FF] via-[#FFF5FA] to-[#FFFDF5] border-b border-[#E8E2F7]"
       id="about"
     >
       <div className="max-w-[1240px] mx-auto space-y-10">
@@ -80,7 +80,7 @@ export function BrandStory() {
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.96 }}
                   type="submit"
-                  className="px-6 py-2.5 rounded-full bg-[#460329] hover:bg-[#6c2348] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#00B4D8] to-[#7C3AED] hover:from-[#0096C7] hover:to-[#6D28D9] text-white text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shadow-md shadow-[#7C3AED]/20"
                 >
                   Join the club
                 </motion.button>

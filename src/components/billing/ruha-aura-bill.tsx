@@ -178,7 +178,7 @@ export function RuhaAuraBill({
           <div className="text-center border-b border-black/20 pb-3 mb-3">
             <div className="flex justify-center mb-1">
               <Image
-                src="/logo.png"
+                src="/images/toyque-logo.png"
                 alt="Toyque"
                 width={110}
                 height={35}
@@ -209,7 +209,7 @@ export function RuhaAuraBill({
             <div className="space-y-1">
               <div className="flex items-center gap-3">
                 <Image
-                  src="/logo.png"
+                  src="/images/toyque-logo.png"
                   alt="Toyque"
                   width={140}
                   height={45}

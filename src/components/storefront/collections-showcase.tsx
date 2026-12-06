@@ -15,7 +15,7 @@ const WORLDS = [
     cta: "Shop Hair Edit",
     image: "/products/catalog/category_accessories.webp",
     alt: "Toyque handcrafted hair clips and bows",
-    cardBg: "bg-[#FAF0ED]",
+    cardBg: "bg-gradient-to-br from-[#FFE5EC] to-[#FFF5F8] border-[#FFB3C6]",
   },
   {
     eyebrow: "THE JEWELLERY EDIT",
@@ -27,7 +27,7 @@ const WORLDS = [
     cta: "Shop Jewellery",
     image: "/products/catalog/RA-BR-01-cover.webp",
     alt: "Toyque anti-tarnish bracelet and jewellery",
-    cardBg: "bg-[#FAF6EE]",
+    cardBg: "bg-gradient-to-br from-[#FFF8D6] to-[#FFFDF0] border-[#FFD166]",
   },
   {
     eyebrow: "FOR LITTLE HANDS",
@@ -39,7 +39,7 @@ const WORLDS = [
     cta: "Shop Kids' Toys",
     image: "/products/catalog/RA-TY-01-cover.webp",
     alt: "Toyque natural wooden sensory kids toys",
-    cardBg: "bg-[#F2F6EE]",
+    cardBg: "bg-gradient-to-br from-[#D8F3DC] to-[#E6FCF5] border-[#52B788]",
   },
 ];
 

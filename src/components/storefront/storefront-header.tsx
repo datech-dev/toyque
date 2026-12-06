@@ -135,6 +135,7 @@ export function StorefrontHeader() {
   return (
     <>
       <header className="ref-header">
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#FF4D8D] via-[#FFB703] via-[#06D6A0] to-[#00B4D8]" />
         <div className="ref-header-inner">
           {/* Mobile menu trigger */}
           <button
@@ -152,13 +153,14 @@ export function StorefrontHeader() {
             className="flex items-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] rounded-lg transition-opacity hover:opacity-90 py-0.5"
             aria-label="Toyque home"
           >
-            <div className="relative w-24 h-8 sm:w-36 sm:h-10 md:w-40 md:h-11 max-h-[48px] flex items-center shrink-0">
+            <div className="relative w-32 h-10 sm:w-44 sm:h-12 md:w-48 md:h-14 flex items-center shrink-0">
               <Image
-                src="/images/logo.png"
+                src="/images/toyque-logo.png"
                 alt="Toyque"
                 fill
-                sizes="(max-width: 640px) 96px, 160px"
+                sizes="(max-width: 640px) 128px, 192px"
                 className="object-contain object-left"
+                unoptimized
                 priority
               />
             </div>
@@ -378,13 +380,14 @@ export function StorefrontHeader() {
                   className="flex items-center py-1"
                   aria-label="Toyque Home"
                 >
-                  <div className="relative w-36 h-10 flex items-center">
+                  <div className="relative w-40 h-12 flex items-center">
                     <Image
-                      src="/images/logo.png"
+                      src="/images/toyque-logo.png"
                       alt="Toyque"
                       fill
-                      sizes="144px"
+                      sizes="160px"
                       className="object-contain object-left"
+                      unoptimized
                     />
                   </div>
                 </Link>

@@ -89,11 +89,12 @@ export function Topbar({ user }: TopbarProps) {
         >
           <div className="relative w-32 h-9 sm:w-36 sm:h-10 md:w-40 md:h-11 max-h-[48px] flex items-center">
             <Image
-              src="/images/logo.png"
+              src="/images/toyque-logo.png"
               alt="Toyque"
               fill
               sizes="(max-width: 640px) 128px, 160px"
               className="object-contain object-left"
+              unoptimized
               priority
             />
           </div>
