@@ -1,4 +1,4 @@
-name: Deploy Ruha Aura to VPS
+name: Deploy Toyque to VPS
 
 on:
   push:
@@ -7,14 +7,14 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy-ruha-aura-production
+  group: deploy-toyque-production
   cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy latest master to Hostinger/VPS via SSH
+      - name: Deploy latest master to VPS via SSH
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
@@ -32,7 +32,7 @@ jobs:
 
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" <<'ENDSSH'
             set -e
-            cd /var/www/ruha-aura
+            cd /var/www/toyque
 
             git fetch origin master
             git reset --hard origin/master
@@ -40,9 +40,9 @@ jobs:
             npm ci --no-audit --no-fund
             npx prisma migrate deploy
             npx prisma generate
-            NODE_OPTIONS="--max-old-space-size=1536" npm run build
+            NODE_OPTIONS="--max-old-space-size=1024" npm run build
 
-            pm2 restart /root/ruha-aura-ecosystem.config.cjs --update-env
+            pm2 restart /root/toyque-ecosystem.config.cjs --update-env
             pm2 save
           ENDSSH
 
