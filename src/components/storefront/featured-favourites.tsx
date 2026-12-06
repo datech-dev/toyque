@@ -33,19 +33,13 @@ interface FeaturedFavouritesProps {
 }
 
 const TABS = [
-  { id: "all", label: "All the lovely things", ctaLabel: "Explore all favourites", href: "/shop" },
-  { id: "jewellery", label: "Jewellery", ctaLabel: "Explore jewellery", href: "/shop?category=jewellery" },
-  { id: "accessories", label: "Hair accessories", ctaLabel: "Explore hair accessories", href: "/shop?category=hair-accessories" },
-  { id: "toys", label: "Kids' toys", ctaLabel: "Explore kids' toys", href: "/shop?category=kids-toys" },
-  { id: "sets", label: "Gift sets", ctaLabel: "Explore gift sets", href: "/shop?category=sets-combos" },
+  { id: "all", label: "All Toys", ctaLabel: "Explore all toys", href: "/shop" },
+  { id: "toys", label: "Kids' Toys", ctaLabel: "Explore kids' toys", href: "/shop?category=kids-toys" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
 
-const JEWELLERY_SLUGS = new Set(["earrings", "bracelets-bangles", "rings", "necklaces-pendants"]);
-const HAIR_SLUGS = new Set(["hair-clips", "scrunchies", "bow-collection"]);
 const TOYS_SLUGS = new Set(["kids-toys"]);
-const SETS_SLUGS = new Set(["sets-combos"]);
 
 export function FeaturedFavourites({ showcase, products = [] }: FeaturedFavouritesProps) {
   const [activeTab, setActiveTab] = useState<TabId>("all");
@@ -60,10 +54,7 @@ export function FeaturedFavourites({ showcase, products = [] }: FeaturedFavourit
     return products.filter((p) => {
       if (tab === "all") return true;
       const slug = p.category?.slug?.toLowerCase() || "";
-      if (tab === "jewellery") return JEWELLERY_SLUGS.has(slug);
-      if (tab === "accessories") return HAIR_SLUGS.has(slug);
       if (tab === "toys") return TOYS_SLUGS.has(slug);
-      if (tab === "sets") return SETS_SLUGS.has(slug);
       return true;
     });
   };

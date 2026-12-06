@@ -1,9 +1,9 @@
 module.exports = {
   apps: [
     {
-      name: "ruha-aura-web",
+      name: "toyque-web",
       script: "node_modules/next/dist/bin/next",
-      args: "start -p 3000",
+      args: "start -p 3030",
       cwd: "./",
       instances: "max",
       exec_mode: "cluster",
@@ -12,11 +12,11 @@ module.exports = {
       max_memory_restart: "1G",
       env: {
         NODE_ENV: "production",
-        PORT: 3000,
+        PORT: 3030,
       },
     },
     {
-      name: "ruha-aura-worker",
+      name: "toyque-worker",
       script: "node_modules/.bin/tsx",
       args: "scripts/run-outbox-worker.ts",
       cwd: "./",

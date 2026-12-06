@@ -6,39 +6,39 @@ import { ArrowRight, Check } from "lucide-react";
 
 const WORLDS = [
   {
-    eyebrow: "THE HAIR EDIT",
-    title: "Pretty little details",
+    eyebrow: "WOODEN CLASSICS",
+    title: "Timeless wooden play",
     description:
-      "Hand-finished claw clips, silk-satin scrunchies, and delicate pearl bows designed for snag-free, all-day comfort.",
-    highlights: ["Snag-free hold", "Acetate & satin", "Feather-light feel"],
-    href: "/shop?category=hair-accessories",
-    cta: "Shop Hair Edit",
-    image: "/products/catalog/category_accessories.webp",
-    alt: "Toyque handcrafted hair clips and bows",
+      "Natural solid beech wood puzzles, stacking blocks, and heirloom games finished with baby-safe, non-toxic water colours.",
+    highlights: ["Solid natural wood", "Rounded safe edges", "Montessori inspired"],
+    href: "/shop?category=kids-toys",
+    cta: "Shop Wooden Toys",
+    image: "/products/catalog/RA-TY-01-cover.webp",
+    alt: "Toyque natural wooden sensory kids toys",
     cardBg: "bg-gradient-to-br from-[#FFE5EC] to-[#FFF5F8] border-[#FFB3C6]",
   },
   {
-    eyebrow: "THE JEWELLERY EDIT",
-    title: "Timeless sparkle",
+    eyebrow: "SENSORY & LEARNING",
+    title: "Curious little minds",
     description:
-      "Waterproof, 18K anti-tarnish studs, layered bracelets, and dainty pendants crafted to shimmer effortlessly from desk to dinner.",
-    highlights: ["Anti-tarnish finish", "Skin-friendly", "Everyday elegance"],
-    href: "/shop?category=jewellery",
-    cta: "Shop Jewellery",
-    image: "/products/catalog/RA-BR-01-cover.webp",
-    alt: "Toyque anti-tarnish bracelet and jewellery",
+      "Hands-on sensory toys, memory builders, and tactile playthings designed to nurture early motor skills and joyful discovery.",
+    highlights: ["BPA-free & kid-safe", "Tactile discovery", "Screen-free fun"],
+    href: "/shop",
+    cta: "Shop Sensory Toys",
+    image: "/assets/kids-play-nursery.jpg",
+    alt: "Toyque sensory playroom toys",
     cardBg: "bg-gradient-to-br from-[#FFF8D6] to-[#FFFDF0] border-[#FFD166]",
   },
   {
-    eyebrow: "FOR LITTLE HANDS",
-    title: "Mindful play",
+    eyebrow: "GIFTING & PLAYTIME",
+    title: "Birthday & return gifts",
     description:
-      "Natural solid beech wood puzzles, memory games, and sensory busy books finished with baby-safe, non-toxic water colours.",
-    highlights: ["Solid natural wood", "Rounded safe edges", "Montessori inspired"],
-    href: "/shop?category=kids-toys",
-    cta: "Shop Kids' Toys",
-    image: "/products/catalog/RA-TY-01-cover.webp",
-    alt: "Toyque natural wooden sensory kids toys",
+      "Thoughtful play sets and keepsake toys wrapped ready for birthdays, milestones, and unforgettable everyday smiles.",
+    highlights: ["Gift-ready wrapping", "Party hamper options", "Hand-inspected quality"],
+    href: "/shop?sort=newest",
+    cta: "Shop Gift Picks",
+    image: "/assets/gift-story.jpg",
+    alt: "Toyque curated toy gift hampers",
     cardBg: "bg-gradient-to-br from-[#D8F3DC] to-[#E6FCF5] border-[#52B788]",
   },
 ];
@@ -69,7 +69,7 @@ export function CollectionsShowcase() {
             Three little worlds, curated with care.
           </h2>
           <p className="text-sm text-[#6b635b]">
-            Explore our signature hair accessories, anti-tarnish jewellery, and wooden toys built to delight.
+            Explore our signature wooden toys, sensory playthings, and joyful gift sets built to delight.
           </p>
         </motion.div>
 

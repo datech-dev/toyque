@@ -4,14 +4,12 @@ export interface MainMenuItem {
 }
 
 export const DEFAULT_MAIN_MENU: MainMenuItem[] = [
-  { label: "Shop all", href: "/shop" },
-  { label: "Hair accessories", href: "/shop?category=hair-accessories" },
-  { label: "Jewellery", href: "/shop?category=jewellery" },
-  { label: "Kids' toys", href: "/shop?category=kids-toys" },
-  { label: "Earring sets", href: "/shop?category=earrings" },
-  { label: "Scrunchies", href: "/shop?category=scrunchies" },
-  { label: "New arrivals", href: "/shop?sort=newest" },
+  { label: "Shop All Toys", href: "/shop" },
+  { label: "Kids' Toys", href: "/shop?category=kids-toys" },
+  { label: "New Arrivals", href: "/shop?sort=newest" },
   { label: "Our Story", href: "/#about" },
+  { label: "Track Order", href: "/track-order" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export function parseMainMenu(raw?: string | null): MainMenuItem[] {

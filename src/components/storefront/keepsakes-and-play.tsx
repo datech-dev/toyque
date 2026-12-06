@@ -51,7 +51,7 @@ export function KeepsakesAndPlay() {
           >
             <div className="keepsake-image">
               <img
-                src="https://media.yentto.com/products/ruha_aura/raec-27-1.webp"
+                src="/products/catalog/RA-TY-01-cover.webp"
                 alt="Minimalist Stud and Earring Sets"
                 width={600}
                 height={570}
@@ -77,7 +77,7 @@ export function KeepsakesAndPlay() {
           >
             <div className="keepsake-image">
               <img
-                src="https://media.yentto.com/products/ruha_aura/raha49-1.webp"
+                src="/assets/kids-play-nursery.jpg"
                 alt="Cloud-Soft Satin Scrunchies"
                 width={600}
                 height={570}

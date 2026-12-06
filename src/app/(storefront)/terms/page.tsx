@@ -1,6 +1,6 @@
 export const metadata = {
   title: "Terms and Conditions | Toyque",
-  description: "Terms and conditions governing purchases of toys, hair accessories, and jewellery at Toyque.",
+  description: "Terms and conditions governing purchases of children's toys and playful gifts at Toyque.",
 };
 
 export default function TermsPage() {

@@ -41,22 +41,16 @@ export default function CartPage() {
           Your Shopping Bag is Empty
         </h1>
         <p className="text-xs sm:text-sm text-slate-600 mt-2.5 max-w-md font-normal leading-relaxed">
-          Looks like you haven&apos;t added any creations yet. Explore our handcrafted hair accessories, waterproof jewellery, and child-safe toys.
+          Looks like you haven&apos;t added any toys yet. Explore our handcrafted wooden toys, sensory puzzles, and child-safe playsets.
         </p>
 
         {/* Quick Discovery Pills */}
         <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
           <Link
-            href="/shop?category=hair-clips"
+            href="/shop"
             className="px-4 py-2 rounded-full bg-white border border-[#EAE4DC] text-xs font-semibold text-[#202321] hover:border-[#B38B45] hover:text-[#B38B45] transition-colors shadow-2xs"
           >
-            Hair Clips
-          </Link>
-          <Link
-            href="/shop?category=scrunchies"
-            className="px-4 py-2 rounded-full bg-white border border-[#EAE4DC] text-xs font-semibold text-[#202321] hover:border-[#B38B45] hover:text-[#B38B45] transition-colors shadow-2xs"
-          >
-            Scrunchies
+            All Toys
           </Link>
           <Link
             href="/shop?category=kids-toys"
@@ -65,10 +59,10 @@ export default function CartPage() {
             Kids&apos; Toys
           </Link>
           <Link
-            href="/shop?category=earrings"
+            href="/shop?sort=newest"
             className="px-4 py-2 rounded-full bg-white border border-[#EAE4DC] text-xs font-semibold text-[#202321] hover:border-[#B38B45] hover:text-[#B38B45] transition-colors shadow-2xs"
           >
-            18K Jewellery
+            New Arrivals
           </Link>
         </div>
 

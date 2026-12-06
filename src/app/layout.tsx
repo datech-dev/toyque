@@ -6,19 +6,19 @@ import { DevIndicatorRemover } from "@/components/layout/dev-indicator-remover";
 
 export const metadata: Metadata = {
   title: {
-    default: "Toyque | Children's Toys, Hair Accessories & Jewellery",
+    default: "Toyque | Children's Toys & Playful Gifts",
     template: "%s | Toyque",
   },
   description:
-    "Discover Toyque — Playful luxury children's toys, handcrafted hair accessories, and elegant jewellery designed for joyful everyday moments.",
+    "Discover Toyque — Safe, joyful children's wooden toys, sensory puzzles, and playful gifts designed for curious little hands.",
   keywords: [
     "Toyque",
     "children's toys",
-    "hair accessories",
-    "hair clips",
-    "scrunchies",
-    "jewellery",
-    "kids fashion",
+    "kids toys",
+    "wooden toys",
+    "sensory toys",
+    "educational toys",
+    "kids gifts",
   ],
   icons: {
     icon: [

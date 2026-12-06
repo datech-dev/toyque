@@ -55,7 +55,7 @@ export function BrandStory() {
               Joy, in the <em className="italic font-normal text-[#964b63]">smallest things.</em>
             </h2>
             <p className="text-sm text-[#6b635b] leading-relaxed max-w-xl">
-              At Toyque, happiness lives in little everyday rituals &mdash; slipping on a satin bow before heading out, or watching little hands explore natural wooden puzzles. Every piece is hand-inspected and packed with care.
+              At Toyque, happiness lives in little everyday rituals &mdash; watching curious hands explore natural wooden puzzles, building imaginative worlds, and sharing screen-free playtime together. Every toy is hand-inspected and packed with care.
             </p>
 
             {/* Newsletter Invite integrated cleanly */}

@@ -1,6 +1,6 @@
 export const metadata = {
   title: "Returns & Refunds Policy | Toyque",
-  description: "Learn about Toyque's 7-day hassle-free return guarantees, exchange process, and refund timelines for toys, hair accessories, and jewellery.",
+  description: "Learn about Toyque's 7-day hassle-free return guarantees, exchange process, and refund timelines for children's toys and gifts.",
 };
 
 export default function ReturnsRefundsPage() {
@@ -35,7 +35,7 @@ export default function ReturnsRefundsPage() {
               2. Hygiene & Safety Exclusions
             </h2>
             <p>
-              For hygiene reasons, intimate hair scrunchies and pierced earrings that have been unsealed or worn cannot be returned unless received in a damaged or defective condition.
+              For safety and hygiene reasons, opened or used playsets that are missing parts cannot be returned unless received in a damaged or defective condition.
             </p>
           </section>
 

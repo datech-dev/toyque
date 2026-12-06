@@ -4,7 +4,7 @@ import { Sparkles, ShieldCheck, Heart, ArrowRight } from "lucide-react";
 
 export const metadata = {
   title: "About Toyque | Playful Elegance & Joyful Retail",
-  description: "Learn about Toyque's world of joyful children's toys, handcrafted hair accessories, and sparkling jewellery designed for childhood wonder.",
+  description: "Learn about Toyque's world of joyful children's wooden toys, sensory puzzles, and playful gifts designed for childhood wonder.",
 };
 
 export default function AboutPage() {
@@ -45,7 +45,7 @@ export default function AboutPage() {
               Toyque was born from a simple conviction: childhood should be filled with wholesome joy, tactile discovery, and whimsical beauty.
             </p>
             <p>
-              From handcrafted wooden developmental puzzles to buttery-soft satin scrunchies and delicate kid-safe jewellery, every product in our collection is curated with love and obsessive attention to quality.
+              From handcrafted wooden developmental puzzles to tactile sensory playthings and joyful gift sets, every product in our collection is curated with love and obsessive attention to quality.
             </p>
           </div>
 
@@ -70,7 +70,7 @@ export default function AboutPage() {
               100% Child-Safe Materials
             </h3>
             <p className="text-xs text-[#6B7280] font-light">
-              Every toy and hair accessory complies with stringent child-safe standards and BPA-free finishes.
+              Every toy complies with stringent child-safe standards and BPA-free finishes.
             </p>
           </div>
 
@@ -80,7 +80,7 @@ export default function AboutPage() {
               Handcrafted Charm
             </h3>
             <p className="text-xs text-[#6B7280] font-light">
-              Intricately detailed hair bows, gemstone clips, and delightful jewellery that inspire confidence.
+              Intricately detailed wooden puzzles, sensory sets, and playful gifts that spark curiosity.
             </p>
           </div>
 

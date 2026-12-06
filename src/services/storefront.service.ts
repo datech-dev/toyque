@@ -452,12 +452,12 @@ export async function getStorefrontConfig() {
       mobileImage: "/products/catalog/category_toys.webp",
     },
     signature: {
-      title: "Artisanal Charm & Gentle Touch",
+      title: "Playful Charm & Gentle Touch",
       subtitle: "Safe, Eco-Conscious & Made to Cherish",
-      description: "From open-ended wooden puzzles that ignite curiosity to gentle floral hair bows and hypoallergenic silver jewellery, Toyque brings warmth and elegance to everyday smiles.",
-      ctaText: "Explore Hair Accessories",
-      ctaLink: "/shop?category=hair-accessories",
-      image: "/products/catalog/category_accessories.webp",
+      description: "From open-ended wooden puzzles that ignite curiosity to tactile sensory playthings and educational games, Toyque brings warmth and joy to everyday childhood smiles.",
+      ctaText: "Explore Kids' Toys",
+      ctaLink: "/shop?category=kids-toys",
+      image: "/products/catalog/RA-TY-01-cover.webp",
     },
     story: {
       heading: "Rooted in Wonder, Crafted with Love",
@@ -486,7 +486,7 @@ export async function getStorefrontConfig() {
     },
     newsletter: {
       heading: "Join the Toyque Circle",
-      subheading: "Receive early access to limited toy drops, festive accessory launches, and special community discounts.",
+      subheading: "Receive early access to limited toy drops, festive play launches, and special community discounts.",
     },
   };
 }

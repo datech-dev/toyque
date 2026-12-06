@@ -70,10 +70,10 @@ export function RuhaAuraBill({
           body * {
             visibility: hidden;
           }
-          #ruha-aura-printable-bill, #ruha-aura-printable-bill * {
+          #toyque-printable-bill, #toyque-printable-bill * {
             visibility: visible;
           }
-          #ruha-aura-printable-bill {
+          #toyque-printable-bill {
             position: absolute;
             left: 0;
             top: 0;
@@ -161,7 +161,7 @@ export function RuhaAuraBill({
 
       {/* Printable Bill Paper Container */}
       <div
-        id="ruha-aura-printable-bill"
+        id="toyque-printable-bill"
         className={`bg-white text-black border border-neutral-200 rounded-xl shadow-md mx-auto transition-all ${printFormat === "thermal"
             ? "max-w-[80mm] p-4 text-[11px] leading-tight"
             : "max-w-3xl p-8 text-xs leading-normal"
@@ -187,7 +187,7 @@ export function RuhaAuraBill({
               Toyque
             </p>
             <p className="text-[9px] text-neutral-600">
-              Children&apos;s Toys, Hair Accessories &amp; Jewellery
+              Children&apos;s Toys &amp; Playful Gifts
             </p>
             <p className="text-[9px] text-neutral-600 mt-0.5">
               124 Express Avenue, Chennai - 600002
@@ -218,7 +218,7 @@ export function RuhaAuraBill({
                     Toyque
                   </h1>
                   <p className="text-[11px] font-medium text-neutral-600">
-                    Children&apos;s Toys, Hair Accessories &amp; Jewellery
+                    Children&apos;s Toys &amp; Playful Gifts
                   </p>
                 </div>
               </div>
@@ -395,7 +395,7 @@ export function RuhaAuraBill({
             Thank you for shopping at Toyque!
           </p>
           <p>
-            Toys, hair accessories, and jewellery are crafted and inspected with care.
+            Toys and playful gifts are crafted and inspected with care.
             For exchange or returns, please bring this original bill within 7 days.
           </p>
           <p className="font-mono text-[8px] text-neutral-400">

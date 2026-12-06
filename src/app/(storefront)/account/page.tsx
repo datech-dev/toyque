@@ -246,7 +246,7 @@ export default async function AccountPage() {
                 No orders yet
               </h3>
               <p className="text-xs text-[#8c6e61] max-w-sm mx-auto mb-4">
-                You haven&apos;t placed any orders with this account yet. Discover handcrafted toys, hair clips, and jewellery.
+                You haven&apos;t placed any orders with this account yet. Discover handcrafted wooden toys, sensory puzzles, and playful gifts.
               </p>
               <Link
                 href="/shop"

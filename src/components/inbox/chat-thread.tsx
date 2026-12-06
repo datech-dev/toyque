@@ -411,7 +411,7 @@ export function ChatThread({
             type="button"
             onClick={() =>
               applyTemplate(
-                `Namaste! Thank you for reaching out to Toyque. How may I assist you with our handcrafted jewellery and hair accessories today?`
+                `Namaste! Thank you for reaching out to Toyque. How may I assist you with our children's toys and playful gifts today?`
               )
             }
             className="px-2.5 py-1 bg-[#FAF8F5] hover:bg-[#F3EBD8] border border-[#EAE4DC] rounded-lg text-[#202321] shrink-0 transition"

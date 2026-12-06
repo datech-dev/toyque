@@ -7,9 +7,9 @@ import { ChevronRight, SlidersHorizontal, ArrowLeft, ArrowRight } from "lucide-r
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Shop All Collections | Toyque",
+  title: "Shop All Toys | Toyque",
   description:
-    "Explore our collection of non-toxic wooden toys, gentle hair accessories, and waterproof 18K anti-tarnish jewellery.",
+    "Explore our collection of non-toxic wooden toys, sensory puzzles, and playful kids' gifts.",
 };
 
 interface ShopPageProps {
@@ -49,16 +49,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     getStorefrontCategories(),
   ]);
 
-  const VIRTUAL_CATEGORIES: Record<string, { name: string; description: string }> = {
-    jewellery: {
-      name: "Jewellery Collection",
-      description: "Waterproof 18K anti-tarnish earrings, bracelets, rings, and dainty necklaces crafted for everyday shine.",
-    },
-    "hair-accessories": {
-      name: "Hair Accessories",
-      description: "Gentle floral claw clips, satin scrunchies, and silk-ribbon bows designed for snag-free hold.",
-    },
-  };
+  const VIRTUAL_CATEGORIES: Record<string, { name: string; description: string }> = {};
 
   const activeCategory =
     categories.find((c) => c.slug === params.category) ||

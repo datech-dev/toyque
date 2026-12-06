@@ -26,7 +26,7 @@ export default async function NewProductPage() {
           Add New Finished Good
         </h1>
         <p className="text-xs text-muted-foreground">
-          Register a new toy, hair accessory, or jewellery product into your retail catalog.
+          Register a new children&apos;s toy or gift product into your retail catalog.
         </p>
       </div>
 

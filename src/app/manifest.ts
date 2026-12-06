@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Toyque",
     short_name: "Toyque",
-    description: "Playful luxury children's toys, hair accessories & jewellery",
+    description: "Safe, joyful children's wooden toys, sensory puzzles & playful gifts",
     start_url: "/",
     display: "standalone",
     background_color: "#FDFBF7",

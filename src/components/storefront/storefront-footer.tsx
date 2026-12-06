@@ -54,7 +54,7 @@ export function StorefrontFooter() {
             </div>
           </div>
           <p>
-            Handcrafted jewellery, hair accessories, and sensory kids&apos; toys crafted for everyday joy.
+            Safe, joyful wooden toys, sensory puzzles, and playful gifts crafted for curious little minds.
           </p>
         </div>
 
@@ -62,10 +62,9 @@ export function StorefrontFooter() {
         <div className="footer-col">
           <h4>Explore</h4>
           <ul>
-            <li><Link href="/shop">All Products</Link></li>
-            <li><Link href="/shop?category=jewellery">Jewellery</Link></li>
-            <li><Link href="/shop?category=hair-accessories">Hair Accessories</Link></li>
+            <li><Link href="/shop">All Toys</Link></li>
             <li><Link href="/shop?category=kids-toys">Kids&apos; Toys</Link></li>
+            <li><Link href="/shop?sort=newest">New Arrivals</Link></li>
             <li><Link href="/#about">Our Story</Link></li>
           </ul>
         </div>

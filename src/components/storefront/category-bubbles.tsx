@@ -12,40 +12,34 @@ interface CategoryBubbleItem {
 
 const BUBBLES: CategoryBubbleItem[] = [
   {
-    label: "Stud Earrings",
-    href: "/shop?category=earrings",
-    image: "/products/catalog/RA-ER-01-cover.webp",
-    alt: "Stud Earrings Sets",
-  },
-  {
-    label: "Hair Clips",
-    href: "/shop?category=hair-clips",
-    image: "/products/catalog/RA-CL-11-cover.webp",
-    alt: "Hair Claw Clips collection",
-  },
-  {
-    label: "Necklaces",
-    href: "/shop?category=necklaces-pendants",
-    image: "/products/catalog/RA-NK-01-cover.webp",
-    alt: "Anti-tarnish pendant necklaces",
-  },
-  {
-    label: "Bracelets",
-    href: "/shop?category=bracelets-bangles",
-    image: "/products/catalog/RA-BR-01-cover.webp",
-    alt: "Anti-tarnish bracelets and bangles",
-  },
-  {
-    label: "Silk Scrunchies",
-    href: "/shop?category=scrunchies",
-    image: "/products/catalog/RA-SC-01-cover.webp",
-    alt: "Satin Scrunchies collection",
+    label: "All Toys",
+    href: "/shop",
+    image: "/products/catalog/RA-TY-01-cover.webp",
+    alt: "All Kids' Toys at Toyque",
   },
   {
     label: "Kids' Toys",
     href: "/shop?category=kids-toys",
-    image: "/products/catalog/RA-TY-01-cover.webp",
+    image: "/assets/products/toys.png",
     alt: "Kids' toys collection",
+  },
+  {
+    label: "Wooden Play",
+    href: "/shop?search=wooden",
+    image: "/assets/kids-play-nursery.jpg",
+    alt: "Natural wooden playroom toys",
+  },
+  {
+    label: "New Arrivals",
+    href: "/shop?sort=newest",
+    image: "/assets/gift-story.jpg",
+    alt: "Newest Toyque arrivals",
+  },
+  {
+    label: "Gift Hampers",
+    href: "/shop?category=kids-toys",
+    image: "/assets/gift-story.jpg",
+    alt: "Curated toy gift hampers",
   },
 ];
 
@@ -61,7 +55,7 @@ export function CategoryBubbles() {
       >
         <span className="ref-eyebrow justify-center">EXPLORE OUR COLLECTIONS</span>
         <h2>A little something for everyone.</h2>
-        <p>Curated treasures crafted to elevate your style and brighten their play.</p>
+        <p>Safe, joyful toys crafted to spark imagination and brighten every playtime.</p>
       </motion.div>
 
       <div className="bubbles-wrap">

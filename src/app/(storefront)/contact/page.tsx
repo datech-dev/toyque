@@ -171,10 +171,9 @@ export default function ContactPage() {
                         onChange={(e) => setFormData({ ...formData, serviceType: e.target.value })}
                         className="w-full bg-[#FDFBF7] border border-[#EAE4DC] rounded p-3 text-xs text-[#1F2421] outline-none focus:border-[#D4AF37]"
                       >
-                        <option value="Children's Toys & Games">Children&apos;s Toys & Games</option>
-                        <option value="Hair Accessories & Clips">Hair Accessories & Clips</option>
-                        <option value="Handcrafted Jewellery">Handcrafted Jewellery</option>
-                        <option value="Return Gifts & Hampers">Birthday Return Gifts & Hampers</option>
+                        <option value="Children's Toys & Games">Children&apos;s Toys &amp; Games</option>
+                        <option value="Wooden & Sensory Toys">Wooden &amp; Sensory Toys</option>
+                        <option value="Return Gifts & Hampers">Birthday Return Gifts &amp; Hampers</option>
                         <option value="Order Tracking & Support">Order Tracking & Support</option>
                       </select>
                     </div>

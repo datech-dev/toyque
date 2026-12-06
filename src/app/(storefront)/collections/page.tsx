@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Categories & Collections | Toyque",
-  description: "Browse Children's Toys, Hair Accessories, and Jewellery categories.",
+  description: "Browse Children's Toys, Wooden Puzzles, and Sensory Play categories.",
 };
 
 export default async function CollectionsPage() {

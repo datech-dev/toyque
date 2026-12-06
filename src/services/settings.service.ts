@@ -20,7 +20,7 @@ export async function getBusinessSettings(): Promise<Record<string, string>> {
 
   const settingsMap: Record<string, string> = {
     store_name: "Toyque",
-    store_tagline: "Children's Toys, Hair Accessories & Jewellery",
+    store_tagline: "Children's Toys & Playful Gifts",
     phone: "+91 98765 43210",
     email: "hello@toyque.com",
     free_shipping_threshold: "999",

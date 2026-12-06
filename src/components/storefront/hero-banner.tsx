@@ -17,25 +17,7 @@ interface HeroSlide {
 
 const HERO_SLIDES: HeroSlide[] = [
   {
-    id: "curated",
-    tag: "The Toyque Edit",
-    title: "Hair Accessories & Keepsakes",
-    subtitle: "Snag-free satin bows, floral claw clips & plush treasures",
-    image: "/assets/hero-flatlay.jpg",
-    href: "/shop?category=hair-accessories",
-    cta: "Shop Hair Edit",
-  },
-  {
-    id: "jewellery",
-    tag: "Waterproof & Skin-Safe",
-    title: "18K Anti-Tarnish Jewellery",
-    subtitle: "Earrings, dainty pendants & charm bracelets made for daily glow",
-    image: "/products/catalog/RA-BR-01-cover.webp",
-    href: "/shop?category=jewellery",
-    cta: "Shop Jewellery",
-  },
-  {
-    id: "toys",
+    id: "wooden",
     tag: "Montessori Inspired",
     title: "Wooden Toys for Little Hands",
     subtitle: "Natural beech wood games & non-toxic sensory puzzles",
@@ -43,12 +25,30 @@ const HERO_SLIDES: HeroSlide[] = [
     href: "/shop?category=kids-toys",
     cta: "Shop Kids' Toys",
   },
+  {
+    id: "nursery",
+    tag: "The Toyque Edit",
+    title: "Playroom & Sensory Favourites",
+    subtitle: "Hands-on developmental toys crafted for curious young minds",
+    image: "/assets/kids-play-nursery.jpg",
+    href: "/shop",
+    cta: "Explore All Toys",
+  },
+  {
+    id: "gifting",
+    tag: "Birthday & Return Gifts",
+    title: "Curated Toy Gift Hampers",
+    subtitle: "Thoughtful keepsake toys wrapped ready for joyful celebrations",
+    image: "/assets/gift-story.jpg",
+    href: "/shop?sort=newest",
+    cta: "Shop New Arrivals",
+  },
 ];
 
 const MARQUEE_ITEMS = [
-  "Hand-Finished Hair Accessories",
-  "18K Anti-Tarnish Jewellery",
   "Child-Safe Wooden Toys",
+  "Montessori & Sensory Play",
+  "Non-Toxic Water Colours",
   "Free Shipping Over ₹499",
   "Pan-India Tracked Delivery",
   "Gift-Ready Packaging",
@@ -108,7 +108,7 @@ export function HeroBanner({
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#B38B45]" />
                 <span className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#460329]">
-                  Hair Accessories &middot; Jewellery &middot; Kids&apos; Toys
+                  Wooden Toys &middot; Sensory Play &middot; Kids&apos; Gifts
                 </span>
               </motion.div>
 
@@ -132,7 +132,7 @@ export function HeroBanner({
                 transition={{ delay: 0.22, duration: 0.5 }}
                 className="text-sm sm:text-base text-[#6e5760] leading-relaxed max-w-lg mb-7"
               >
-                Thoughtfully curated floral hair clips, waterproof 18K anti-tarnish jewellery, and natural wooden kids&apos; toys designed to elevate your style and brighten their play.
+                Thoughtfully curated wooden puzzles, sensory playthings, and educational kids&apos; toys designed to spark curiosity and brighten their play.
               </motion.p>
 
               {/* Animated CTA Buttons */}
@@ -172,7 +172,7 @@ export function HeroBanner({
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-[#8b3e55] shrink-0" />
                   <span className="text-[11px] font-medium text-[#5c3f47] leading-tight">
-                    Anti-Tarnish &amp; Kid-Safe
+                    100% Kid-Safe &amp; Non-Toxic
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
