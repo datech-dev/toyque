@@ -3,6 +3,7 @@ import Image from "next/image";
 import { formatCurrency } from "@/lib/utils";
 import { Eye, Edit3, ShoppingBag, Layers, AlertCircle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { DeleteProductButton } from "./DeleteProductButton";
 
 export interface ProductWithDetails {
   id: string;
@@ -211,13 +212,20 @@ export function ProductGrid({
                           <Eye className="w-3.5 h-3.5" />
                         </Link>
                         {canEdit && (
-                          <Link
-                            href={`/products/${product.id}/edit`}
-                            className="p-1.5 text-[#555] hover:text-[#B38B45] hover:bg-[#FAF4E7] rounded-md transition-colors"
-                            title="Edit Product"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </Link>
+                          <>
+                            <Link
+                              href={`/products/${product.id}/edit`}
+                              className="p-1.5 text-[#555] hover:text-[#B38B45] hover:bg-[#FAF4E7] rounded-md transition-colors"
+                              title="Edit Product"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </Link>
+                            <DeleteProductButton
+                              productId={product.id}
+                              productName={product.name}
+                              variant="icon"
+                            />
+                          </>
                         )}
                       </div>
                     </td>
@@ -338,13 +346,20 @@ export function ProductGrid({
                 <span>View</span>
               </Link>
               {canEdit && (
-                <Link
-                  href={`/products/${product.id}/edit`}
-                  className="flex-1 inline-flex items-center justify-center gap-1 h-7 rounded-lg text-xs font-medium text-[#202321] hover:bg-[#FAF4E7] border border-transparent hover:border-[#EAE4DC] transition-colors"
-                >
-                  <Edit3 className="w-3.5 h-3.5 text-[#B38B45]" />
-                  <span>Edit</span>
-                </Link>
+                <>
+                  <Link
+                    href={`/products/${product.id}/edit`}
+                    className="flex-1 inline-flex items-center justify-center gap-1 h-7 rounded-lg text-xs font-medium text-[#202321] hover:bg-[#FAF4E7] border border-transparent hover:border-[#EAE4DC] transition-colors"
+                  >
+                    <Edit3 className="w-3.5 h-3.5 text-[#B38B45]" />
+                    <span>Edit</span>
+                  </Link>
+                  <DeleteProductButton
+                    productId={product.id}
+                    productName={product.name}
+                    variant="card"
+                  />
+                </>
               )}
             </div>
           </div>

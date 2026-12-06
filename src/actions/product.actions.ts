@@ -13,6 +13,7 @@ import {
   updateProduct,
   deleteProduct,
   createCategory,
+  deleteCategory,
 } from "@/services/product.service";
 import { getNextSequentialSku } from "@/services/barcode.service";
 import { prisma } from "@/lib/prisma";
@@ -84,6 +85,8 @@ export async function deleteProductAction(id: string) {
   try {
     await deleteProduct(id, session.user.id);
     revalidatePath("/products");
+    revalidatePath("/shop");
+    revalidatePath("/");
     return { success: true };
   } catch (error) {
     console.error("Failed to delete product:", error);
@@ -114,6 +117,28 @@ export async function createCategoryAction(name: string, description?: string) {
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to create category.",
+    };
+  }
+}
+
+export async function deleteCategoryAction(id: string) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { success: false, error: "Unauthorized. Please sign in." };
+  }
+
+  try {
+    await deleteCategory(id, session.user.id);
+    revalidatePath("/products");
+    revalidatePath("/products/new");
+    revalidatePath("/shop");
+    revalidatePath("/");
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to delete category:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to delete category.",
     };
   }
 }

@@ -25,7 +25,7 @@ export default async function StorefrontLayout({
         />
 
         {/* SECTION 2: HEADER AND NAVIGATION */}
-        <StorefrontHeader />
+        <StorefrontHeader navLinks={config.mainMenu} />
 
         {/* MAIN CONTENT AREA */}
         <main className="flex-1 w-full overflow-x-clip">{children}</main>

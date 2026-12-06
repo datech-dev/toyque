@@ -10,19 +10,13 @@ import { useCart } from "@/context/cart-context";
 import { useWishlist } from "@/context/wishlist-context";
 import { CartDrawer } from "./cart-drawer";
 import { formatCurrency } from "@/lib/utils";
+import { DEFAULT_MAIN_MENU, MainMenuItem } from "@/lib/storefront-menu";
 
-const NAV_LINKS = [
-  { label: "Shop all", href: "/shop" },
-  { label: "Hair accessories", href: "/shop?category=hair-accessories" },
-  { label: "Jewellery", href: "/shop?category=jewellery" },
-  { label: "Kids' toys", href: "/shop?category=kids-toys" },
-  { label: "Earring sets", href: "/shop?category=earrings" },
-  { label: "Scrunchies", href: "/shop?category=scrunchies" },
-  { label: "New arrivals", href: "/shop?sort=newest" },
-  { label: "Our Story", href: "/#about" },
-];
+interface StorefrontHeaderProps {
+  navLinks?: MainMenuItem[];
+}
 
-export function StorefrontHeader() {
+export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = useSession();
@@ -168,7 +162,7 @@ export function StorefrontHeader() {
 
           {/* Desktop Navigation Links */}
           <nav className="ref-desktop-nav" aria-label="Main navigation">
-            {NAV_LINKS.map((link) => {
+            {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
                 <Link
@@ -445,7 +439,7 @@ export function StorefrontHeader() {
 
               {/* Navigation Links */}
               <nav className="space-y-1">
-                {NAV_LINKS.map((link) => (
+                {navLinks.map((link) => (
                   <Link
                     key={link.label}
                     href={link.href}

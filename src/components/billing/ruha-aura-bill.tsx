@@ -121,22 +121,20 @@ export function RuhaAuraBill({
             <button
               type="button"
               onClick={() => setPrintFormat("a4")}
-              className={`px-3 py-1 rounded-md font-semibold transition-colors ${
-                printFormat === "a4"
+              className={`px-3 py-1 rounded-md font-semibold transition-colors ${printFormat === "a4"
                   ? "bg-primary text-primary-foreground shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               A4 Tax Invoice
             </button>
             <button
               type="button"
               onClick={() => setPrintFormat("thermal")}
-              className={`px-3 py-1 rounded-md font-semibold transition-colors ${
-                printFormat === "thermal"
+              className={`px-3 py-1 rounded-md font-semibold transition-colors ${printFormat === "thermal"
                   ? "bg-primary text-primary-foreground shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               80mm POS Slip
             </button>
@@ -164,11 +162,10 @@ export function RuhaAuraBill({
       {/* Printable Bill Paper Container */}
       <div
         id="ruha-aura-printable-bill"
-        className={`bg-white text-black border border-neutral-200 rounded-xl shadow-md mx-auto transition-all ${
-          printFormat === "thermal"
+        className={`bg-white text-black border border-neutral-200 rounded-xl shadow-md mx-auto transition-all ${printFormat === "thermal"
             ? "max-w-[80mm] p-4 text-[11px] leading-tight"
             : "max-w-3xl p-8 text-xs leading-normal"
-        }`}
+          }`}
       >
         {/* ============================================================
             1. HEADER SECTION: Brand Logo & Business Details
@@ -256,11 +253,10 @@ export function RuhaAuraBill({
             2. CLIENT & ORDER OVERVIEW
             ============================================================ */}
         <div
-          className={`border-b border-black/15 pb-3 mb-4 ${
-            printFormat === "thermal"
+          className={`border-b border-black/15 pb-3 mb-4 ${printFormat === "thermal"
               ? "space-y-1 text-[9.5px]"
               : "grid grid-cols-2 gap-6 text-xs pb-4"
-          }`}
+            }`}
         >
           <div>
             <span className="font-bold uppercase tracking-wider text-[9px] text-neutral-500 block">
@@ -339,9 +335,8 @@ export function RuhaAuraBill({
             4. TOTALS & FINANCIAL SUMMARY
             ============================================================ */}
         <div
-          className={`border-t border-neutral-300 pt-3 mb-4 ${
-            printFormat === "thermal" ? "space-y-1.5 text-[10px]" : "grid grid-cols-2 gap-6 text-xs pt-4"
-          }`}
+          className={`border-t border-neutral-300 pt-3 mb-4 ${printFormat === "thermal" ? "space-y-1.5 text-[10px]" : "grid grid-cols-2 gap-6 text-xs pt-4"
+            }`}
         >
           {/* Left: Barcode for instant scanner returns / lookup */}
           <div className="flex flex-col items-center justify-center p-2 bg-neutral-50 border border-neutral-200 rounded-lg">

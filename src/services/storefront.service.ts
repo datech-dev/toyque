@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { parseMainMenu } from "@/lib/storefront-menu";
 import { Prisma, OrderChannel } from "@prisma/client";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { createOrder } from "./order.service";
@@ -430,7 +431,13 @@ export async function getBestSellers(limit = 8) {
 }
 
 export async function getStorefrontConfig() {
+  const menuSetting = await prisma.businessSetting.findUnique({
+    where: { key: "storefront_main_menu" },
+    select: { value: true },
+  });
+
   return {
+    mainMenu: parseMainMenu(menuSetting?.value),
     announcement: {
       enabled: true,
       text: "Free shipping on orders over ₹499 across India | Safe, gentle & handcrafted",

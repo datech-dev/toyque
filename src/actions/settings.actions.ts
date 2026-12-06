@@ -13,6 +13,7 @@ export async function updateBusinessSettingsAction(settings: Record<string, stri
   try {
     await updateBusinessSettings(settings, session.user.id);
     revalidatePath("/settings");
+    revalidatePath("/", "layout");
     return { success: true };
   } catch (error) {
     console.error("Error updating settings:", error);

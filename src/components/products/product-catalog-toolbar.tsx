@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   RotateCcw,
 } from "lucide-react";
+import { ManageCategoriesModal } from "./ManageCategoriesModal";
 
 export interface CategoryOption {
   id: string;
@@ -270,6 +271,9 @@ export function ProductCatalogToolbar({
         >
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
+
+        {/* Manage Categories Modal Trigger */}
+        <ManageCategoriesModal categories={categories} />
       </div>
 
       {isPending && (

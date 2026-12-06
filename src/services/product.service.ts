@@ -143,10 +143,15 @@ export async function getProductById(id: string) {
 
 export async function getCategories() {
   return await prisma.productCategory.findMany({
+    where: { isActive: true },
     orderBy: { sortOrder: "asc" },
     include: {
       _count: {
-        select: { products: true },
+        select: {
+          products: {
+            where: { isActive: true },
+          },
+        },
       },
     },
   });
@@ -304,4 +309,37 @@ export async function deleteProduct(id: string, actorId: string) {
   });
 
   return product;
+}
+
+export async function deleteCategory(id: string, actorId: string) {
+  const activeProductCount = await prisma.product.count({
+    where: { categoryId: id, isActive: true },
+  });
+
+  if (activeProductCount > 0) {
+    throw new Error(
+      `Cannot delete category with ${activeProductCount} active product(s). Delete or reassign those products first.`
+    );
+  }
+
+  const totalProductCount = await prisma.product.count({
+    where: { categoryId: id },
+  });
+
+  const category =
+    totalProductCount === 0
+      ? await prisma.productCategory.delete({ where: { id } })
+      : await prisma.productCategory.update({
+          where: { id },
+          data: { isActive: false },
+        });
+
+  await logAudit({
+    userId: actorId,
+    action: "delete",
+    entityType: "category",
+    entityId: id,
+  });
+
+  return category;
 }
