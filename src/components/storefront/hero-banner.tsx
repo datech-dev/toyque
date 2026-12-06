@@ -271,11 +271,10 @@ export function HeroBanner({
                       type="button"
                       onClick={() => setActiveSlide(idx)}
                       aria-label={`Show ${slide.title}`}
-                      className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                        isActive
+                      className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${isActive
                           ? "w-8 bg-[#460329]"
                           : "w-2.5 bg-[#d6c3b8] hover:bg-[#8b3e55]"
-                      }`}
+                        }`}
                     />
                   );
                 })}
@@ -285,7 +284,7 @@ export function HeroBanner({
         </div>
       </section>
 
-              {/* Smooth Infinite Animated Brand Marquee */}
+      {/* Smooth Infinite Animated Brand Marquee */}
       <div className="bg-gradient-to-r from-[#6C2BD9] via-[#FF4D8D] to-[#FF8A00] text-white py-2.5 overflow-hidden">
         <div className="flex w-max animate-[marquee_28s_linear_infinite] hover:[animation-play-state:paused]">
           {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (

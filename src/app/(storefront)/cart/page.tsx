@@ -107,9 +107,8 @@ export default function CartPage() {
           </div>
           <div className="w-full bg-[#FAF8F5] rounded-full h-2 overflow-hidden border border-[#EAE4DC]">
             <div
-              className={`h-full transition-all duration-500 rounded-full ${
-                isFreeShipping ? "bg-emerald-600" : "bg-[#B38B45]"
-              }`}
+              className={`h-full transition-all duration-500 rounded-full ${isFreeShipping ? "bg-emerald-600" : "bg-[#B38B45]"
+                }`}
               style={{ width: `${progressPercent}%` }}
             />
           </div>

@@ -120,8 +120,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                 {searchQuery
                   ? `Search: "${searchQuery}"`
                   : activeCategory
-                  ? activeCategory.name
-                  : "All Collections"}
+                    ? activeCategory.name
+                    : "All Collections"}
               </h1>
               <span className="text-xs text-slate-500 font-medium">
                 ({pagination.total} items)

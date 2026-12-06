@@ -125,11 +125,10 @@ export function FeaturedFavourites({ showcase, products = [] }: FeaturedFavourit
                 <button
                   key={tab.id}
                   type="button"
-                  className={`relative px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer border ${
-                    isSelected
+                  className={`relative px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer border ${isSelected
                       ? "text-white border-[#7C3AED]"
                       : "text-[#5F5873] bg-white border-[#E8E2F7] hover:border-[#FF4D8D] hover:text-[#FF4D8D]"
-                  }`}
+                    }`}
                   onClick={() => setActiveTab(tab.id)}
                   role="tab"
                   aria-selected={isSelected}

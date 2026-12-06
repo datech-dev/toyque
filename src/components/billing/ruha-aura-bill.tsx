@@ -122,8 +122,8 @@ export function RuhaAuraBill({
               type="button"
               onClick={() => setPrintFormat("a4")}
               className={`px-3 py-1 rounded-md font-semibold transition-colors ${printFormat === "a4"
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground"
+                ? "bg-primary text-primary-foreground shadow-2xs"
+                : "text-muted-foreground hover:text-foreground"
                 }`}
             >
               A4 Tax Invoice
@@ -132,8 +132,8 @@ export function RuhaAuraBill({
               type="button"
               onClick={() => setPrintFormat("thermal")}
               className={`px-3 py-1 rounded-md font-semibold transition-colors ${printFormat === "thermal"
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground"
+                ? "bg-primary text-primary-foreground shadow-2xs"
+                : "text-muted-foreground hover:text-foreground"
                 }`}
             >
               80mm POS Slip
@@ -163,8 +163,8 @@ export function RuhaAuraBill({
       <div
         id="toyque-printable-bill"
         className={`bg-white text-black border border-neutral-200 rounded-xl shadow-md mx-auto transition-all ${printFormat === "thermal"
-            ? "max-w-[80mm] p-4 text-[11px] leading-tight"
-            : "max-w-3xl p-8 text-xs leading-normal"
+          ? "max-w-[80mm] p-4 text-[11px] leading-tight"
+          : "max-w-3xl p-8 text-xs leading-normal"
           }`}
       >
         {/* ============================================================
@@ -254,8 +254,8 @@ export function RuhaAuraBill({
             ============================================================ */}
         <div
           className={`border-b border-black/15 pb-3 mb-4 ${printFormat === "thermal"
-              ? "space-y-1 text-[9.5px]"
-              : "grid grid-cols-2 gap-6 text-xs pb-4"
+            ? "space-y-1 text-[9.5px]"
+            : "grid grid-cols-2 gap-6 text-xs pb-4"
             }`}
         >
           <div>

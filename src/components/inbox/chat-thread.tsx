@@ -84,7 +84,7 @@ export function ChatThread({
 }: ChatThreadProps) {
   const [inputText, setInputText] = useState("");
   const [isSending, setIsSending] = useState(false);
-  
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll to bottom of messages
@@ -170,9 +170,8 @@ export function ChatThread({
               {contactName?.charAt(0)?.toUpperCase() || "C"}
             </div>
             <div
-              className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-white flex items-center justify-center text-[9px] ${
-                isWhatsApp ? "bg-[#25D366] text-white" : "bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white"
-              }`}
+              className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-white flex items-center justify-center text-[9px] ${isWhatsApp ? "bg-[#25D366] text-white" : "bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white"
+                }`}
             >
               {isWhatsApp ? "W" : "I"}
             </div>
@@ -184,11 +183,10 @@ export function ChatThread({
                 {contactName}
               </h2>
               <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider ${
-                  isWhatsApp
+                className={`text-[10px] px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider ${isWhatsApp
                     ? "bg-[#E6F8ED] text-[#1E7E34] border border-[#C3E8D1]"
                     : "bg-[#FDF0F6] text-[#A01B5E] border border-[#F8D2E4]"
-                }`}
+                  }`}
               >
                 {conversation.channel}
               </span>
@@ -221,11 +219,10 @@ export function ChatThread({
           {onToggleCustomerPanel && (
             <button
               onClick={onToggleCustomerPanel}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${
-                isCustomerPanelOpen
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${isCustomerPanelOpen
                   ? "bg-[#FAF4E7] border-[#B38B45] text-[#8A5F13]"
                   : "bg-white border-[#EAE4DC] text-[#666] hover:text-[#202321] hover:bg-[#F3EBD8]"
-              }`}
+                }`}
               title={isCustomerPanelOpen ? "Collapse Customer Details" : "Expand Customer Details"}
             >
               <User className="w-3.5 h-3.5 text-[#B38B45]" />
@@ -301,11 +298,10 @@ export function ChatThread({
                 className={`flex flex-col ${isOutbound ? "items-end" : "items-start"}`}
               >
                 <div
-                  className={`max-w-[80%] md:max-w-[70%] rounded-2xl px-4 py-2.5 shadow-sm text-sm leading-relaxed ${
-                    isOutbound
+                  className={`max-w-[80%] md:max-w-[70%] rounded-2xl px-4 py-2.5 shadow-sm text-sm leading-relaxed ${isOutbound
                       ? "bg-[#202321] text-white rounded-br-xs"
                       : "bg-white text-[#202321] border border-[#EAE4DC] rounded-bl-xs"
-                  }`}
+                    }`}
                 >
                   {/* Attachments */}
                   {msg.attachments && msg.attachments.length > 0 && (
@@ -370,9 +366,8 @@ export function ChatThread({
 
                   {/* Message Meta (Time & Status) */}
                   <div
-                    className={`flex items-center justify-end gap-1 text-[10px] mt-1 ${
-                      isOutbound ? "text-[#C5B494]" : "text-[#999]"
-                    }`}
+                    className={`flex items-center justify-end gap-1 text-[10px] mt-1 ${isOutbound ? "text-[#C5B494]" : "text-[#999]"
+                      }`}
                   >
                     <span suppressHydrationWarning>
                       {String(new Date(msg.createdAt).getHours()).padStart(2, "0")}:

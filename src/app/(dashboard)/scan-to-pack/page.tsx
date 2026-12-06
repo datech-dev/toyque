@@ -33,7 +33,7 @@ export default async function ScanToPackPage() {
   const initialOrders = ordersFromDb.map((order: any) => ({
     id: order.id,
     orderNumber: order.orderNumber,
-    customerName: order.customer?.name || "Walk-in Customer",
+    customerName: order.customer?.fullName || "Walk-in Customer",
     channel: order.channel,
     status: order.status,
     items: order.items.map((item: any) => ({

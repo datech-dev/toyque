@@ -216,8 +216,8 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
                       {isSearching
                         ? "Searching creations..."
                         : searchResults.length > 0
-                        ? `Found ${searchResults.length} creations`
-                        : "No exact match"}
+                          ? `Found ${searchResults.length} creations`
+                          : "No exact match"}
                     </span>
                     <span className="text-[10px] text-slate-400">Esc to close</span>
                   </div>
@@ -258,11 +258,10 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
                               setShowSearchDropdown(false);
                               setSearchQuery("");
                             }}
-                            className={`flex items-center gap-3 p-3 transition-colors ${
-                              isSelected
+                            className={`flex items-center gap-3 p-3 transition-colors ${isSelected
                                 ? "bg-[#FAF6EE] text-[#460329]"
                                 : "hover:bg-[#FAF8F5] text-[#202321]"
-                            }`}
+                              }`}
                             role="option"
                             aria-selected={isSelected}
                           >
@@ -288,9 +287,8 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
                                 <span className="capitalize">{item.categoryName}</span>
                                 <span>•</span>
                                 <span
-                                  className={`font-semibold ${
-                                    item.inStock ? "text-emerald-600" : "text-amber-600"
-                                  }`}
+                                  className={`font-semibold ${item.inStock ? "text-emerald-600" : "text-amber-600"
+                                    }`}
                                 >
                                   {item.inStock ? "In Stock" : "Sold Out"}
                                 </span>
