@@ -84,20 +84,20 @@ export default function TrackOrderPage() {
                   required
                   value={orderNumber}
                   onChange={(e) => setOrderNumber(e.target.value)}
-                  placeholder="e.g. RA-ORD-00001"
+                  placeholder="e.g. TQ-ORD-00001"
                   className="w-full bg-[#FDFBF7] border border-[#EAE4DC] rounded p-2.5 text-xs text-[#1F2421] outline-none focus:border-[#D4AF37]"
                 />
               </div>
               <div>
                 <label className="block text-[#1F2421] font-medium mb-1">
-                  Phone Number or Email
+                  10-Digit Phone Number
                 </label>
                 <input
-                  type="text"
+                  type="tel"
                   required
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
-                  placeholder="e.g. 9840123456 or name@gmail.com"
+                  placeholder="e.g. 9840123456"
                   className="w-full bg-[#FDFBF7] border border-[#EAE4DC] rounded p-2.5 text-xs text-[#1F2421] outline-none focus:border-[#D4AF37]"
                 />
               </div>

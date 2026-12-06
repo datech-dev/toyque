@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { OutboxJobType, OutboxJobStatus } from "@prisma/client";
 import { releaseReservedStock } from "@/services/inventory.service";
+import { whatsAppAdapter } from "@/lib/messaging/whatsapp";
 
 export interface ClaimedOutboxJob {
   id: string;
@@ -64,7 +65,6 @@ export async function processOutboxJob(job: ClaimedOutboxJob): Promise<{ success
       case OutboxJobType.WHATSAPP_CONFIRMATION:
       case OutboxJobType.WHATSAPP_DISPATCH:
       case OutboxJobType.WHATSAPP_DELIVERY: {
-        // Pre-send transactional WhatsApp consent check
         const phone = job.payload?.phone;
         if (phone) {
           const customer = await prisma.customer.findUnique({
@@ -84,8 +84,32 @@ export async function processOutboxJob(job: ClaimedOutboxJob): Promise<{ success
             });
             return { success: true, status: OutboxJobStatus.CANCELLED, error: "CONSENT_REVOKED" };
           }
+
+          if (process.env.WHATSAPP_ENABLED === "true") {
+            const msgText =
+              job.job_type === OutboxJobType.WHATSAPP_DISPATCH
+                ? `Your Toyque order ${job.payload?.orderNumber || ""} has been dispatched! Tracking: ${job.payload?.trackingNumber || "Available in portal"}`
+                : job.job_type === OutboxJobType.WHATSAPP_DELIVERY
+                  ? `Your Toyque order ${job.payload?.orderNumber || ""} has been delivered! We hope your little one loves it.`
+                  : `Thank you for your Toyque order ${job.payload?.orderNumber || ""}! It is confirmed and being prepared.`;
+
+            const sendRes = await whatsAppAdapter.sendTextMessage(phone, msgText);
+            await prisma.whatsappMessageLog.create({
+              data: {
+                recipientPhone: phone,
+                templateName: job.job_type,
+                orderId: job.order_id,
+                externalMessageId: sendRes.messageId || null,
+                status: sendRes.success ? "SENT" : "FAILED",
+                errorMessage: sendRes.error || null,
+                sentAt: sendRes.success ? new Date() : null,
+              },
+            });
+            if (!sendRes.success) {
+              throw new Error(sendRes.error || "WhatsApp delivery failed");
+            }
+          }
         }
-        // Simulated Meta WhatsApp Cloud API send
         break;
       }
 
@@ -109,8 +133,24 @@ export async function processOutboxJob(job: ClaimedOutboxJob): Promise<{ success
             });
             return { success: true, status: OutboxJobStatus.CANCELLED, error: "CONSENT_REVOKED" };
           }
+          if (process.env.WHATSAPP_ENABLED === "true") {
+            const sendRes = await whatsAppAdapter.sendTextMessage(
+              phone,
+              "Welcome to the Toyque VIP Community! Enjoy early access to new toy drops & festive hampers."
+            );
+            await prisma.whatsappMessageLog.create({
+              data: {
+                recipientPhone: phone,
+                templateName: job.job_type,
+                orderId: job.order_id,
+                externalMessageId: sendRes.messageId || null,
+                status: sendRes.success ? "SENT" : "FAILED",
+                errorMessage: sendRes.error || null,
+                sentAt: sendRes.success ? new Date() : null,
+              },
+            });
+          }
         }
-        // Simulated marketing send
         break;
       }
 

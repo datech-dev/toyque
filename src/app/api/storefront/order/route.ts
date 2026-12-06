@@ -1,40 +1,52 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createStorefrontOrder, StorefrontOrderCreationInput } from "@/services/storefront.service";
+import { createStorefrontOrder } from "@/services/storefront.service";
+import { storefrontOrderSchema } from "@/lib/validations/storefront";
+import {
+  checkPersistentRateLimit,
+  getClientIp,
+  RateLimits,
+} from "@/lib/rate-limiter";
 
 export async function POST(request: NextRequest) {
   try {
-    const body: StorefrontOrderCreationInput = await request.json();
-
-    if (!body.customer || !body.customer.fullName || !body.customer.phone) {
+    const ip = getClientIp(request.headers);
+    const rate = await checkPersistentRateLimit(
+      `checkout:${ip}`,
+      RateLimits.CHECKOUT_INTENT.limit,
+      RateLimits.CHECKOUT_INTENT.windowSeconds
+    );
+    if (!rate.allowed) {
       return NextResponse.json(
-        { error: "Customer name and mobile number are required." },
+        { error: "Too many checkout attempts. Please wait a minute and try again." },
+        { status: 429 }
+      );
+    }
+
+    const rawBody = await request.json();
+    const parsed = storefrontOrderSchema.safeParse(rawBody);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: parsed.error.issues[0]?.message || "Invalid checkout details.",
+        },
         { status: 400 }
       );
     }
 
-    if (!body.customer.line1 || !body.customer.city || !body.customer.pincode) {
-      return NextResponse.json(
-        { error: "Complete delivery address with PIN code is required." },
-        { status: 400 }
-      );
-    }
-
-    if (!body.items || body.items.length === 0) {
-      return NextResponse.json(
-        { error: "No products in order bag." },
-        { status: 400 }
-      );
-    }
-
-    const orderResult = await createStorefrontOrder(body);
+    const orderResult = await createStorefrontOrder(parsed.data);
 
     return NextResponse.json(orderResult);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Storefront order creation error:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to process order. Please try again." },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to process order. Please try again.",
+      },
       { status: 400 }
     );
   }
 }
-

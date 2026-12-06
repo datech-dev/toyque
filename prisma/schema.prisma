@@ -1,4 +1,4 @@
-// Ruha Aura — Prisma Schema
+// Toyque — Prisma Schema
 // E-Commerce Platform for Children's Toys, Hair Accessories & Jewellery
 // Fully aligned with docs/DATABASE.md
 
@@ -151,16 +151,25 @@ model Product {
   name           String
   slug           String   @unique
   description    String?
-  material       String?
-  dimensions     String?
-  targetAgeGroup String?  @map("target_age_group")
-  isActive       Boolean  @default(true) @map("is_active")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  material            String?
+  dimensions          String?
+  targetAgeGroup      String?  @map("target_age_group")
+  brand               String?
+  safetyWarnings      String?  @map("safety_warnings")
+  certifications      String?
+  isStem              Boolean  @default(false) @map("is_stem")
+  developmentalSkills String[] @default([]) @map("developmental_skills")
+  hsnCode             String?  @map("hsn_code")
+  gstRate             Decimal  @default(12.00) @map("gst_rate") @db.Decimal(5, 2)
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
 
-  category ProductCategory  @relation(fields: [categoryId], references: [id])
-  variants ProductVariant[]
-  images   ProductImage[]
+  category      ProductCategory  @relation(fields: [categoryId], references: [id])
+  variants      ProductVariant[]
+  images        ProductImage[]
+  reviews       ProductReview[]
+  wishlistItems WishlistItem[]
 
   @@index([categoryId])
   @@index([slug])
@@ -263,6 +272,11 @@ model Order {
   subtotalAmount      Decimal      @map("subtotal_amount") @db.Decimal(12, 2)
   discountAmount      Decimal      @default(0) @map("discount_amount") @db.Decimal(12, 2)
   shippingAmount      Decimal      @default(0) @map("shipping_amount") @db.Decimal(12, 2)
+  taxAmount           Decimal      @default(0) @map("tax_amount") @db.Decimal(12, 2)
+  couponCode          String?      @map("coupon_code")
+  giftWrap            Boolean      @default(false) @map("gift_wrap")
+  giftMessage         String?      @map("gift_message")
+  reservedUntil       DateTime?    @map("reserved_until")
   cogsDispatched      Decimal      @default(0) @map("cogs_dispatched") @db.Decimal(12, 2)
   status              OrderStatus  @default(PENDING_PAYMENT)
   paymentStatus       PaymentStatus @default(PENDING) @map("payment_status")
@@ -714,4 +728,81 @@ model MessageAttachment {
 
   @@index([messageId])
   @@map("message_attachments")
+}
+
+
+// ============================================================
+// 10. COUPONS, REVIEWS, WISHLIST & RATE LIMITING
+// ============================================================
+
+enum CouponDiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+model Coupon {
+  id                String             @id @default(cuid())
+  code              String             @unique
+  description       String?
+  discountType      CouponDiscountType @map("discount_type")
+  discountValue     Decimal            @map("discount_value") @db.Decimal(12, 2)
+  minOrderAmount    Decimal            @default(0) @map("min_order_amount") @db.Decimal(12, 2)
+  maxDiscountAmount Decimal?           @map("max_discount_amount") @db.Decimal(12, 2)
+  usageLimit        Int?               @map("usage_limit")
+  usedCount         Int                @default(0) @map("used_count")
+  expiresAt         DateTime?          @map("expires_at")
+  isActive          Boolean            @default(true) @map("is_active")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  @@index([code])
+  @@map("coupons")
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model ProductReview {
+  id                 String       @id @default(cuid())
+  productId          String       @map("product_id")
+  reviewerName       String       @map("reviewer_name")
+  reviewerEmail      String?      @map("reviewer_email")
+  rating             Int
+  title              String?
+  comment            String       @db.Text
+  isVerifiedPurchase Boolean      @default(false) @map("is_verified_purchase")
+  status             ReviewStatus @default(PENDING)
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, status])
+  @@map("product_reviews")
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  productId String   @map("product_id")
+  variantId String?  @map("variant_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@map("wishlist_items")
+}
+
+model RateLimitEntry {
+  key     String   @id
+  count   Int      @default(1)
+  resetAt DateTime @map("reset_at")
+
+  @@index([resetAt])
+  @@map("rate_limit_entries")
 }

@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { buildProductSearchWhere, scoreProductSearchMatch } from "@/lib/storefront-search";
+import {
+  checkPersistentRateLimit,
+  getClientIp,
+  RateLimits,
+} from "@/lib/rate-limiter";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +17,19 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: NextRequest) {
   try {
+    const ip = getClientIp(request.headers);
+    const rate = await checkPersistentRateLimit(
+      `search:${ip}`,
+      RateLimits.STOREFRONT_SEARCH.limit,
+      RateLimits.STOREFRONT_SEARCH.windowSeconds
+    );
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { results: [], error: "Search rate limit exceeded. Please slow down." },
+        { status: 429 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q")?.trim() || "";
 

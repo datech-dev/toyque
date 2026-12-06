@@ -1,10 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { trackOrderDualKey } from "@/services/storefront.service";
+import {
+  checkPersistentRateLimit,
+  getClientIp,
+  RateLimits,
+} from "@/lib/rate-limiter";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
+    const ip = getClientIp(request.headers);
+    const rate = await checkPersistentRateLimit(
+      `track:${ip}`,
+      RateLimits.ORDER_TRACKING.limit,
+      RateLimits.ORDER_TRACKING.windowSeconds
+    );
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many tracking requests. Please wait a minute and try again." },
+        { status: 429 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const order = searchParams.get("order") || "";
     const contact = searchParams.get("contact") || "";

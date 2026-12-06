@@ -120,10 +120,8 @@ export function StaffModal({ isOpen, onClose }: StaffModalProps) {
                 className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background font-semibold"
               >
                 <option value="STAFF">Staff</option>
-                <option value="TAILOR">Master Tailor</option>
-                <option value="SALES">Sales Executive</option>
-                <option value="ADMIN">Studio Admin</option>
-                <option value="OWNER">Studio Owner</option>
+                <option value="ADMIN">Store Admin</option>
+                <option value="OWNER">Store Owner</option>
               </select>
             </div>
           </div>

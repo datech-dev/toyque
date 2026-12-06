@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { SignOutButton } from "@/components/storefront/sign-out-button";
 import { SavedAddressesManager } from "@/components/storefront/saved-addresses-manager";
+import { CustomerOrderActions } from "@/components/storefront/customer-order-actions";
 import { formatCurrency } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -333,6 +334,11 @@ export default async function AccountPage() {
                           Track
                         </Link>
                       </div>
+                      <CustomerOrderActions
+                        orderId={order.id}
+                        orderNumber={order.orderNumber}
+                        status={order.status}
+                      />
                     </div>
                   </div>
                 );

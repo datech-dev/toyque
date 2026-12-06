@@ -35,7 +35,7 @@ export default function WishlistPage() {
           Your Wishlist is Empty
         </h1>
         <p className="text-xs sm:text-sm text-[#6B7280] mt-2 max-w-md font-light">
-          Save your favourite couture garments, bridal blouses, and silks to revisit whenever you wish.
+          Save your favourite wooden toys, sensory puzzles, and playful gifts to revisit whenever you wish.
         </p>
         <Link
           href="/shop"

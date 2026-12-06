@@ -54,20 +54,20 @@ export function CustomDesignSection({
           <div className="p-4 rounded-lg bg-white/60 border border-[#EAE4DC]">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#1F2421] uppercase tracking-wider">
               <Check className="w-4 h-4 text-[#9A6B00]" />
-              <span>Precise Master Fitting</span>
+              <span>Bespoke Gift Curation</span>
             </div>
             <p className="text-xs text-[#6B7280] mt-1.5 font-light">
-              Detailed 10-point measurement profiles approved by our master tailor.
+              Personalized birthday hampers &amp; party favours curated by age group.
             </p>
           </div>
 
           <div className="p-4 rounded-lg bg-white/60 border border-[#EAE4DC]">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#1F2421] uppercase tracking-wider">
               <Check className="w-4 h-4 text-[#9A6B00]" />
-              <span>Authentic Zardosi</span>
+              <span>Child-Safe Materials</span>
             </div>
             <p className="text-xs text-[#6B7280] mt-1.5 font-light">
-              Pure raw silks, antique zari motifs, and intricate pearl detailing.
+              Non-toxic finishes, smooth rounded edges, and durable heirloom quality.
             </p>
           </div>
         </div>

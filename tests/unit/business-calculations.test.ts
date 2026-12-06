@@ -47,13 +47,12 @@ describe("Indian Phone Number Formatting & Validation", () => {
 describe("Order Workflow Status Transitions", () => {
   it("allows valid transitions from CONFIRMED", () => {
     const allowed = ORDER_STATUS_TRANSITIONS["CONFIRMED"];
-    expect(allowed).toContain("MEASUREMENT_PENDING");
-    expect(allowed).toContain("CUTTING");
+    expect(allowed).toContain("PACKED");
     expect(allowed).toContain("CANCELLED");
   });
 
-  it("disallows invalid transitions from COMPLETED", () => {
-    const allowed = ORDER_STATUS_TRANSITIONS["COMPLETED"];
-    expect(allowed).toHaveLength(0);
+  it("disallows invalid transitions from RETURNED and CANCELLED", () => {
+    expect(ORDER_STATUS_TRANSITIONS["RETURNED"]).toHaveLength(0);
+    expect(ORDER_STATUS_TRANSITIONS["CANCELLED"]).toHaveLength(0);
   });
 });

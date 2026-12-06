@@ -28,7 +28,7 @@ import {
 import { toast } from "sonner";
 import { lookupBarcodeAction } from "@/actions/barcode.actions";
 import { processPosSaleAction } from "@/actions/pos.actions";
-import { RuhaAuraBill, BillData } from "@/components/billing/ruha-aura-bill";
+import { ToyqueBill, BillData } from "@/components/billing/toyque-bill";
 import { CameraBarcodeScanner } from "./camera-barcode-scanner";
 import { ManualProductSearchModal } from "./manual-product-search-modal";
 
@@ -358,7 +358,7 @@ export function PosTerminal() {
         shippingAddress: "Store Counter Purchase",
         channel: "POS_STORE",
         paymentMethod,
-        paymentNumber: primaryPayment?.paymentNumber || `RA-PAY-${result.data.orderNumber.replace("RA-POS-", "POS-")}`,
+        paymentNumber: primaryPayment?.paymentNumber || `TQ-PAY-${result.data.orderNumber.replace(/^(RA|TQ)-POS-/, "POS-")}`,
         subtotal: Number(result.data.subtotalAmount),
         discount: Number(result.data.discountAmount),
         shipping: 0,
@@ -862,7 +862,7 @@ export function PosTerminal() {
               </button>
             </div>
 
-            <RuhaAuraBill
+            <ToyqueBill
               bill={completedBill}
               onClose={() => setCompletedBill(null)}
             />

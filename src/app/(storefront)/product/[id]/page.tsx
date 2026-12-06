@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getStorefrontProductById, getStorefrontProducts } from "@/services/storefront.service";
+import { getApprovedProductReviews } from "@/services/review.service";
 import { ProductDetailView } from "@/components/storefront/product-detail-view";
+import { ProductReviewsSection } from "@/components/storefront/product-reviews-section";
+import { RecentlyViewedProducts } from "@/components/storefront/recently-viewed-products";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -17,9 +20,13 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     const minVariant = product.variants[0];
     const primaryImg = product.images[0]?.imageUrl;
 
+    const canonicalPath = `/product/${product.slug || product.id}`;
     return {
       title: `${product.name} | Toyque`,
-      description: product.description || `Handcrafted ${product.name} from Toyque.`,
+      description: product.description || `Safe, thoughtful ${product.name} from Toyque.`,
+      alternates: {
+        canonical: canonicalPath,
+      },
       openGraph: {
         title: `${product.name} | Toyque`,
         description: product.description || undefined,
@@ -42,12 +49,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const [relatedResult, whatsappRow, phoneRow, thresholdRow, rateRow, codRow] = await Promise.all([
+  const [relatedResult, reviewSummary, whatsappRow, phoneRow, thresholdRow, rateRow, codRow] = await Promise.all([
     getStorefrontProducts({
       categorySlug: rawProduct.category.slug,
       inStockOnly: true,
       pageSize: 5,
     }),
+    getApprovedProductReviews(rawProduct.id),
     prisma.businessSetting.findUnique({ where: { key: "contact_whatsapp" } }),
     prisma.businessSetting.findUnique({ where: { key: "phone" } }),
     prisma.businessSetting.findUnique({ where: { key: "free_shipping_threshold" } }),
@@ -129,6 +137,19 @@ export default async function ProductPage({ params }: ProductPageProps) {
     image: product.primaryImage,
     description: product.description,
     sku: product.sku,
+    brand: {
+      "@type": "Brand",
+      name: rawProduct.brand || "Toyque",
+    },
+    ...(reviewSummary.count > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: reviewSummary.averageRating,
+            reviewCount: reviewSummary.count,
+          },
+        }
+      : {}),
     offers: {
       "@type": "Offer",
       price: product.price,
@@ -153,6 +174,25 @@ export default async function ProductPage({ params }: ProductPageProps) {
         whatsappPhone={businessWhatsappNumber}
         shippingRules={shippingRules}
       />
+      <div className="bg-[#FAF8F4] pb-14">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ProductReviewsSection
+            productId={product.id}
+            productName={product.name}
+            reviews={reviewSummary.reviews}
+            averageRating={reviewSummary.averageRating}
+            reviewCount={reviewSummary.count}
+          />
+          <RecentlyViewedProducts
+            currentProduct={{
+              id: product.id,
+              name: product.name,
+              price: product.price,
+              image: product.primaryImage,
+            }}
+          />
+        </div>
+      </div>
     </>
   );
 }

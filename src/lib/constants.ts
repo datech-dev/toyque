@@ -2,35 +2,27 @@
  * Application constants and configuration.
  */
 
-// Order statuses with display info
+// Order statuses with display info (Toyque finished-goods retail)
 export const ORDER_STATUSES = [
-  { value: "DRAFT", label: "Draft", color: "bg-gray-100 text-gray-700" },
+  { value: "PENDING_PAYMENT", label: "Pending Payment", color: "bg-yellow-100 text-yellow-700" },
   { value: "CONFIRMED", label: "Confirmed", color: "bg-blue-100 text-blue-700" },
-  { value: "MEASUREMENT_PENDING", label: "Measurement Pending", color: "bg-yellow-100 text-yellow-700" },
-  { value: "CUTTING", label: "Cutting", color: "bg-orange-100 text-orange-700" },
-  { value: "STITCHING", label: "Stitching", color: "bg-amber-100 text-amber-700" },
-  { value: "FINISHING", label: "Finishing", color: "bg-purple-100 text-purple-700" },
-  { value: "QUALITY_CHECK", label: "Quality Check", color: "bg-indigo-100 text-indigo-700" },
-  { value: "ALTERATION", label: "Alteration", color: "bg-red-100 text-red-700" },
-  { value: "READY", label: "Ready", color: "bg-emerald-100 text-emerald-700" },
-  { value: "DELIVERED", label: "Delivered", color: "bg-teal-100 text-teal-700" },
-  { value: "COMPLETED", label: "Completed", color: "bg-green-100 text-green-700" },
+  { value: "PACKED", label: "Packed", color: "bg-indigo-100 text-indigo-700" },
+  { value: "DISPATCHED", label: "Dispatched", color: "bg-purple-100 text-purple-700" },
+  { value: "DELIVERED", label: "Delivered", color: "bg-green-100 text-green-700" },
+  { value: "RETURN_PENDING", label: "Return Pending", color: "bg-orange-100 text-orange-700" },
+  { value: "RETURNED", label: "Returned", color: "bg-amber-100 text-amber-700" },
   { value: "CANCELLED", label: "Cancelled", color: "bg-red-100 text-red-700" },
 ] as const;
 
 // Valid order status transitions
 export const ORDER_STATUS_TRANSITIONS: Record<string, string[]> = {
-  DRAFT: ["CONFIRMED", "CANCELLED"],
-  CONFIRMED: ["MEASUREMENT_PENDING", "CUTTING", "CANCELLED"],
-  MEASUREMENT_PENDING: ["CUTTING", "CANCELLED"],
-  CUTTING: ["STITCHING", "CANCELLED"],
-  STITCHING: ["FINISHING", "CANCELLED"],
-  FINISHING: ["QUALITY_CHECK"],
-  QUALITY_CHECK: ["ALTERATION", "READY"],
-  ALTERATION: ["QUALITY_CHECK", "FINISHING"],
-  READY: ["DELIVERED"],
-  DELIVERED: ["COMPLETED"],
-  COMPLETED: [],
+  PENDING_PAYMENT: ["CONFIRMED", "CANCELLED"],
+  CONFIRMED: ["PACKED", "CANCELLED"],
+  PACKED: ["DISPATCHED", "CANCELLED"],
+  DISPATCHED: ["DELIVERED", "RETURN_PENDING"],
+  DELIVERED: ["RETURN_PENDING"],
+  RETURN_PENDING: ["RETURNED"],
+  RETURNED: [],
   CANCELLED: [],
 };
 
@@ -114,35 +106,24 @@ export const DELIVERY_STATUSES = [
   { value: "RETURNED", label: "Returned", color: "bg-orange-100 text-orange-700" },
 ] as const;
 
-// Production stages
-export const PRODUCTION_STAGES = [
-  { value: "MEASUREMENT_PENDING", label: "Measurement Pending", color: "bg-yellow-100 text-yellow-700" },
-  { value: "CUTTING", label: "Cutting", color: "bg-orange-100 text-orange-700" },
-  { value: "STITCHING", label: "Stitching", color: "bg-amber-100 text-amber-700" },
-  { value: "FINISHING", label: "Finishing", color: "bg-purple-100 text-purple-700" },
-  { value: "QUALITY_CHECK", label: "Quality Check", color: "bg-indigo-100 text-indigo-700" },
-  { value: "ALTERATION", label: "Alteration", color: "bg-red-100 text-red-700" },
-  { value: "READY", label: "Ready", color: "bg-emerald-100 text-emerald-700" },
-] as const;
-
-// Default product categories for boutique
+// Default product categories for Toyque
 export const DEFAULT_PRODUCT_CATEGORIES = [
-  "Sarees",
-  "Blouses",
-  "Kurtis",
-  "Dresses",
-  "Lehengas",
-  "Salwar",
-  "Custom Designs",
-  "Accessories",
+  "Kids' Toys",
+  "Wooden Toys",
+  "Sensory & STEM",
+  "Hair Clips",
+  "Scrunchies",
+  "Earrings",
+  "Bracelets & Bangles",
+  "Gift Sets & Combos",
 ] as const;
 
 // Number sequence prefixes
 export const NUMBER_PREFIXES = {
-  ORDER: "AZ",
-  QUOTATION: "QT",
-  PAYMENT: "PAY",
-  LEAD: "LD",
+  ORDER: "TQ-ORD",
+  PAYMENT: "TQ-PAY",
+  RETURN: "TQ-RET",
+  REFUND: "TQ-REF",
 } as const;
 
 // Pagination defaults

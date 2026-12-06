@@ -10,7 +10,7 @@ interface FilterToolbarProps {
 }
 
 export function CustomerFilterToolbar({
-  availableTags = ["Bridal", "VIP", "Repeat", "Urgent", "Blouse Specialist"],
+  availableTags = ["VIP", "Repeat", "Gift Buyer", "Bulk Party", "Urgent"],
 }: FilterToolbarProps) {
   const router = useRouter();
   const pathname = usePathname();

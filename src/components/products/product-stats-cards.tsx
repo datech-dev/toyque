@@ -43,7 +43,7 @@ export function ProductStatsCards({ stats }: ProductStatsProps) {
           {stats.customizableDesigns}
         </div>
         <p className="text-xs text-muted-foreground">
-          Tailor-made with measurement profiling
+          Active variants &amp; SKUs ready for sale
         </p>
       </div>
 

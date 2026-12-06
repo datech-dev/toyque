@@ -35,7 +35,7 @@ export interface BillData {
   notes?: string | null;
 }
 
-interface RuhaAuraBillProps {
+interface ToyqueBillProps {
   bill: BillData;
   onClose?: () => void;
   showBackLink?: boolean;
@@ -43,13 +43,13 @@ interface RuhaAuraBillProps {
   backLabel?: string;
 }
 
-export function RuhaAuraBill({
+export function ToyqueBill({
   bill,
   onClose,
   showBackLink = false,
   backHref = "/pos",
   backLabel = "Back to Register",
-}: RuhaAuraBillProps) {
+}: ToyqueBillProps) {
   const [printFormat, setPrintFormat] = useState<"a4" | "thermal">("a4");
 
   const orderBarcodeSvg = generateCode128Svg(bill.orderNumber, {

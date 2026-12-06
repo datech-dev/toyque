@@ -223,7 +223,7 @@ export async function ingestMarketplaceOrders(
         });
         const orderMatch = latestOrder?.orderNumber?.match(/\d+$/);
         const nextOrderSeq = orderMatch ? parseInt(orderMatch[0], 10) + 1 : 1;
-        const orderNumber = `RA-ORD-${String(nextOrderSeq).padStart(5, "0")}`;
+        const orderNumber = `TQ-ORD-${String(nextOrderSeq).padStart(5, "0")}`;
 
         const subtotalAmount = mappedItems.reduce(
           (sum, it) => sum + it.sellingPrice * it.quantity,
@@ -297,7 +297,7 @@ export async function ingestMarketplaceOrders(
           });
           const payMatch = latestPay?.paymentNumber?.match(/\d+$/);
           const nextPaySeq = payMatch ? parseInt(payMatch[0], 10) + 1 : 1;
-          const paymentNumber = `RA-PAY-${String(nextPaySeq).padStart(5, "0")}`;
+          const paymentNumber = `TQ-PAY-${String(nextPaySeq).padStart(5, "0")}`;
           await tx.payment.create({
             data: {
               orderId: createdOrder.id,

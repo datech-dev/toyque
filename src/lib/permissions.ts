@@ -68,7 +68,15 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, PermissionCode[]> = {
   OWNER: Object.values(PERMISSIONS),
 
   ADMIN: Object.values(PERMISSIONS).filter(
-    (p) => !["settings.manage", "staff.manage"].includes(p)
+    (p) =>
+      ![
+        "settings.manage",
+        "staff.manage",
+        "payments.refund",
+        "reports.view",
+        "reports.export",
+        "customers.export",
+      ].includes(p)
   ),
 
   STAFF: [

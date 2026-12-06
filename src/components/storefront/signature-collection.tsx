@@ -12,12 +12,12 @@ interface SignatureCollectionProps {
 }
 
 export function SignatureCollection({
-  title = "Signature Heritage",
-  subtitle = "Vedic Bridal Couture 2026",
-  description = "Every thread narrates a chapter of Indian elegance. Handwoven silk, authentic zardosi embroidery, and sculpted silhouettes designed for your most cherished moments.",
-  ctaText = "DISCOVER THE ATELIER",
-  ctaLink = "/shop?collection=Vedic+Bridal+2026",
-  image = "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=1400&q=85",
+  title = "Playful Charm & Gentle Touch",
+  subtitle = "Safe, Eco-Conscious & Made to Cherish",
+  description = "From open-ended wooden puzzles that ignite curiosity to tactile sensory playthings and educational games, Toyque brings warmth and joy to everyday childhood smiles.",
+  ctaText = "EXPLORE KIDS' TOYS",
+  ctaLink = "/shop?category=kids-toys",
+  image = "/products/catalog/RA-TY-01-cover.webp",
 }: SignatureCollectionProps) {
   return (
     <section className="py-24 bg-[#F8F4EE] border-b border-[#EAE4DC] overflow-hidden">

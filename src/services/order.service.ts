@@ -35,11 +35,15 @@ export interface CreateOrderInput {
   };
   discountAmount?: number;
   shippingAmount?: number;
+  taxAmount?: number;
+  couponCode?: string | null;
+  giftWrap?: boolean;
+  giftMessage?: string | null;
   isCod?: boolean;
 }
 
 /**
- * Generate human-readable order number (e.g. RA-ORD-0001)
+ * Generate human-readable order number (e.g. TQ-ORD-00001)
  */
 async function generateOrderNumber(): Promise<string> {
   const latestOrder = await prisma.order.findFirst({
@@ -53,7 +57,7 @@ async function generateOrderNumber(): Promise<string> {
       nextSeq = parseInt(match[0], 10) + 1;
     }
   }
-  return `RA-ORD-${String(nextSeq).padStart(5, "0")}`;
+  return `TQ-ORD-${String(nextSeq).padStart(5, "0")}`;
 }
 
 /**
@@ -68,6 +72,10 @@ export async function createOrder(input: CreateOrderInput) {
     shippingAddress,
     discountAmount = 0,
     shippingAmount = 0,
+    taxAmount = 0,
+    couponCode = null,
+    giftWrap = false,
+    giftMessage = null,
     isCod = false,
   } = input;
 
@@ -108,6 +116,7 @@ export async function createOrder(input: CreateOrderInput) {
     const totalAmount = Math.max(0, subtotalAmount - discountAmount + shippingAmount);
     const amountDue = totalAmount; // Immutable snapshot
     const orderNumber = await generateOrderNumber();
+    const reservedUntil = !isCod ? new Date(Date.now() + 15 * 60 * 1000) : null;
 
     // 2. Create the Order
     const order = await tx.order.create({
@@ -122,6 +131,11 @@ export async function createOrder(input: CreateOrderInput) {
         subtotalAmount,
         discountAmount,
         shippingAmount,
+        taxAmount,
+        couponCode,
+        giftWrap,
+        giftMessage,
+        reservedUntil,
         cogsDispatched: 0,
         status: isCod ? OrderStatus.CONFIRMED : OrderStatus.PENDING_PAYMENT,
         paymentStatus: isCod ? PaymentStatus.UNPAID_COD : PaymentStatus.PENDING,
@@ -155,7 +169,7 @@ export async function createOrder(input: CreateOrderInput) {
       await tx.payment.create({
         data: {
           orderId: order.id,
-          paymentNumber: `RA-PAY-${order.orderNumber.replace("RA-ORD-", "")}`,
+          paymentNumber: `TQ-PAY-${order.orderNumber.replace(/^(RA|TQ)-ORD-/, "")}`,
           provider: "COD",
           amount: amountDue,
           status: PaymentRecordStatus.PENDING,
@@ -173,6 +187,20 @@ export async function createOrder(input: CreateOrderInput) {
     } else {
       // 15-minute soft hold for online checkout
       await reserveStock(reservationItems, order.id, tx);
+
+      // Schedule automatic reservation expiry 15 minutes from now
+      await tx.outboxJob.create({
+        data: {
+          jobType: OutboxJobType.RESERVATION_EXPIRY,
+          orderId: order.id,
+          scheduledFor: reservedUntil!,
+          payload: {
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            items: reservationItems,
+          },
+        },
+      });
     }
 
     return order;

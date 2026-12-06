@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
-import { RuhaAuraBill, BillData } from "@/components/billing/ruha-aura-bill";
+import { ToyqueBill, BillData } from "@/components/billing/toyque-bill";
 import Link from "next/link";
 import { ShieldAlert, ArrowLeft, Lock } from "lucide-react";
 
@@ -164,7 +164,7 @@ export default async function CustomerOrderInvoicePage({
         </div>
 
         {/* Printable Official Tax Invoice */}
-        <RuhaAuraBill
+        <ToyqueBill
           bill={billData}
           showBackLink={false}
         />

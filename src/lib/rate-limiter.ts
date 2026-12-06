@@ -1,6 +1,9 @@
+import { prisma } from "@/lib/prisma";
+
 /**
  * Shared Persistent Rate Limiter — Toyque
- * Guards against brute-force attacks and abuse.
+ * Guards against brute-force attacks and abuse across instances using PostgreSQL,
+ * with an in-memory fallback for unit tests and offline environments.
  */
 
 interface RateLimitRecord {
@@ -10,7 +13,6 @@ interface RateLimitRecord {
 
 const store = new Map<string, RateLimitRecord>();
 
-// Clean up expired records every 5 minutes to prevent memory leaks
 if (typeof setInterval !== "undefined") {
   setInterval(() => {
     const now = Date.now();
@@ -29,11 +31,7 @@ export interface RateLimitResult {
 }
 
 /**
- * Check rate limit for a given key within a sliding/fixed window.
- *
- * @param key Unique identifier (e.g. `login:${ip}:${email}`, `tracking:${ip}`)
- * @param limit Maximum allowed attempts within window
- * @param windowSeconds Window duration in seconds
+ * Synchronous in-memory rate limit check (used for unit tests and local fallback).
  */
 export function checkRateLimit(
   key: string,
@@ -70,17 +68,85 @@ export function checkRateLimit(
 }
 
 /**
- * Reset a rate limit key (e.g., on successful staff authentication)
+ * Shared persistent PostgreSQL-backed rate limiter for API routes and auth.
  */
+export async function checkPersistentRateLimit(
+  key: string,
+  limit: number,
+  windowSeconds: number
+): Promise<RateLimitResult> {
+  const now = new Date();
+  const nextReset = new Date(now.getTime() + windowSeconds * 1000);
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const existing = await tx.rateLimitEntry.findUnique({ where: { key } });
+
+      if (!existing || existing.resetAt <= now) {
+        const updated = await tx.rateLimitEntry.upsert({
+          where: { key },
+          update: { count: 1, resetAt: nextReset },
+          create: { key, count: 1, resetAt: nextReset },
+        });
+        return {
+          allowed: true,
+          remaining: Math.max(0, limit - 1),
+          resetAt: updated.resetAt,
+        };
+      }
+
+      if (existing.count >= limit) {
+        return {
+          allowed: false,
+          remaining: 0,
+          resetAt: existing.resetAt,
+        };
+      }
+
+      const updated = await tx.rateLimitEntry.update({
+        where: { key },
+        data: { count: { increment: 1 } },
+      });
+
+      return {
+        allowed: true,
+        remaining: Math.max(0, limit - updated.count),
+        resetAt: updated.resetAt,
+      };
+    });
+
+    return result;
+  } catch {
+    // Fallback to in-memory limiter if DB table is unreachable (e.g. unit tests)
+    return checkRateLimit(key, limit, windowSeconds);
+  }
+}
+
 export function resetRateLimit(key: string): void {
   store.delete(key);
 }
 
-// Preset rate limiters according to SECURITY.md
-export const RateLimits = {
-  STAFF_LOGIN: { limit: 5, windowSeconds: 15 * 60 }, // 5 attempts per 15 mins
-  CHECKOUT_INTENT: { limit: 10, windowSeconds: 60 }, // 10 intents per min
-  ORDER_TRACKING: { limit: 15, windowSeconds: 60 }, // 15 lookups per min
-  DOCUMENT_UPLOAD: { limit: 10, windowSeconds: 60 * 60 }, // 10 uploads per hour
-};
+export async function resetPersistentRateLimit(key: string): Promise<void> {
+  store.delete(key);
+  try {
+    await prisma.rateLimitEntry.delete({ where: { key } });
+  } catch {
+    // Ignore missing key
+  }
+}
 
+export function getClientIp(headers: Headers): string {
+  const forwarded = headers.get("x-forwarded-for");
+  if (forwarded) {
+    return forwarded.split(",")[0].trim();
+  }
+  return headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+export const RateLimits = {
+  STAFF_LOGIN: { limit: 5, windowSeconds: 15 * 60 },
+  CHECKOUT_INTENT: { limit: 10, windowSeconds: 60 },
+  ORDER_TRACKING: { limit: 15, windowSeconds: 60 },
+  DOCUMENT_UPLOAD: { limit: 10, windowSeconds: 60 * 60 },
+  STOREFRONT_SEARCH: { limit: 30, windowSeconds: 60 },
+};

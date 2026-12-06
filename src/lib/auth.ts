@@ -6,6 +6,11 @@ import { prisma } from "@/lib/prisma";
 import { authConfig } from "@/lib/auth.config";
 import { AuthenticationError, AuthorizationError } from "@/lib/errors";
 import { UserRole } from "@prisma/client";
+import {
+  checkPersistentRateLimit,
+  resetPersistentRateLimit,
+  RateLimits,
+} from "@/lib/rate-limiter";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -27,9 +32,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!parsed.success) return null;
 
         const { email, password } = parsed.data;
+        const normalizedEmail = email.toLowerCase();
+        const rateKey = `login:${normalizedEmail}`;
+
+        const rate = await checkPersistentRateLimit(
+          rateKey,
+          RateLimits.STAFF_LOGIN.limit,
+          RateLimits.STAFF_LOGIN.windowSeconds
+        );
+        if (!rate.allowed) {
+          return null;
+        }
 
         const user = await prisma.user.findUnique({
-          where: { email: email.toLowerCase() },
+          where: { email: normalizedEmail },
           select: {
             id: true,
             email: true,
@@ -49,6 +65,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         );
 
         if (!isValidPassword) return null;
+
+        await resetPersistentRateLimit(rateKey);
 
         // Update last login timestamp asynchronously
         prisma.user

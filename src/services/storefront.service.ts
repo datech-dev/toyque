@@ -5,10 +5,16 @@ import { NotFoundError, ValidationError } from "@/lib/errors";
 import { createOrder } from "./order.service";
 import { getInstagramAccountMetrics } from "./instagram.service";
 import { buildProductSearchWhere, scoreProductSearchMatch } from "@/lib/storefront-search";
+import { validateCouponCode } from "./coupon.service";
+import { createPaymentIntent } from "./payment.service";
+import type { ValidatedStorefrontOrderInput } from "@/lib/validations/storefront";
 
 export interface StorefrontFilterParams {
   categorySlug?: string;
   targetAgeGroup?: string;
+  brand?: string;
+  isStem?: boolean;
+  skill?: string;
   search?: string;
   minPrice?: number;
   maxPrice?: number;
@@ -28,6 +34,9 @@ export async function getStorefrontProducts(filters: StorefrontFilterParams = {}
   const {
     categorySlug,
     targetAgeGroup,
+    brand,
+    isStem,
+    skill,
     search,
     minPrice,
     maxPrice,
@@ -63,6 +72,18 @@ export async function getStorefrontProducts(filters: StorefrontFilterParams = {}
     where.targetAgeGroup = targetAgeGroup;
   }
 
+  if (brand) {
+    where.brand = { equals: brand, mode: "insensitive" };
+  }
+
+  if (isStem) {
+    where.isStem = true;
+  }
+
+  if (skill) {
+    where.developmentalSkills = { has: skill };
+  }
+
   if (search && search.trim()) {
     where.AND = [buildProductSearchWhere(search)];
   }
@@ -94,14 +115,18 @@ export async function getStorefrontProducts(filters: StorefrontFilterParams = {}
   const searchTerm = search?.trim() || "";
   const skip = (page - 1) * pageSize;
 
-  // When searching with default relevance/newest order, fetch matches and rank by relevance before slicing
-  const useRelevanceRanking = Boolean(searchTerm) && sortBy === "newest";
+  // Fetch full candidate window when sorting by search relevance, price, or popularity so pagination is accurate
+  const needsInMemorySort =
+    (Boolean(searchTerm) && sortBy === "newest") ||
+    sortBy === "price_asc" ||
+    sortBy === "price_desc" ||
+    sortBy === "popular";
 
   const [products, totalCount] = await Promise.all([
     prisma.product.findMany({
       where,
-      skip: useRelevanceRanking ? 0 : skip,
-      take: useRelevanceRanking ? 200 : pageSize,
+      skip: needsInMemorySort ? 0 : skip,
+      take: needsInMemorySort ? 500 : pageSize,
       orderBy,
       include: {
         category: { select: { id: true, name: true, slug: true } },
@@ -119,16 +144,20 @@ export async function getStorefrontProducts(filters: StorefrontFilterParams = {}
             mrp: true,
             availableQuantity: true,
             attributes: true,
+            ...(sortBy === "popular" ? { _count: { select: { orderItems: true } } } : {}),
           },
+        },
+        reviews: {
+          where: { status: "APPROVED" },
+          select: { rating: true },
         },
       },
     }),
     prisma.product.count({ where }),
   ]);
 
-  // Handle client-friendly sorting or search relevance ranking when requested
   let sortedProducts = [...products];
-  if (useRelevanceRanking) {
+  if (Boolean(searchTerm) && sortBy === "newest") {
     sortedProducts.sort(
       (a, b) =>
         scoreProductSearchMatch(b, searchTerm) - scoreProductSearchMatch(a, searchTerm)
@@ -140,12 +169,21 @@ export async function getStorefrontProducts(filters: StorefrontFilterParams = {}
       const minB = b.variants.length > 0 ? Math.min(...b.variants.map((v) => Number(v.sellingPrice))) : 0;
       return minA - minB;
     });
+    sortedProducts = sortedProducts.slice(skip, skip + pageSize);
   } else if (sortBy === "price_desc") {
     sortedProducts.sort((a, b) => {
       const maxA = a.variants.length > 0 ? Math.max(...a.variants.map((v) => Number(v.sellingPrice))) : 0;
       const maxB = b.variants.length > 0 ? Math.max(...b.variants.map((v) => Number(v.sellingPrice))) : 0;
       return maxB - maxA;
     });
+    sortedProducts = sortedProducts.slice(skip, skip + pageSize);
+  } else if (sortBy === "popular") {
+    sortedProducts.sort((a: any, b: any) => {
+      const popA = a.variants.reduce((s: number, v: any) => s + (v._count?.orderItems || 0), 0);
+      const popB = b.variants.reduce((s: number, v: any) => s + (v._count?.orderItems || 0), 0);
+      return popB - popA;
+    });
+    sortedProducts = sortedProducts.slice(skip, skip + pageSize);
   }
 
   return {
@@ -491,31 +529,20 @@ export async function getStorefrontConfig() {
   };
 }
 
-export interface StorefrontOrderCreationInput {
-  customer: {
-    fullName: string;
-    phone: string;
-    email?: string | null;
-    line1: string;
-    line2?: string | null;
-    city: string;
-    state: string;
-    pincode: string;
-    transactionalOptIn?: boolean;
-    marketingOptIn?: boolean;
-  };
-  items: {
-    variantId?: string;
-    productId?: string;
-    sku?: string;
-    quantity: number;
-  }[];
-  paymentMethod?: "PREPAID" | "COD" | "UPI" | "CARD";
-  discountAmount?: number;
-}
+export type StorefrontOrderCreationInput = ValidatedStorefrontOrderInput;
 
 export async function createStorefrontOrder(input: StorefrontOrderCreationInput) {
-  const { customer: cInput, items, paymentMethod = "PREPAID", discountAmount = 0 } = input;
+  const {
+    customer: cInput,
+    items,
+    paymentMethod = "PREPAID",
+    couponCode,
+    giftWrap = false,
+    giftMessage = null,
+  } = input;
+
+  const transactionalOptIn = Boolean(cInput.transactionalOptIn);
+  const marketingOptIn = Boolean(cInput.marketingOptIn);
 
   const cleanPhone = cInput.phone.trim().replace(/\D/g, "");
   let customer = await prisma.customer.findUnique({
@@ -528,8 +555,8 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
         fullName: cInput.fullName.trim(),
         phone: cleanPhone,
         email: cInput.email ? cInput.email.trim().toLowerCase() : null,
-        transactionalOptIn: cInput.transactionalOptIn !== false,
-        marketingOptIn: !!cInput.marketingOptIn,
+        transactionalOptIn,
+        marketingOptIn,
         addresses: {
           create: {
             recipientName: cInput.fullName.trim(),
@@ -546,12 +573,12 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
           create: [
             {
               consentType: "TRANSACTIONAL_WHATSAPP",
-              action: cInput.transactionalOptIn !== false ? "GRANTED" : "REVOKED",
+              action: transactionalOptIn ? "GRANTED" : "REVOKED",
               source: "STOREFRONT_CHECKOUT",
             },
             {
               consentType: "MARKETING_WHATSAPP",
-              action: cInput.marketingOptIn ? "GRANTED" : "REVOKED",
+              action: marketingOptIn ? "GRANTED" : "REVOKED",
               source: "STOREFRONT_CHECKOUT",
             },
           ],
@@ -604,7 +631,11 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
     prisma.businessSetting.findUnique({ where: { key: "standard_shipping_charge" } }),
     prisma.productVariant.findMany({
       where: { id: { in: resolvedItems.map((i) => i.variantId) } },
-      select: { id: true, sellingPrice: true },
+      select: {
+        id: true,
+        sellingPrice: true,
+        product: { select: { gstRate: true } },
+      },
     }),
   ]);
   const freeThreshold = Number(thresholdSetting?.value ?? 499);
@@ -613,10 +644,32 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
     const variant = resolvedVariants.find((v) => v.id === item.variantId);
     return sum + (variant ? Number(variant.sellingPrice) * item.quantity : 0);
   }, 0);
+
+  // Strict server-side coupon validation (never trust client discount amounts)
+  let discountAmount = 0;
+  let validatedCouponCode: string | null = null;
+  if (couponCode && couponCode.trim()) {
+    const couponResult = await validateCouponCode(couponCode, computedSubtotal);
+    discountAmount = couponResult.discountAmount;
+    validatedCouponCode = couponResult.code;
+  }
+
+  // Inclusive GST calculation across line items
+  const taxAmount = Math.round(
+    resolvedItems.reduce((sum, item) => {
+      const variant = resolvedVariants.find((v) => v.id === item.variantId);
+      if (!variant) return sum;
+      const lineTotal = Number(variant.sellingPrice) * item.quantity;
+      const gstRate = Number(variant.product?.gstRate ?? 12);
+      return sum + (lineTotal * gstRate) / (100 + gstRate);
+    }, 0) * 100
+  ) / 100;
+
   const netSubtotal = Math.max(0, computedSubtotal - discountAmount);
   const shippingAmount =
     netSubtotal >= freeThreshold || netSubtotal === 0 ? 0 : standardCharge;
 
+  const isCod = paymentMethod === "COD";
   const order = await createOrder({
     channel: OrderChannel.WEBSITE_DIRECT,
     customerId: customer.id,
@@ -632,8 +685,33 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
     },
     discountAmount,
     shippingAmount,
-    isCod: paymentMethod === "COD",
+    taxAmount,
+    couponCode: validatedCouponCode,
+    giftWrap: Boolean(giftWrap),
+    giftMessage: giftMessage?.trim() || null,
+    isCod,
   });
+
+  if (validatedCouponCode) {
+    await prisma.coupon.update({
+      where: { code: validatedCouponCode },
+      data: { usedCount: { increment: 1 } },
+    });
+  }
+
+  let paymentIntent: Awaited<ReturnType<typeof createPaymentIntent>> | null = null;
+  if (!isCod) {
+    const provider =
+      process.env.PAYMENT_GATEWAY_PROVIDER === "CASHFREE"
+        ? "CASHFREE"
+        : process.env.PAYMENT_GATEWAY_PROVIDER === "PHONEPE"
+          ? "PHONEPE"
+          : "RAZORPAY";
+    paymentIntent = await createPaymentIntent({
+      orderId: order.id,
+      provider,
+    });
+  }
 
   return {
     success: true,
@@ -641,6 +719,12 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
     orderNumber: order.orderNumber,
     paymentStatus: order.paymentStatus,
     status: order.status,
+    amountDue: Number(order.amountDue),
+    subtotalAmount: Number(order.subtotalAmount),
+    discountAmount: Number(order.discountAmount),
+    shippingAmount: Number(order.shippingAmount),
+    taxAmount: Number(order.taxAmount),
+    paymentIntent,
   };
 }
 

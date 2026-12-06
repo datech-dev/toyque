@@ -26,6 +26,7 @@ import {
 import { toast } from "sonner";
 import { getSavedAddressesAction, createSavedAddressAction } from "@/actions/address.actions";
 import { checkPincodeServiceability, PincodeCheckResult } from "@/actions/delivery.actions";
+import { validateStorefrontCouponAction } from "@/actions/coupon.actions";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -40,7 +41,19 @@ export default function CheckoutPage() {
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [saveToAccount, setSaveToAccount] = useState(false);
   const [whatsappConsent, setWhatsappConsent] = useState(false); // Unchecked by default
+  const [marketingConsent, setMarketingConsent] = useState(false); // Unchecked by default
   const [pincodeStatus, setPincodeStatus] = useState<PincodeCheckResult | null>(null);
+
+  // Coupon & Gift Wrap State
+  const [couponInput, setCouponInput] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discountAmount: number;
+    description: string | null;
+  } | null>(null);
+  const [giftWrap, setGiftWrap] = useState(false);
+  const [giftMessage, setGiftMessage] = useState("");
 
   // Form State
   const [formData, setFormData] = useState({
@@ -132,11 +145,35 @@ export default function CheckoutPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Shipping & Tax Calculations
+  // Shipping & Discount Calculations (authoritative values are always recomputed server-side)
   const freeShippingThreshold = 499;
-  const isFreeShipping = subtotal >= freeShippingThreshold;
-  const shippingFee = isFreeShipping || subtotal === 0 ? 0 : 50;
-  const total = subtotal + shippingFee;
+  const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
+  const netSubtotal = Math.max(0, subtotal - discountAmount);
+  const isFreeShipping = netSubtotal >= freeShippingThreshold;
+  const shippingFee = isFreeShipping || netSubtotal === 0 ? 0 : 50;
+  const total = netSubtotal + shippingFee;
+
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code) return;
+    setCouponLoading(true);
+    try {
+      const res = await validateStorefrontCouponAction(code, subtotal);
+      if (!res.success || !res.data) {
+        toast.error(res.error || "Invalid coupon code.");
+        setAppliedCoupon(null);
+      } else {
+        setAppliedCoupon({
+          code: res.data.code,
+          discountAmount: res.data.discountAmount,
+          description: res.data.description,
+        });
+        toast.success(`Coupon ${res.data.code} applied (-${formatCurrency(res.data.discountAmount)})`);
+      }
+    } finally {
+      setCouponLoading(false);
+    }
+  };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,17 +212,18 @@ export default function CheckoutPage() {
           city: formData.city.trim(),
           state: formData.state.trim(),
           pincode: formData.pincode.trim(),
-          notes: formData.notes.trim() || undefined,
+          transactionalOptIn: whatsappConsent,
+          marketingOptIn: marketingConsent,
         },
         items: items.map((i) => ({
           variantId: i.sku || i.productId,
           productId: i.productId,
           quantity: i.quantity,
-          size: i.size,
-          color: i.color,
         })),
         paymentMethod: paymentMethod === "COD" ? "COD" : paymentMethod === "UPI" ? "UPI" : "CARD",
-        paymentReference: paymentMethod !== "COD" ? `ONLINE-${Date.now()}` : undefined,
+        couponCode: appliedCoupon?.code || undefined,
+        giftWrap,
+        giftMessage: giftMessage.trim() || undefined,
       };
 
       const res = await fetch("/api/storefront/order", {
@@ -687,21 +725,64 @@ export default function CheckoutPage() {
                 </button>
               </div>
 
-              {/* Section 5: WhatsApp Consent Option (Unchecked by default) */}
-              <div className="pt-3 border-t border-[#EAE4DC] flex items-start gap-2.5">
-                <input
-                  type="checkbox"
-                  id="whatsappConsent"
-                  checked={whatsappConsent}
-                  onChange={(e) => setWhatsappConsent(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded text-[#202321] focus:ring-[#B38B45] border-[#EAE4DC]"
-                />
-                <label
-                  htmlFor="whatsappConsent"
-                  className="text-xs text-slate-600 select-none cursor-pointer leading-tight"
-                >
-                  Send transactional order confirmation and live dispatch tracking updates to my WhatsApp number.
-                </label>
+              {/* Section 5: Gift Options */}
+              <div className="pt-3 border-t border-[#EAE4DC] space-y-2.5">
+                <div className="flex items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    id="giftWrap"
+                    checked={giftWrap}
+                    onChange={(e) => setGiftWrap(e.target.checked)}
+                    className="w-4 h-4 mt-0.5 rounded text-[#202321] focus:ring-[#B38B45] border-[#EAE4DC]"
+                  />
+                  <label htmlFor="giftWrap" className="text-xs text-slate-700 select-none cursor-pointer font-medium">
+                    Add complimentary Toyque gift wrapping &amp; personal note
+                  </label>
+                </div>
+                {giftWrap && (
+                  <textarea
+                    rows={2}
+                    value={giftMessage}
+                    onChange={(e) => setGiftMessage(e.target.value)}
+                    maxLength={300}
+                    placeholder="Write a personal birthday or celebration message..."
+                    className="w-full bg-[#FAF8F5] border border-[#EAE4DC] rounded-xl p-2.5 text-xs text-[#202321] outline-none focus:border-[#B38B45]"
+                  />
+                )}
+              </div>
+
+              {/* Section 6: WhatsApp Consent Options (Both unchecked by default) */}
+              <div className="pt-3 border-t border-[#EAE4DC] space-y-2.5">
+                <div className="flex items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    id="whatsappConsent"
+                    checked={whatsappConsent}
+                    onChange={(e) => setWhatsappConsent(e.target.checked)}
+                    className="w-4 h-4 mt-0.5 rounded text-[#202321] focus:ring-[#B38B45] border-[#EAE4DC]"
+                  />
+                  <label
+                    htmlFor="whatsappConsent"
+                    className="text-xs text-slate-600 select-none cursor-pointer leading-tight"
+                  >
+                    Send order confirmation and tracking updates to my WhatsApp number.
+                  </label>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    id="marketingConsent"
+                    checked={marketingConsent}
+                    onChange={(e) => setMarketingConsent(e.target.checked)}
+                    className="w-4 h-4 mt-0.5 rounded text-[#202321] focus:ring-[#B38B45] border-[#EAE4DC]"
+                  />
+                  <label
+                    htmlFor="marketingConsent"
+                    className="text-xs text-slate-600 select-none cursor-pointer leading-tight"
+                  >
+                    Receive exclusive festive offers, new toy drops, and an invite to the Toyque VIP Community.
+                  </label>
+                </div>
               </div>
             </div>
           </div>
@@ -739,12 +820,56 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
+              {/* Coupon Code Input */}
+              <div className="pt-3 border-t border-[#EAE4DC] space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="Promo / Coupon code"
+                    className="flex-1 bg-[#FAF8F5] border border-[#EAE4DC] rounded-lg px-3 py-2 text-xs font-mono uppercase text-[#202321] outline-none focus:border-[#B38B45]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyCoupon}
+                    disabled={couponLoading || !couponInput.trim()}
+                    className="px-3.5 py-2 rounded-lg bg-[#202321] text-white text-[11px] font-semibold uppercase tracking-wider hover:bg-black disabled:opacity-50"
+                  >
+                    {couponLoading ? "..." : "Apply"}
+                  </button>
+                </div>
+                {appliedCoupon && (
+                  <div className="flex items-center justify-between text-[11px] bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 py-1.5 rounded-lg">
+                    <span>
+                      <strong>{appliedCoupon.code}</strong> applied (-{formatCurrency(appliedCoupon.discountAmount)})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedCoupon(null);
+                        setCouponInput("");
+                      }}
+                      className="underline text-[10px]"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {/* Price Breakdown */}
               <div className="pt-3 border-t border-[#EAE4DC] space-y-2 text-xs text-slate-600">
                 <div className="flex justify-between">
                   <span>Items Subtotal</span>
                   <span className="font-mono text-[#202321]">{formatCurrency(subtotal)}</span>
                 </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-medium">
+                    <span>Coupon Discount ({appliedCoupon?.code})</span>
+                    <span className="font-mono">-{formatCurrency(discountAmount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span>Pan-India Courier Shipping</span>
                   <span className="font-bold text-emerald-700">
@@ -752,7 +877,7 @@ export default function CheckoutPage() {
                   </span>
                 </div>
                 <div className="flex justify-between text-slate-500">
-                  <span>Applicable Taxes (GST 5%)</span>
+                  <span>Applicable Taxes (GST)</span>
                   <span>Included in MRP</span>
                 </div>
                 <div className="flex justify-between text-base font-heading font-bold text-[#202321] pt-3 border-t border-[#EAE4DC]">

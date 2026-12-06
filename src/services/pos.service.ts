@@ -176,9 +176,9 @@ export async function processPosCounterSale(input: PosCounterSaleInput) {
       });
     }
 
-    // 7. Generate POS Order Number (e.g. RA-POS-00001)
+    // 7. Generate POS Order Number (e.g. TQ-POS-00001)
     const posCount = await tx.order.count({ where: { channel: OrderChannel.POS_STORE } });
-    const orderNumber = `RA-POS-${String(posCount + 1).padStart(5, "0")}`;
+    const orderNumber = `TQ-POS-${String(posCount + 1).padStart(5, "0")}`;
 
     const now = new Date();
 
@@ -227,7 +227,7 @@ export async function processPosCounterSale(input: PosCounterSaleInput) {
     const payment = await tx.payment.create({
       data: {
         orderId: order.id,
-        paymentNumber: `RA-PAY-${orderNumber.replace("RA-POS-", "POS-")}`,
+        paymentNumber: `TQ-PAY-${orderNumber.replace(/^(RA|TQ)-POS-/, "POS-")}`,
         provider: paymentMethod,
         amount: amountDue,
         status: PaymentRecordStatus.PAID,

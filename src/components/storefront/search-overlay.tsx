@@ -82,7 +82,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search handcrafted blouses, sarees, fabrics, or collections..."
+              placeholder="Search wooden toys, sensory puzzles, hair accessories, or gift sets..."
               className="flex-1 bg-transparent text-[#1F2421] placeholder-[#6B7280] text-base sm:text-lg outline-none font-sans"
             />
             {loading && <Loader2 className="w-5 h-5 animate-spin text-[#9A6B00]" />}
@@ -103,12 +103,12 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
               </p>
               <div className="flex flex-wrap gap-2">
                 {[
-                  "Zardosi Blouses",
-                  "Kanchipuram Sarees",
-                  "Bridal Silk",
-                  "Chanderi Anarkali",
-                  "Handloom",
-                  "Raw Silk",
+                  "Wooden Toys",
+                  "Sensory Puzzles",
+                  "Hair Clips",
+                  "Kids Jewellery",
+                  "Gift Sets",
+                  "STEM Toys",
                 ].map((tag) => (
                   <button
                     key={tag}

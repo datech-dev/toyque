@@ -3,19 +3,19 @@ import { prisma } from "@/lib/prisma";
 export type SequenceType = "ORDER" | "PAYMENT" | "RETURN";
 
 const PREFIX_MAP: Record<SequenceType, string> = {
-  ORDER: "RA-ORD",
-  PAYMENT: "RA-PAY",
-  RETURN: "RA-RET",
+  ORDER: "TQ-ORD",
+  PAYMENT: "TQ-PAY",
+  RETURN: "TQ-RET",
 };
 
 /**
  * Concurrency-safe human-readable sequence generator for Toyque.
- * Format: PREFIX-XXXXX (e.g. RA-ORD-00001)
+ * Format: PREFIX-XXXXX (e.g. TQ-ORD-00001)
  */
 export async function getNextSequenceNumber(
   type: SequenceType
 ): Promise<string> {
-  const prefix = PREFIX_MAP[type] || "RA";
+  const prefix = PREFIX_MAP[type] || "TQ";
   let count = 0;
 
   if (type === "ORDER") {

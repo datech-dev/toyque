@@ -228,9 +228,9 @@ export async function syncInstagramConversationsAction() {
             unreadCount: 0,
             messages: {
               create: sortedMessages.map((m: any) => {
-                const isFromRuha = m.from?.id === creds.accountId || m.from?.username === "toyque.store";
+                const isFromToyque = m.from?.id === creds.accountId || m.from?.username === "toyque.store";
                 return {
-                  direction: isFromRuha ? MessageDirection.OUTBOUND : MessageDirection.INBOUND,
+                  direction: isFromToyque ? MessageDirection.OUTBOUND : MessageDirection.INBOUND,
                   content: m.message || "[Media Attachment]",
                   externalId: m.id,
                   status: MessageStatus.DELIVERED,

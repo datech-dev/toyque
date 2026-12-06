@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { RuhaAuraBill, BillData } from "@/components/billing/ruha-aura-bill";
+import { ToyqueBill, BillData } from "@/components/billing/toyque-bill";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +74,7 @@ export default async function OrderInvoicePage({ params }: OrderInvoicePageProps
 
   return (
     <div className="p-4 sm:p-6">
-      <RuhaAuraBill
+      <ToyqueBill
         bill={billData}
         showBackLink
         backHref={`/orders/${order.id}`}

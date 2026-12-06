@@ -19,7 +19,7 @@ import {
 import { toast } from "sonner";
 import { packOrderItemAction, getOrderBillDataAction } from "@/actions/order.actions";
 import { lookupBarcodeAction } from "@/actions/barcode.actions";
-import { RuhaAuraBill, BillData } from "@/components/billing/ruha-aura-bill";
+import { ToyqueBill, BillData } from "@/components/billing/toyque-bill";
 
 interface OrderItemData {
   id: string;
@@ -428,7 +428,7 @@ export function ScanToPackManager({ initialOrders }: ScanToPackManagerProps) {
               </button>
             </div>
 
-            <RuhaAuraBill
+            <ToyqueBill
               bill={activeBill}
               onClose={() => setBillModalOpen(false)}
             />

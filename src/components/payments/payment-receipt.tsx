@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { RuhaAuraBill, BillData } from "@/components/billing/ruha-aura-bill";
+import { ToyqueBill, BillData } from "@/components/billing/toyque-bill";
 
 interface PaymentReceiptProps {
   payment: {
@@ -120,7 +120,7 @@ export function PaymentReceipt({ payment }: PaymentReceiptProps) {
 
   return (
     <div className="p-4 sm:p-6">
-      <RuhaAuraBill
+      <ToyqueBill
         bill={billData}
         showBackLink
         backHref="/payments"

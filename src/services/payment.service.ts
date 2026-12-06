@@ -51,7 +51,7 @@ export async function createPaymentIntent(input: CreatePaymentIntentInput) {
     });
 
     if (!payment) {
-      const paymentNumber = `RA-PAY-${order.orderNumber.replace("RA-ORD-", "")}`;
+      const paymentNumber = `TQ-PAY-${order.orderNumber.replace(/^(RA|TQ)-ORD-/, "")}`;
       payment = await tx.payment.create({
         data: {
           orderId,
@@ -206,7 +206,7 @@ export async function processPaymentWebhook(params: {
         payment = await tx.payment.create({
           data: {
             orderId: order.id,
-            paymentNumber: `RA-PAY-${order.orderNumber.replace("RA-ORD-", "")}`,
+            paymentNumber: `TQ-PAY-${order.orderNumber.replace(/^(RA|TQ)-ORD-/, "")}`,
             provider,
             providerTransactionId: gatewayTransactionId,
             amount: expectedAmount,
@@ -277,7 +277,7 @@ export async function processTwoStepRefund(params: {
   }
 
   // STEP 1: Reserve PENDING refund under DB transaction. Trigger B verifies capacity.
-  const refundNumber = `RA-REF-${Date.now().toString().slice(-6)}`;
+  const refundNumber = `TQ-REF-${Date.now().toString().slice(-6)}`;
   const pendingRefund = await prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({
       where: { id: paymentId },

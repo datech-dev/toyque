@@ -1,7 +1,7 @@
 import { claimOutboxJobs, processOutboxJob } from "@/workers/outbox.worker";
 
 async function runLoop() {
-  console.log("🚀 Ruha Aura Outbox Worker daemon started.");
+  console.log("🚀 Toyque Outbox Worker daemon started.");
   let isRunning = true;
 
   process.on("SIGINT", () => { isRunning = false; });
@@ -25,7 +25,7 @@ async function runLoop() {
     await new Promise((resolve) => setTimeout(resolve, 3000));
   }
 
-  console.log("🛑 Ruha Aura Outbox Worker stopped gracefully.");
+  console.log("🛑 Toyque Outbox Worker stopped gracefully.");
 }
 
 runLoop();

@@ -140,7 +140,7 @@ export function BusinessSettingsForm({ initialSettings }: BusinessSettingsFormPr
             <label className="block font-medium text-muted-foreground mb-1">Order Prefix</label>
             <input
               type="text"
-              value={settings.order_prefix || "RA-ORD"}
+              value={settings.order_prefix || "TQ-ORD"}
               onChange={(e) => handleChange("order_prefix", e.target.value)}
               className="w-full px-3 py-1.5 rounded border border-border bg-background font-mono text-xs uppercase"
             />
@@ -149,7 +149,7 @@ export function BusinessSettingsForm({ initialSettings }: BusinessSettingsFormPr
             <label className="block font-medium text-muted-foreground mb-1">Payment Prefix</label>
             <input
               type="text"
-              value={settings.payment_prefix || "RA-PAY"}
+              value={settings.payment_prefix || "TQ-PAY"}
               onChange={(e) => handleChange("payment_prefix", e.target.value)}
               className="w-full px-3 py-1.5 rounded border border-border bg-background font-mono text-xs uppercase"
             />
@@ -158,7 +158,7 @@ export function BusinessSettingsForm({ initialSettings }: BusinessSettingsFormPr
             <label className="block font-medium text-muted-foreground mb-1">Return Prefix</label>
             <input
               type="text"
-              value={settings.return_prefix || "RA-RET"}
+              value={settings.return_prefix || "TQ-RET"}
               onChange={(e) => handleChange("return_prefix", e.target.value)}
               className="w-full px-3 py-1.5 rounded border border-border bg-background font-mono text-xs uppercase"
             />
