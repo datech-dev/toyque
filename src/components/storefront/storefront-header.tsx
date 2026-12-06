@@ -199,7 +199,7 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
                     if (searchQuery.trim().length >= 2) setShowSearchDropdown(true);
                   }}
                   onKeyDown={handleKeyDown}
-                  placeholder="Search hair clips, jewellery, toys & essentials..."
+                  placeholder="Search wooden toys, puzzles, sensory play & gifts..."
                   aria-label="Search catalogue"
                   autoComplete="off"
                 />

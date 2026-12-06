@@ -108,7 +108,7 @@ export function BrandStory() {
             {
               icon: Sparkles,
               title: "Hand-finished with care",
-              desc: "Every clip, piece of jewellery, and wooden toy is inspected by hand for gentle edges and lasting finish.",
+              desc: "Every wooden toy and playset is inspected by hand for smooth edges, child safety, and lasting finish.",
             },
             {
               icon: Truck,
