@@ -145,21 +145,44 @@ const SHEET_HEADERS: Record<string, string[]> = {
 
 function styleHeaderRow(sheet: ExcelJS.Worksheet, headers: string[]) {
   const row = sheet.addRow(headers);
-  row.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
+  row.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
   row.fill = {
     type: "pattern",
     pattern: "solid",
     fgColor: { argb: "FF202321" },
   };
-  row.alignment = { vertical: "middle", horizontal: "left" };
-  row.height = 24;
+  row.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+  row.height = 26;
   sheet.views = [{ state: "frozen", ySplit: 1 }];
   sheet.autoFilter = {
     from: { row: 1, column: 1 },
     to: { row: 1, column: headers.length },
   };
   headers.forEach((h, i) => {
-    sheet.getColumn(i + 1).width = Math.max(18, h.length + 6);
+    const isLongText = /description|highlights|contents|material|alt_text|url|warning/i.test(h);
+    sheet.getColumn(i + 1).width = isLongText ? 36 : Math.min(28, Math.max(15, h.length + 4));
+  });
+}
+
+function styleDataRows(sheet: ExcelJS.Worksheet) {
+  sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+    if (rowNumber === 1) return;
+    row.alignment = { vertical: "top", horizontal: "left", wrapText: true };
+    if (rowNumber % 2 === 0) {
+      row.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFFAF8F5" },
+      };
+    }
+    row.eachCell({ includeEmpty: true }, (cell) => {
+      cell.border = {
+        top: { style: "thin", color: { argb: "FFEAE4DC" } },
+        bottom: { style: "thin", color: { argb: "FFEAE4DC" } },
+        left: { style: "thin", color: { argb: "FFEAE4DC" } },
+        right: { style: "thin", color: { argb: "FFEAE4DC" } },
+      };
+    });
   });
 }
 
@@ -377,6 +400,7 @@ export async function generateMasterExcelWorkbook(
         subcategory: true,
         variants: true,
         media: { orderBy: { sortOrder: "asc" } },
+        images: { orderBy: { sortOrder: "asc" } },
         compliance: true,
         shippingProfile: true,
         channelListings: true,
@@ -387,15 +411,19 @@ export async function generateMasterExcelWorkbook(
     for (const p of products) {
       const pSku = p.parentSku || p.variants[0]?.sku || p.slug;
       const catCode = p.category.code || p.category.slug;
+      const defaultHsn =
+        p.hsnCode ||
+        (catCode.includes("toy") ? "95030090" : catCode.includes("hair") || catCode.includes("scrunch") || catCode.includes("bow") ? "96159000" : "71179090");
+
       sheets["Product Master"].addRow(
         [
-          p.productCode || p.id,
+          p.productCode || pSku,
           pSku,
           p.name,
           catCode,
           p.subcategory?.code || "",
-          p.brand || "",
-          p.manufacturer || "",
+          p.brand || "Toyque",
+          p.manufacturer || "Toyque",
           p.modelNumber || "",
           p.productType,
           p.shortDescription || "",
@@ -460,9 +488,9 @@ export async function generateMasterExcelWorkbook(
             Number(v.packagingCost),
             Number(v.shippingCost),
             Number(p.gstRate),
-            p.hsnCode || "",
+            defaultHsn,
             v.couponEligible,
-            v.warehouseName || "",
+            v.warehouseName || "Main Warehouse",
             v.binRackLocation || "",
             "",
             "",
@@ -472,9 +500,26 @@ export async function generateMasterExcelWorkbook(
         );
       }
 
-      for (const m of p.media) {
+      const mediaItems =
+        p.media.length > 0
+          ? p.media.map((m) => ({
+              mediaType: m.mediaType,
+              url: m.url,
+              altText: m.altText || p.name,
+              sortOrder: m.sortOrder,
+              isPrimary: m.isPrimary,
+            }))
+          : p.images.map((img, idx) => ({
+              mediaType: idx === 0 ? "MAIN" : "ADDITIONAL",
+              url: img.imageUrl,
+              altText: img.altText || p.name,
+              sortOrder: img.sortOrder,
+              isPrimary: img.isPrimary,
+            }));
+
+      for (const m of mediaItems) {
         sheets["Product Media"].addRow(
-          [pSku, "", m.mediaType, m.url, m.altText || "", m.sortOrder, m.isPrimary].map(sanitizeExcelCell)
+          [pSku, "", m.mediaType, m.url, m.altText, m.sortOrder, m.isPrimary].map(sanitizeExcelCell)
         );
       }
 
@@ -532,6 +577,12 @@ export async function generateMasterExcelWorkbook(
     }
   }
 
+  for (const name of REQUIRED_DATA_SHEETS) {
+    styleDataRows(sheets[name]);
+  }
+  styleDataRows(readMe);
+  styleDataRows(dropdownSheet);
+
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(buffer);
 }
@@ -571,6 +622,8 @@ export async function generateErrorReportWorkbook(
       ].map(sanitizeExcelCell)
     );
   }
+  styleDataRows(sheet);
+
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(buffer);
 }
