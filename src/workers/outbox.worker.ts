@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { OutboxJobType, OutboxJobStatus } from "@prisma/client";
 import { releaseReservedStock } from "@/services/inventory.service";
 import { whatsAppAdapter } from "@/lib/messaging/whatsapp";
+import { executePimImportBundles } from "@/services/pim-import.service";
 
 export interface ClaimedOutboxJob {
   id: string;
@@ -150,6 +151,14 @@ export async function processOutboxJob(job: ClaimedOutboxJob): Promise<{ success
               },
             });
           }
+        }
+        break;
+      }
+
+      case OutboxJobType.PIM_BULK_IMPORT: {
+        const { jobId, importMode, actorId } = job.payload || {};
+        if (jobId) {
+          await executePimImportBundles(jobId, importMode || "UPSERT_SAFE", actorId || "system");
         }
         break;
       }

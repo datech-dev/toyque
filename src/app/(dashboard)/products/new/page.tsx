@@ -1,36 +1,36 @@
-import { getCategories } from "@/services/product.service";
-import { ProductForm } from "@/components/products/product-form";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { auth } from "@/lib/auth";
+import { getPimCategoriesTree } from "@/services/pim-category.service";
+import { PimProductEditor } from "@/components/products/pim-product-editor";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "New Product | Toyque",
+  title: "New PIM Product | Toyque",
 };
 
 export default async function NewProductPage() {
-  const categories = await getCategories();
+  const [session, categories] = await Promise.all([
+    auth(),
+    getPimCategoriesTree(),
+  ]);
+  const role = (session?.user as { role?: string })?.role || "STAFF";
+  const canViewFinancials = role === "OWNER" || role === "ADMIN";
 
   return (
-    <div className="p-6 space-y-6 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-4 max-w-6xl mx-auto">
       <Link
         href="/products"
-        className="text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-1"
+        className="text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
       >
         <ArrowLeft className="w-3.5 h-3.5" /> Back to Products
       </Link>
 
-      <div>
-        <h1 className="text-xl font-bold font-heading text-foreground">
-          Add New Finished Good
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          Register a new children&apos;s toy or gift product into your retail catalog.
-        </p>
-      </div>
-
-      <ProductForm categories={categories} />
+      <PimProductEditor
+        categories={categories}
+        canViewFinancials={canViewFinancials}
+      />
     </div>
   );
 }

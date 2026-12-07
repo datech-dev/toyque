@@ -432,13 +432,55 @@ export async function getStorefrontProductById(id: string) {
     where: {
       OR: [{ id }, { slug: id }],
       isActive: true,
+      deletedAt: null,
     },
     include: {
       category: true,
       images: { orderBy: { sortOrder: "asc" } },
+      media: { orderBy: { sortOrder: "asc" } },
+      compliance: true,
+      shippingProfile: {
+        select: {
+          dispatchSlaHours: true,
+          returnEligible: true,
+          returnWindowDays: true,
+          shippingEligible: true,
+        },
+      },
+      faqs: {
+        where: { isActive: true },
+        orderBy: { sortOrder: "asc" },
+      },
+      attributeValues: {
+        where: { attribute: { isVisibleOnStorefront: true } },
+        include: {
+          attribute: {
+            select: {
+              code: true,
+              label: true,
+              unit: true,
+              displayOrder: true,
+            },
+          },
+        },
+        orderBy: { attribute: { displayOrder: "asc" } },
+      },
       variants: {
         where: { isActive: true },
         orderBy: { sku: "asc" },
+        select: {
+          id: true,
+          sku: true,
+          variantName: true,
+          color: true,
+          sizeOrStyle: true,
+          packCount: true,
+          sellingPrice: true,
+          promotionalPrice: true,
+          mrp: true,
+          availableQuantity: true,
+          attributes: true,
+        },
       },
     },
   });

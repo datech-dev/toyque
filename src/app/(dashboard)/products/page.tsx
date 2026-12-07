@@ -84,14 +84,28 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
         </div>
 
         {canCreate && (
-          <Link
-            href="/products/new"
-            className="shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-semibold bg-[#202321] text-white hover:bg-[#333] shadow-2xs transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Add Product</span>
-            <span className="sm:hidden">Add</span>
-          </Link>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/products/categories"
+              className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold border border-[#EAE4DC] bg-white text-[#202321] hover:bg-[#FAF8F5] transition-colors"
+            >
+              Category Schemas
+            </Link>
+            <Link
+              href="/products/import-export"
+              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold border border-[#EAE4DC] bg-white text-[#202321] hover:bg-[#FAF8F5] transition-colors"
+            >
+              Bulk Excel
+            </Link>
+            <Link
+              href="/products/new"
+              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-semibold bg-[#202321] text-white hover:bg-[#333] shadow-2xs transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Add Product</span>
+              <span className="sm:hidden">Add</span>
+            </Link>
+          </div>
         )}
       </div>
 

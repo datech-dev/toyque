@@ -1,0 +1,1479 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ChannelPublicationStatus,
+  ComplianceVerificationStatus,
+  GenderSuitability,
+  ListingChannel,
+  PimMediaType,
+  PimProductStatus,
+  PimProductType,
+  PimShippingClass,
+} from "@prisma/client";
+import {
+  Save,
+  Loader2,
+  Plus,
+  Trash2,
+  Package,
+  Sliders,
+  Image as ImageIcon,
+  Layers,
+  IndianRupee,
+  Warehouse,
+  ShieldCheck,
+  Truck,
+  Globe,
+  Copy,
+  Archive,
+} from "lucide-react";
+import {
+  archivePimProductAction,
+  duplicatePimProductAction,
+  savePimProductAction,
+} from "@/actions/pim-product.actions";
+import { getCategoryAttributesAction } from "@/actions/pim-category.actions";
+import type { EffectiveAttributeDef } from "@/services/pim-category.service";
+import { toast } from "sonner";
+
+interface CategoryOption {
+  id: string;
+  name: string;
+  code?: string | null;
+  parentId?: string | null;
+}
+
+interface PimProductEditorProps {
+  categories: CategoryOption[];
+  initialProduct?: any;
+  canViewFinancials?: boolean;
+}
+
+const TABS = [
+  { id: "basic", label: "1. Basic Info", icon: Package },
+  { id: "specs", label: "2. Specs & Attributes", icon: Sliders },
+  { id: "media", label: "3. Media", icon: ImageIcon },
+  { id: "variants", label: "4. Variants & SKUs", icon: Layers },
+  { id: "pricing", label: "5. Pricing & Margin", icon: IndianRupee },
+  { id: "inventory", label: "6. Inventory", icon: Warehouse },
+  { id: "compliance", label: "7. Compliance", icon: ShieldCheck },
+  { id: "shipping", label: "8. Shipping", icon: Truck },
+  { id: "channels", label: "9. SEO & Channels", icon: Globe },
+] as const;
+
+const CHANNELS: ListingChannel[] = [
+  "WEBSITE_DIRECT",
+  "AMAZON_INDIA",
+  "FLIPKART",
+  "MEESHO",
+  "INSTAGRAM",
+];
+
+const MEDIA_TYPES: PimMediaType[] = [
+  "MAIN",
+  "ADDITIONAL",
+  "FRONT",
+  "BACK",
+  "SIDE",
+  "TOP",
+  "LIFESTYLE",
+  "PACKAGING",
+  "SIZE_COMPARISON",
+  "VIDEO",
+  "MANUAL",
+];
+
+export function PimProductEditor({
+  categories,
+  initialProduct,
+  canViewFinancials = true,
+}: PimProductEditorProps) {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]["id"]>("basic");
+  const [saving, setSaving] = useState(false);
+
+  // Basic Info
+  const [name, setName] = useState(initialProduct?.name || "");
+  const [productCode, setProductCode] = useState(initialProduct?.productCode || "");
+  const [parentSku, setParentSku] = useState(initialProduct?.parentSku || "");
+  const [categoryId, setCategoryId] = useState(
+    initialProduct?.categoryId || categories[0]?.id || ""
+  );
+  const [subcategoryId, setSubcategoryId] = useState(initialProduct?.subcategoryId || "");
+  const [brand, setBrand] = useState(initialProduct?.brand || "Toyque");
+  const [manufacturer, setManufacturer] = useState(initialProduct?.manufacturer || "");
+  const [modelNumber, setModelNumber] = useState(initialProduct?.modelNumber || "");
+  const [productType, setProductType] = useState<PimProductType>(
+    initialProduct?.productType || "SIMPLE"
+  );
+  const [shortDescription, setShortDescription] = useState(
+    initialProduct?.shortDescription || ""
+  );
+  const [description, setDescription] = useState(initialProduct?.description || "");
+  const [highlightsText, setHighlightsText] = useState(
+    (initialProduct?.highlights || []).join("\n")
+  );
+  const [targetAgeGroup, setTargetAgeGroup] = useState(
+    initialProduct?.targetAgeGroup || "3-5 Years"
+  );
+  const [genderSuitability, setGenderSuitability] = useState<GenderSuitability>(
+    initialProduct?.genderSuitability || "UNISEX"
+  );
+  const [countryOfOrigin, setCountryOfOrigin] = useState(
+    initialProduct?.countryOfOrigin || "India"
+  );
+  const [status, setStatus] = useState<PimProductStatus>(
+    initialProduct?.status || "DRAFT"
+  );
+  const [isStem, setIsStem] = useState(Boolean(initialProduct?.isStem));
+
+  // Physical & Dynamic Specs
+  const [lengthCm, setLengthCm] = useState(initialProduct?.lengthCm ? String(initialProduct.lengthCm) : "");
+  const [widthCm, setWidthCm] = useState(initialProduct?.widthCm ? String(initialProduct.widthCm) : "");
+  const [heightCm, setHeightCm] = useState(initialProduct?.heightCm ? String(initialProduct.heightCm) : "");
+  const [netWeightGrams, setNetWeightGrams] = useState(
+    initialProduct?.netWeightGrams ? String(initialProduct.netWeightGrams) : ""
+  );
+  const [material, setMaterial] = useState(initialProduct?.material || "");
+  const [color, setColor] = useState(initialProduct?.color || "");
+  const [finish, setFinish] = useState(initialProduct?.finish || "");
+  const [assemblyRequirement, setAssemblyRequirement] = useState(
+    initialProduct?.assemblyRequirement || "NONE"
+  );
+  const [pieceCount, setPieceCount] = useState(
+    initialProduct?.pieceCount ? String(initialProduct.pieceCount) : ""
+  );
+  const [boxContentsText, setBoxContentsText] = useState(
+    (initialProduct?.boxContents || []).join("\n")
+  );
+  const [warrantySummary, setWarrantySummary] = useState(
+    initialProduct?.warrantySummary || ""
+  );
+
+  // Dynamic Category Attributes
+  const [categoryAttrs, setCategoryAttrs] = useState<EffectiveAttributeDef[]>([]);
+  const [dynamicValues, setDynamicValues] = useState<Record<string, any>>(
+    (initialProduct?.dynamicAttributes as Record<string, any>) || {}
+  );
+
+  useEffect(() => {
+    const targetCat = subcategoryId || categoryId;
+    if (!targetCat) return;
+    getCategoryAttributesAction(targetCat).then((res) => {
+      if (res.success && res.data) {
+        setCategoryAttrs(res.data);
+      }
+    });
+  }, [categoryId, subcategoryId]);
+
+  // Variants
+  const [variants, setVariants] = useState<any[]>(
+    initialProduct?.variants?.length > 0
+      ? initialProduct.variants.map((v: any) => ({
+          id: v.id,
+          sku: v.sku,
+          variantName: v.variantName,
+          color: v.color || "",
+          sizeOrStyle: v.sizeOrStyle || "",
+          packCount: v.packCount || 1,
+          barcode: v.barcode || "",
+          mrp: v.mrp ? Number(v.mrp) : 0,
+          sellingPrice: Number(v.sellingPrice),
+          promotionalPrice: v.promotionalPrice ? Number(v.promotionalPrice) : 0,
+          costPrice: Number(v.costPrice),
+          packagingCost: Number(v.packagingCost || 0),
+          shippingCost: Number(v.shippingCost || 0),
+          availableQuantity: v.availableQuantity,
+          reorderThreshold: v.reorderThreshold ?? 5,
+          warehouseName: v.warehouseName || "Main Warehouse",
+          binRackLocation: v.binRackLocation || "",
+          batchNumber: v.batchNumber || "",
+          isActive: v.isActive !== false,
+        }))
+      : [
+          {
+            sku: "",
+            variantName: "Standard",
+            color: "",
+            sizeOrStyle: "",
+            packCount: 1,
+            barcode: "",
+            mrp: 0,
+            sellingPrice: 0,
+            promotionalPrice: 0,
+            costPrice: 0,
+            packagingCost: 0,
+            shippingCost: 0,
+            availableQuantity: 0,
+            reorderThreshold: 5,
+            warehouseName: "Main Warehouse",
+            binRackLocation: "",
+            batchNumber: "",
+            isActive: true,
+          },
+        ]
+  );
+
+  // Media
+  const [media, setMedia] = useState<
+    Array<{ mediaType: PimMediaType; url: string; altText: string; sortOrder: number; isPrimary: boolean }>
+  >(
+    initialProduct?.media?.length > 0
+      ? initialProduct.media.map((m: any) => ({
+          mediaType: m.mediaType,
+          url: m.url,
+          altText: m.altText || "",
+          sortOrder: m.sortOrder,
+          isPrimary: m.isPrimary,
+        }))
+      : initialProduct?.images?.map((img: any, idx: number) => ({
+          mediaType: idx === 0 ? "MAIN" : "ADDITIONAL",
+          url: img.imageUrl,
+          altText: img.altText || "",
+          sortOrder: idx,
+          isPrimary: img.isPrimary,
+        })) || []
+  );
+
+  // Tax
+  const [hsnCode, setHsnCode] = useState(initialProduct?.hsnCode || "95030090");
+  const [gstRate, setGstRate] = useState(String(initialProduct?.gstRate ?? 12));
+
+  // Compliance
+  const [bisApplicable, setBisApplicable] = useState(
+    Boolean(initialProduct?.compliance?.bisApplicable)
+  );
+  const [bisLicenceRef, setBisLicenceRef] = useState(
+    initialProduct?.compliance?.bisLicenceRef || ""
+  );
+  const [verificationStatus, setVerificationStatus] =
+    useState<ComplianceVerificationStatus>(
+      initialProduct?.compliance?.verificationStatus || "UNVERIFIED"
+    );
+  const [manufacturerImporter, setManufacturerImporter] = useState(
+    initialProduct?.compliance?.manufacturerImporter || ""
+  );
+  const [ageWarning, setAgeWarning] = useState(
+    initialProduct?.compliance?.ageWarning || ""
+  );
+  const [chokingHazard, setChokingHazard] = useState(
+    Boolean(initialProduct?.compliance?.chokingHazard)
+  );
+  const [smallPartsWarning, setSmallPartsWarning] = useState(
+    Boolean(initialProduct?.compliance?.smallPartsWarning)
+  );
+  const [complianceDocUrl, setComplianceDocUrl] = useState(
+    initialProduct?.compliance?.documentUrls?.[0] || ""
+  );
+
+  // Shipping
+  const [pkgLength, setPkgLength] = useState(
+    initialProduct?.shippingProfile?.packageLengthCm
+      ? String(initialProduct.shippingProfile.packageLengthCm)
+      : ""
+  );
+  const [pkgWidth, setPkgWidth] = useState(
+    initialProduct?.shippingProfile?.packageWidthCm
+      ? String(initialProduct.shippingProfile.packageWidthCm)
+      : ""
+  );
+  const [pkgHeight, setPkgHeight] = useState(
+    initialProduct?.shippingProfile?.packageHeightCm
+      ? String(initialProduct.shippingProfile.packageHeightCm)
+      : ""
+  );
+  const [actualWeight, setActualWeight] = useState(
+    initialProduct?.shippingProfile?.actualWeightGrams
+      ? String(initialProduct.shippingProfile.actualWeightGrams)
+      : ""
+  );
+  const [shippingClass, setShippingClass] = useState<PimShippingClass>(
+    initialProduct?.shippingProfile?.shippingClass || "STANDARD"
+  );
+  const [isFragile, setIsFragile] = useState(
+    Boolean(initialProduct?.shippingProfile?.isFragile)
+  );
+  const [dispatchSlaHours, setDispatchSlaHours] = useState(
+    String(initialProduct?.shippingProfile?.dispatchSlaHours ?? 24)
+  );
+  const [returnWindowDays, setReturnWindowDays] = useState(
+    String(initialProduct?.shippingProfile?.returnWindowDays ?? 7)
+  );
+
+  // SEO & Channels
+  const [seoTitle, setSeoTitle] = useState(initialProduct?.seo?.seoTitle || "");
+  const [metaDescription, setMetaDescription] = useState(
+    initialProduct?.seo?.metaDescription || ""
+  );
+  const [primaryKeyword, setPrimaryKeyword] = useState(
+    initialProduct?.seo?.primaryKeyword || ""
+  );
+  const [tagsText, setTagsText] = useState(
+    (initialProduct?.seo?.tags || []).join(", ")
+  );
+  const [channelListings, setChannelListings] = useState<
+    Record<
+      ListingChannel,
+      {
+        externalListingId: string;
+        titleOverride: string;
+        priceOverride: string;
+        publicationStatus: ChannelPublicationStatus;
+      }
+    >
+  >(() => {
+    const map: any = {};
+    for (const ch of CHANNELS) {
+      const existing = initialProduct?.channelListings?.find((c: any) => c.channel === ch);
+      map[ch] = {
+        externalListingId: existing?.externalListingId || "",
+        titleOverride: existing?.titleOverride || "",
+        priceOverride: existing?.priceOverride ? String(existing.priceOverride) : "",
+        publicationStatus: existing?.publicationStatus || "DRAFT",
+      };
+    }
+    return map;
+  });
+
+  const volumetricWeightGrams =
+    Number(pkgLength) > 0 && Number(pkgWidth) > 0 && Number(pkgHeight) > 0
+      ? Math.round(((Number(pkgLength) * Number(pkgWidth) * Number(pkgHeight)) / 5000) * 1000)
+      : 0;
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const res = await savePimProductAction({
+        id: initialProduct?.id,
+        productCode: productCode || null,
+        parentSku: parentSku || null,
+        name,
+        categoryId,
+        subcategoryId: subcategoryId || null,
+        brand,
+        manufacturer,
+        modelNumber,
+        productType,
+        shortDescription,
+        description,
+        highlights: highlightsText
+          .split("\n")
+          .map((s: string) => s.trim())
+          .filter(Boolean),
+        targetAgeGroup,
+        genderSuitability,
+        countryOfOrigin,
+        status,
+        isStem,
+        lengthCm: lengthCm ? Number(lengthCm) : null,
+        widthCm: widthCm ? Number(widthCm) : null,
+        heightCm: heightCm ? Number(heightCm) : null,
+        netWeightGrams: netWeightGrams ? Number(netWeightGrams) : null,
+        material,
+        color,
+        finish,
+        assemblyRequirement,
+        pieceCount: pieceCount ? Number(pieceCount) : null,
+        boxContents: boxContentsText
+          .split("\n")
+          .map((s: string) => s.trim())
+          .filter(Boolean),
+        warrantySummary,
+        hsnCode,
+        gstRate: Number(gstRate) || 12,
+        dynamicAttributes: dynamicValues,
+        variants: variants.map((v) => ({
+          ...v,
+          mrp: v.mrp ? Number(v.mrp) : null,
+          sellingPrice: Number(v.sellingPrice),
+          promotionalPrice: v.promotionalPrice ? Number(v.promotionalPrice) : null,
+          costPrice: Number(v.costPrice),
+          packagingCost: Number(v.packagingCost || 0),
+          shippingCost: Number(v.shippingCost || 0),
+          availableQuantity: Number(v.availableQuantity),
+          reorderThreshold: Number(v.reorderThreshold ?? 5),
+        })),
+        media,
+        compliance: {
+          bisApplicable,
+          bisLicenceRef,
+          verificationStatus,
+          manufacturerImporter,
+          countryOfOrigin,
+          ageWarning,
+          chokingHazard,
+          smallPartsWarning,
+          documentUrls: complianceDocUrl ? [complianceDocUrl] : [],
+        },
+        shipping: {
+          packageLengthCm: pkgLength ? Number(pkgLength) : null,
+          packageWidthCm: pkgWidth ? Number(pkgWidth) : null,
+          packageHeightCm: pkgHeight ? Number(pkgHeight) : null,
+          actualWeightGrams: actualWeight ? Number(actualWeight) : null,
+          shippingClass,
+          isFragile,
+          dispatchSlaHours: Number(dispatchSlaHours) || 24,
+          returnWindowDays: Number(returnWindowDays) || 7,
+        },
+        seo: {
+          seoTitle,
+          metaDescription,
+          primaryKeyword,
+          tags: tagsText
+            .split(",")
+            .map((s: string) => s.trim())
+            .filter(Boolean),
+        },
+        channelListings: CHANNELS.map((ch) => ({
+          channel: ch,
+          externalListingId: channelListings[ch].externalListingId || null,
+          titleOverride: channelListings[ch].titleOverride || null,
+          priceOverride: channelListings[ch].priceOverride
+            ? Number(channelListings[ch].priceOverride)
+            : null,
+          publicationStatus: channelListings[ch].publicationStatus,
+        })),
+      });
+
+      if (!res.success || !res.data) {
+        toast.error(res.error || "Failed to save product.");
+        return;
+      }
+
+      toast.success(`Product "${res.data.name}" saved!`);
+      router.push(`/products/${res.data.id}`);
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Sticky Header */}
+      <div className="bg-white p-4 rounded-2xl border border-[#EAE4DC] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-xl font-bold text-[#202321]">
+            {initialProduct ? `Edit PIM Product: ${initialProduct.name}` : "Create New PIM Product"}
+          </h1>
+          <p className="text-xs text-slate-500">
+            Centralized Toyque Product Master · Single Source of Truth across 5 Channels
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {initialProduct?.id && (
+            <>
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await duplicatePimProductAction(initialProduct.id);
+                  if (res.success && res.data) {
+                    toast.success("Product duplicated as Draft.");
+                    router.push(`/products/${res.data.id}/edit`);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#EAE4DC] text-xs font-semibold hover:bg-slate-50"
+              >
+                <Copy className="w-3.5 h-3.5" /> Duplicate
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await archivePimProductAction(initialProduct.id);
+                  if (res.success) {
+                    toast.success("Product archived.");
+                    router.push("/products");
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50"
+              >
+                <Archive className="w-3.5 h-3.5" /> Archive
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#202321] text-white text-xs font-bold uppercase tracking-wider hover:bg-black disabled:opacity-50"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 text-[#D4AF37]" />}
+            <span>Save Product</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 9-Tab Navigation */}
+      <div className="flex flex-wrap gap-1.5 bg-white p-2 rounded-2xl border border-[#EAE4DC]">
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                active
+                  ? "bg-[#202321] text-white"
+                  : "text-slate-600 hover:bg-[#FAF8F5] hover:text-[#202321]"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab Content Panel */}
+      <div className="bg-white p-6 rounded-2xl border border-[#EAE4DC] space-y-5 text-xs">
+        {activeTab === "basic" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block font-semibold mb-1">Product Name *</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                placeholder="e.g. Stunt Drift RC Car 2.4GHz"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">Parent SKU</label>
+              <input
+                type="text"
+                value={parentSku}
+                onChange={(e) => setParentSku(e.target.value.toUpperCase())}
+                className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] font-mono"
+                placeholder="e.g. TQ-RC-001"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">Category *</label>
+              <select
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+              >
+                {categories
+                  .filter((c) => !c.parentId)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">Subcategory (Optional)</label>
+              <select
+                value={subcategoryId}
+                onChange={(e) => setSubcategoryId(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+              >
+                <option value="">None</option>
+                {categories
+                  .filter((c) => c.parentId === categoryId)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">Brand</label>
+              <input
+                type="text"
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">Manufacturer / Model No.</label>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={manufacturer}
+                  onChange={(e) => setManufacturer(e.target.value)}
+                  placeholder="Manufacturer"
+                  className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                />
+                <input
+                  type="text"
+                  value={modelNumber}
+                  onChange={(e) => setModelNumber(e.target.value)}
+                  placeholder="Model #"
+                  className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">Product Type &amp; Status</label>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={productType}
+                  onChange={(e) => setProductType(e.target.value as PimProductType)}
+                  className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                >
+                  <option value="SIMPLE">Simple</option>
+                  <option value="VARIANT_PARENT">Variant Parent</option>
+                  <option value="BUNDLE">Bundle</option>
+                  <option value="KIT">Kit</option>
+                </select>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as PimProductStatus)}
+                  className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                >
+                  <option value="DRAFT">Draft</option>
+                  <option value="PENDING_APPROVAL">Pending Approval</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                  <option value="ARCHIVED">Archived</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">Age Group, Gender &amp; Origin</label>
+              <div className="grid grid-cols-3 gap-2">
+                <select
+                  value={targetAgeGroup}
+                  onChange={(e) => setTargetAgeGroup(e.target.value)}
+                  className="px-2 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                >
+                  <option value="0-2 Years">0-2 Years</option>
+                  <option value="3-5 Years">3-5 Years</option>
+                  <option value="6-8 Years">6-8 Years</option>
+                  <option value="9+ Years">9+ Years</option>
+                  <option value="All Ages">All Ages</option>
+                </select>
+                <select
+                  value={genderSuitability}
+                  onChange={(e) => setGenderSuitability(e.target.value as GenderSuitability)}
+                  className="px-2 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                >
+                  <option value="UNISEX">Unisex</option>
+                  <option value="BOYS">Boys</option>
+                  <option value="GIRLS">Girls</option>
+                  <option value="NEUTRAL">Neutral</option>
+                </select>
+                <input
+                  type="text"
+                  value={countryOfOrigin}
+                  onChange={(e) => setCountryOfOrigin(e.target.value)}
+                  placeholder="Origin"
+                  className="px-2 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                />
+              </div>
+            </div>
+            <div className="md:col-span-2">
+              <label className="inline-flex items-center gap-2 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={isStem}
+                  onChange={(e) => setIsStem(e.target.checked)}
+                />
+                <span>Mark as STEM / Educational Certified Toy</span>
+              </label>
+            </div>
+            <div className="md:col-span-2">
+              <label className="block font-semibold mb-1">Short Description</label>
+              <input
+                type="text"
+                value={shortDescription}
+                onChange={(e) => setShortDescription(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block font-semibold mb-1">Long Description</label>
+              <textarea
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block font-semibold mb-1">Key Highlights (one per line)</label>
+              <textarea
+                rows={3}
+                value={highlightsText}
+                onChange={(e) => setHighlightsText(e.target.value)}
+                placeholder="Non-toxic ABS plastic&#10;360-degree stunt rotation&#10;USB rechargeable battery included"
+                className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+              />
+            </div>
+          </div>
+        )}
+
+        {activeTab === "specs" && (
+          <div className="space-y-6">
+            <div>
+              <h3 className="font-bold uppercase tracking-wider text-slate-500 mb-3">
+                Physical Specifications
+              </h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <input
+                  type="number"
+                  step="0.1"
+                  value={lengthCm}
+                  onChange={(e) => setLengthCm(e.target.value)}
+                  placeholder="Length (cm)"
+                  className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                />
+                <input
+                  type="number"
+                  step="0.1"
+                  value={widthCm}
+                  onChange={(e) => setWidthCm(e.target.value)}
+                  placeholder="Width (cm)"
+                  className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                />
+                <input
+                  type="number"
+                  step="0.1"
+                  value={heightCm}
+                  onChange={(e) => setHeightCm(e.target.value)}
+                  placeholder="Height (cm)"
+                  className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                />
+                <input
+                  type="number"
+                  step="1"
+                  value={netWeightGrams}
+                  onChange={(e) => setNetWeightGrams(e.target.value)}
+                  placeholder="Net Weight (g)"
+                  className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                />
+                <input
+                  type="text"
+                  value={material}
+                  onChange={(e) => setMaterial(e.target.value)}
+                  placeholder="Material (e.g. Beechwood)"
+                  className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                />
+                <input
+                  type="text"
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                  placeholder="Primary Colour"
+                  className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                />
+                <input
+                  type="text"
+                  value={finish}
+                  onChange={(e) => setFinish(e.target.value)}
+                  placeholder="Finish (Matte / Gloss)"
+                  className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                />
+                <input
+                  type="number"
+                  value={pieceCount}
+                  onChange={(e) => setPieceCount(e.target.value)}
+                  placeholder="Piece Count"
+                  className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                />
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-[#EAE4DC]">
+              <h3 className="font-bold uppercase tracking-wider text-slate-500 mb-3">
+                Category-Specific Dynamic Attributes ({categoryAttrs.length})
+              </h3>
+              {categoryAttrs.length === 0 ? (
+                <p className="text-slate-500">
+                  No dynamic attributes configured for this category yet. Configure them under Products → Categories.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {categoryAttrs.map((attr) => (
+                    <div key={attr.code}>
+                      <label className="block font-semibold mb-1">
+                        {attr.label} {attr.unit ? `(${attr.unit})` : ""} {attr.isRequired ? "*" : ""}
+                      </label>
+                      {attr.dataType === "DROPDOWN" && attr.allowedValues ? (
+                        <select
+                          value={String(dynamicValues[attr.code] || "")}
+                          onChange={(e) =>
+                            setDynamicValues((prev) => ({ ...prev, [attr.code]: e.target.value }))
+                          }
+                          className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                        >
+                          <option value="">Select {attr.label}</option>
+                          {attr.allowedValues.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      ) : attr.dataType === "BOOLEAN" ? (
+                        <label className="inline-flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(dynamicValues[attr.code])}
+                            onChange={(e) =>
+                              setDynamicValues((prev) => ({ ...prev, [attr.code]: e.target.checked }))
+                            }
+                          />
+                          <span>Yes</span>
+                        </label>
+                      ) : (
+                        <input
+                          type={
+                            attr.dataType === "NUMBER" || attr.dataType === "DECIMAL"
+                              ? "number"
+                              : "text"
+                          }
+                          value={
+                            Array.isArray(dynamicValues[attr.code])
+                              ? dynamicValues[attr.code].join(", ")
+                              : String(dynamicValues[attr.code] ?? "")
+                          }
+                          onChange={(e) =>
+                            setDynamicValues((prev) => ({ ...prev, [attr.code]: e.target.value }))
+                          }
+                          placeholder={
+                            attr.dataType === "MULTI_SELECT" && attr.allowedValues
+                              ? `Comma-separated: ${attr.allowedValues.join(", ")}`
+                              : attr.label
+                          }
+                          className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-[#EAE4DC]">
+              <div>
+                <label className="block font-semibold mb-1">What&apos;s in the Box (one item per line)</label>
+                <textarea
+                  rows={3}
+                  value={boxContentsText}
+                  onChange={(e) => setBoxContentsText(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                />
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <label className="block font-semibold mb-1">Assembly Requirement</label>
+                  <select
+                    value={assemblyRequirement}
+                    onChange={(e) => setAssemblyRequirement(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                  >
+                    <option value="NONE">No Assembly Required</option>
+                    <option value="SIMPLE">Simple Snap-Together</option>
+                    <option value="ADULT_REQUIRED">Adult Assembly Required</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Warranty Summary</label>
+                  <input
+                    type="text"
+                    value={warrantySummary}
+                    onChange={(e) => setWarrantySummary(e.target.value)}
+                    placeholder="e.g. 6 Months Manufacturer Warranty"
+                    className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "media" && (
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <h3 className="font-bold uppercase tracking-wider text-slate-500">
+                Product Media (Images, Angles, Video, Manuals)
+              </h3>
+              <button
+                type="button"
+                onClick={() =>
+                  setMedia((prev) => [
+                    ...prev,
+                    {
+                      mediaType: prev.length === 0 ? "MAIN" : "ADDITIONAL",
+                      url: "",
+                      altText: name,
+                      sortOrder: prev.length,
+                      isPrimary: prev.length === 0,
+                    },
+                  ])
+                }
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#202321] text-white font-semibold"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Media URL
+              </button>
+            </div>
+            {media.map((m, idx) => (
+              <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                <select
+                  value={m.mediaType}
+                  onChange={(e) => {
+                    const next = [...media];
+                    next[idx].mediaType = e.target.value as PimMediaType;
+                    setMedia(next);
+                  }}
+                  className="sm:col-span-3 px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                >
+                  {MEDIA_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={m.url}
+                  onChange={(e) => {
+                    const next = [...media];
+                    next[idx].url = e.target.value;
+                    setMedia(next);
+                  }}
+                  placeholder="Image / Video / PDF URL"
+                  className="sm:col-span-5 px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                />
+                <input
+                  type="text"
+                  value={m.altText}
+                  onChange={(e) => {
+                    const next = [...media];
+                    next[idx].altText = e.target.value;
+                    setMedia(next);
+                  }}
+                  placeholder="Alt Text"
+                  className="sm:col-span-3 px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMedia((prev) => prev.filter((_, i) => i !== idx))}
+                  className="sm:col-span-1 text-red-600 p-1"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {activeTab === "variants" && (
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <h3 className="font-bold uppercase tracking-wider text-slate-500">
+                Variants &amp; SKUs ({variants.length})
+              </h3>
+              <button
+                type="button"
+                onClick={() =>
+                  setVariants((prev) => [
+                    ...prev,
+                    {
+                      sku: "",
+                      variantName: `Variant ${prev.length + 1}`,
+                      color: "",
+                      sizeOrStyle: "",
+                      packCount: 1,
+                      barcode: "",
+                      mrp: 0,
+                      sellingPrice: 0,
+                      promotionalPrice: 0,
+                      costPrice: 0,
+                      packagingCost: 0,
+                      shippingCost: 0,
+                      availableQuantity: 0,
+                      reorderThreshold: 5,
+                      warehouseName: "Main Warehouse",
+                      binRackLocation: "",
+                      batchNumber: "",
+                      isActive: true,
+                    },
+                  ])
+                }
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#202321] text-white font-semibold"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Variant
+              </button>
+            </div>
+            {variants.map((v, idx) => (
+              <div key={idx} className="grid grid-cols-2 md:grid-cols-6 gap-2 p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                <input
+                  type="text"
+                  value={v.sku}
+                  onChange={(e) => {
+                    const next = [...variants];
+                    next[idx].sku = e.target.value.toUpperCase();
+                    setVariants(next);
+                  }}
+                  placeholder="SKU *"
+                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white font-mono"
+                />
+                <input
+                  type="text"
+                  value={v.variantName}
+                  onChange={(e) => {
+                    const next = [...variants];
+                    next[idx].variantName = e.target.value;
+                    setVariants(next);
+                  }}
+                  placeholder="Variant Name *"
+                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                />
+                <input
+                  type="text"
+                  value={v.color}
+                  onChange={(e) => {
+                    const next = [...variants];
+                    next[idx].color = e.target.value;
+                    setVariants(next);
+                  }}
+                  placeholder="Colour"
+                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                />
+                <input
+                  type="text"
+                  value={v.sizeOrStyle}
+                  onChange={(e) => {
+                    const next = [...variants];
+                    next[idx].sizeOrStyle = e.target.value;
+                    setVariants(next);
+                  }}
+                  placeholder="Size / Style"
+                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                />
+                <input
+                  type="text"
+                  value={v.barcode}
+                  onChange={(e) => {
+                    const next = [...variants];
+                    next[idx].barcode = e.target.value;
+                    setVariants(next);
+                  }}
+                  placeholder="Barcode / EAN"
+                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white font-mono"
+                />
+                {variants.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-red-600 text-xs font-semibold"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {activeTab === "pricing" && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-semibold mb-1">HSN Code</label>
+                <input
+                  type="text"
+                  value={hsnCode}
+                  onChange={(e) => setHsnCode(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">GST Rate (%)</label>
+                <select
+                  value={gstRate}
+                  onChange={(e) => setGstRate(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+                >
+                  <option value="0">0%</option>
+                  <option value="5">5%</option>
+                  <option value="12">12% (Standard Toys)</option>
+                  <option value="18">18%</option>
+                </select>
+              </div>
+            </div>
+            {variants.map((v, idx) => {
+              const totalCost = Number(v.costPrice || 0) + Number(v.packagingCost || 0) + Number(v.shippingCost || 0);
+              const profit = Number(v.sellingPrice || 0) - totalCost;
+              const marginPct = v.sellingPrice > 0 ? ((profit / v.sellingPrice) * 100).toFixed(1) : "0.0";
+              return (
+                <div key={idx} className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] space-y-2">
+                  <div className="flex justify-between font-bold">
+                    <span>{v.sku || v.variantName}</span>
+                    {canViewFinancials && (
+                      <span className="text-emerald-700">
+                        Est. Margin: ₹{profit.toFixed(2)} ({marginPct}%)
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
+                    <input
+                      type="number"
+                      value={v.mrp}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[idx].mrp = Number(e.target.value);
+                        setVariants(next);
+                      }}
+                      placeholder="MRP"
+                      className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                    />
+                    <input
+                      type="number"
+                      value={v.sellingPrice}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[idx].sellingPrice = Number(e.target.value);
+                        setVariants(next);
+                      }}
+                      placeholder="Selling Price *"
+                      className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                    />
+                    <input
+                      type="number"
+                      value={v.promotionalPrice}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[idx].promotionalPrice = Number(e.target.value);
+                        setVariants(next);
+                      }}
+                      placeholder="Promo Price"
+                      className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                    />
+                    {canViewFinancials && (
+                      <>
+                        <input
+                          type="number"
+                          value={v.costPrice}
+                          onChange={(e) => {
+                            const next = [...variants];
+                            next[idx].costPrice = Number(e.target.value);
+                            setVariants(next);
+                          }}
+                          placeholder="Purchase Cost"
+                          className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                        />
+                        <input
+                          type="number"
+                          value={v.packagingCost}
+                          onChange={(e) => {
+                            const next = [...variants];
+                            next[idx].packagingCost = Number(e.target.value);
+                            setVariants(next);
+                          }}
+                          placeholder="Packaging Cost"
+                          className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                        />
+                        <input
+                          type="number"
+                          value={v.shippingCost}
+                          onChange={(e) => {
+                            const next = [...variants];
+                            next[idx].shippingCost = Number(e.target.value);
+                            setVariants(next);
+                          }}
+                          placeholder="Shipping Cost"
+                          className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                        />
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {activeTab === "inventory" && (
+          <div className="space-y-3">
+            {variants.map((v, idx) => (
+              <div key={idx} className="grid grid-cols-2 md:grid-cols-5 gap-2 p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                <div className="font-bold self-center">{v.sku || v.variantName}</div>
+                <input
+                  type="number"
+                  value={v.availableQuantity}
+                  onChange={(e) => {
+                    const next = [...variants];
+                    next[idx].availableQuantity = Number(e.target.value);
+                    setVariants(next);
+                  }}
+                  placeholder="Available Qty"
+                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                />
+                <input
+                  type="number"
+                  value={v.reorderThreshold}
+                  onChange={(e) => {
+                    const next = [...variants];
+                    next[idx].reorderThreshold = Number(e.target.value);
+                    setVariants(next);
+                  }}
+                  placeholder="Reorder Threshold"
+                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                />
+                <input
+                  type="text"
+                  value={v.warehouseName}
+                  onChange={(e) => {
+                    const next = [...variants];
+                    next[idx].warehouseName = e.target.value;
+                    setVariants(next);
+                  }}
+                  placeholder="Warehouse"
+                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                />
+                <input
+                  type="text"
+                  value={v.binRackLocation}
+                  onChange={(e) => {
+                    const next = [...variants];
+                    next[idx].binRackLocation = e.target.value;
+                    setVariants(next);
+                  }}
+                  placeholder="Bin / Rack (e.g. A-04)"
+                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {activeTab === "compliance" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label className="inline-flex items-center gap-2 font-semibold">
+              <input
+                type="checkbox"
+                checked={bisApplicable}
+                onChange={(e) => setBisApplicable(e.target.checked)}
+              />
+              <span>BIS / ISI Toy Certification Applicable</span>
+            </label>
+            <select
+              value={verificationStatus}
+              onChange={(e) =>
+                setVerificationStatus(e.target.value as ComplianceVerificationStatus)
+              }
+              className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+            >
+              <option value="UNVERIFIED">Unverified</option>
+              <option value="PENDING_REVIEW">Pending Review</option>
+              <option value="VERIFIED">Verified (Requires Evidence)</option>
+              <option value="EXPIRED">Expired</option>
+            </select>
+            <input
+              type="text"
+              value={bisLicenceRef}
+              onChange={(e) => setBisLicenceRef(e.target.value)}
+              placeholder="BIS Licence Reference (e.g. CM/L-XXXXXXXX)"
+              className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+            />
+            <input
+              type="text"
+              value={manufacturerImporter}
+              onChange={(e) => setManufacturerImporter(e.target.value)}
+              placeholder="Manufacturer / Importer Details *"
+              className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+            />
+            <input
+              type="text"
+              value={ageWarning}
+              onChange={(e) => setAgeWarning(e.target.value)}
+              placeholder="Age Warning (e.g. Not suitable for children under 3 years)"
+              className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+            />
+            <input
+              type="text"
+              value={complianceDocUrl}
+              onChange={(e) => setComplianceDocUrl(e.target.value)}
+              placeholder="Supporting Certificate / Test Report URL"
+              className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+            />
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={chokingHazard}
+                onChange={(e) => setChokingHazard(e.target.checked)}
+              />
+              <span>Choking Hazard Warning</span>
+            </label>
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={smallPartsWarning}
+                onChange={(e) => setSmallPartsWarning(e.target.checked)}
+              />
+              <span>Contains Small Parts Warning</span>
+            </label>
+          </div>
+        )}
+
+        {activeTab === "shipping" && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <input
+              type="number"
+              value={pkgLength}
+              onChange={(e) => setPkgLength(e.target.value)}
+              placeholder="Packed Length (cm)"
+              className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+            />
+            <input
+              type="number"
+              value={pkgWidth}
+              onChange={(e) => setPkgWidth(e.target.value)}
+              placeholder="Packed Width (cm)"
+              className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+            />
+            <input
+              type="number"
+              value={pkgHeight}
+              onChange={(e) => setPkgHeight(e.target.value)}
+              placeholder="Packed Height (cm)"
+              className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+            />
+            <input
+              type="number"
+              value={actualWeight}
+              onChange={(e) => setActualWeight(e.target.value)}
+              placeholder="Actual Weight (g)"
+              className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+            />
+            <div className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-slate-50 font-semibold">
+              Volumetric: {volumetricWeightGrams} g
+            </div>
+            <select
+              value={shippingClass}
+              onChange={(e) => setShippingClass(e.target.value as PimShippingClass)}
+              className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+            >
+              <option value="STANDARD">Standard</option>
+              <option value="OVERSIZED">Oversized</option>
+              <option value="HEAVY">Heavy</option>
+              <option value="EXPRESS_ELIGIBLE">Express Eligible</option>
+            </select>
+            <input
+              type="number"
+              value={dispatchSlaHours}
+              onChange={(e) => setDispatchSlaHours(e.target.value)}
+              placeholder="Dispatch SLA (hours)"
+              className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+            />
+            <input
+              type="number"
+              value={returnWindowDays}
+              onChange={(e) => setReturnWindowDays(e.target.value)}
+              placeholder="Return Window (days)"
+              className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+            />
+            <label className="inline-flex items-center gap-2 col-span-2">
+              <input
+                type="checkbox"
+                checked={isFragile}
+                onChange={(e) => setIsFragile(e.target.checked)}
+              />
+              <span>Fragile Handling Required</span>
+            </label>
+          </div>
+        )}
+
+        {activeTab === "channels" && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <input
+                type="text"
+                value={seoTitle}
+                onChange={(e) => setSeoTitle(e.target.value)}
+                placeholder="SEO Title"
+                className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+              />
+              <input
+                type="text"
+                value={primaryKeyword}
+                onChange={(e) => setPrimaryKeyword(e.target.value)}
+                placeholder="Primary Keyword"
+                className="px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+              />
+              <textarea
+                rows={2}
+                value={metaDescription}
+                onChange={(e) => setMetaDescription(e.target.value)}
+                placeholder="Meta Description"
+                className="md:col-span-2 px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+              />
+              <input
+                type="text"
+                value={tagsText}
+                onChange={(e) => setTagsText(e.target.value)}
+                placeholder="Tags (comma-separated)"
+                className="md:col-span-2 px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
+              />
+            </div>
+
+            <div className="space-y-3 pt-4 border-t border-[#EAE4DC]">
+              <h3 className="font-bold uppercase tracking-wider text-slate-500">
+                Multi-Channel Listing Overrides (Website, Amazon, Flipkart, Meesho, Instagram)
+              </h3>
+              {CHANNELS.map((ch) => (
+                <div key={ch} className="grid grid-cols-1 md:grid-cols-4 gap-2 p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] items-center">
+                  <div className="font-bold">{ch}</div>
+                  <input
+                    type="text"
+                    value={channelListings[ch].titleOverride}
+                    onChange={(e) =>
+                      setChannelListings((prev) => ({
+                        ...prev,
+                        [ch]: { ...prev[ch], titleOverride: e.target.value },
+                      }))
+                    }
+                    placeholder="Title Override (optional)"
+                    className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                  />
+                  <input
+                    type="number"
+                    value={channelListings[ch].priceOverride}
+                    onChange={(e) =>
+                      setChannelListings((prev) => ({
+                        ...prev,
+                        [ch]: { ...prev[ch], priceOverride: e.target.value },
+                      }))
+                    }
+                    placeholder="Channel Price Override"
+                    className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                  />
+                  <select
+                    value={channelListings[ch].publicationStatus}
+                    onChange={(e) =>
+                      setChannelListings((prev) => ({
+                        ...prev,
+                        [ch]: {
+                          ...prev[ch],
+                          publicationStatus: e.target.value as ChannelPublicationStatus,
+                        },
+                      }))
+                    }
+                    className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                  >
+                    <option value="NOT_LISTED">Not Listed</option>
+                    <option value="DRAFT">Draft</option>
+                    <option value="READY">Ready</option>
+                    <option value="PUBLISHED">Published</option>
+                    <option value="PAUSED">Paused</option>
+                  </select>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

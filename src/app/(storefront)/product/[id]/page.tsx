@@ -5,6 +5,7 @@ import { getApprovedProductReviews } from "@/services/review.service";
 import { ProductDetailView } from "@/components/storefront/product-detail-view";
 import { ProductReviewsSection } from "@/components/storefront/product-reviews-section";
 import { RecentlyViewedProducts } from "@/components/storefront/recently-viewed-products";
+import { ProductPimDetails } from "@/components/storefront/product-pim-details";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -176,6 +177,34 @@ export default async function ProductPage({ params }: ProductPageProps) {
       />
       <div className="bg-[#FAF8F4] pb-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ProductPimDetails
+            highlights={rawProduct.highlights || []}
+            boxContents={rawProduct.boxContents || []}
+            warrantySummary={rawProduct.warrantySummary}
+            isStem={rawProduct.isStem}
+            countryOfOrigin={rawProduct.countryOfOrigin}
+            brand={rawProduct.brand}
+            assemblyRequirement={rawProduct.assemblyRequirement}
+            pieceCount={rawProduct.pieceCount}
+            dynamicSpecs={(rawProduct.attributeValues || []).map((av: any) => ({
+              label: av.attribute.label,
+              unit: av.attribute.unit,
+              value:
+                av.valueText ??
+                (av.valueNumber !== null && av.valueNumber !== undefined
+                  ? String(av.valueNumber)
+                  : av.valueBoolean !== null && av.valueBoolean !== undefined
+                    ? av.valueBoolean
+                      ? "Yes"
+                      : "No"
+                    : Array.isArray(av.valueJson)
+                      ? av.valueJson.join(", ")
+                      : ""),
+            })).filter((s: any) => s.value !== "")}
+            compliance={rawProduct.compliance}
+            shipping={rawProduct.shippingProfile}
+            faqs={rawProduct.faqs || []}
+          />
           <ProductReviewsSection
             productId={product.id}
             productName={product.name}

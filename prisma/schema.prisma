@@ -130,79 +130,166 @@ model CustomerConsentHistory {
 // ============================================================
 
 model ProductCategory {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  description String?
-  sortOrder   Int      @default(0) @map("sort_order")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id            String   @id @default(cuid())
+  code          String?  @unique
+  name          String
+  slug          String   @unique
+  description   String?
+  parentId      String?  @map("parent_id")
+  schemaVersion Int      @default(1) @map("schema_version")
+  sortOrder     Int      @default(0) @map("sort_order")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
-  products Product[]
+  parent               ProductCategory?              @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children             ProductCategory[]             @relation("CategoryHierarchy")
+  products             Product[]
+  subcategoryProducts  Product[]                     @relation("ProductSubcategory")
+  attributeDefinitions CategoryAttributeDefinition[]
 
   @@index([slug])
+  @@index([parentId])
   @@map("product_categories")
 }
 
-model Product {
-  id             String   @id @default(cuid())
-  categoryId     String   @map("category_id")
-  name           String
-  slug           String   @unique
-  description    String?
-  material            String?
-  dimensions          String?
-  targetAgeGroup      String?  @map("target_age_group")
-  brand               String?
-  safetyWarnings      String?  @map("safety_warnings")
-  certifications      String?
-  isStem              Boolean  @default(false) @map("is_stem")
-  developmentalSkills String[] @default([]) @map("developmental_skills")
-  hsnCode             String?  @map("hsn_code")
-  gstRate             Decimal  @default(12.00) @map("gst_rate") @db.Decimal(5, 2)
-  isActive            Boolean  @default(true) @map("is_active")
-  createdAt           DateTime @default(now()) @map("created_at")
-  updatedAt           DateTime @updatedAt @map("updated_at")
+enum PimProductType {
+  SIMPLE
+  VARIANT_PARENT
+  BUNDLE
+  KIT
+}
 
-  category      ProductCategory  @relation(fields: [categoryId], references: [id])
-  variants      ProductVariant[]
-  images        ProductImage[]
-  reviews       ProductReview[]
-  wishlistItems WishlistItem[]
+enum PimProductStatus {
+  DRAFT
+  PENDING_APPROVAL
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum GenderSuitability {
+  UNISEX
+  BOYS
+  GIRLS
+  NEUTRAL
+}
+
+model Product {
+  id                   String            @id @default(cuid())
+  productCode          String?           @unique @map("product_code")
+  parentSku            String?           @unique @map("parent_sku")
+  categoryId           String            @map("category_id")
+  subcategoryId        String?           @map("subcategory_id")
+  name                 String
+  slug                 String            @unique
+  shortDescription     String?           @map("short_description")
+  description          String?           @db.Text
+  highlights           String[]          @default([])
+  material             String?
+  dimensions           String?
+  lengthCm             Decimal?          @map("length_cm") @db.Decimal(8, 2)
+  widthCm              Decimal?          @map("width_cm") @db.Decimal(8, 2)
+  heightCm             Decimal?          @map("height_cm") @db.Decimal(8, 2)
+  dimensionsUnit       String            @default("cm") @map("dimensions_unit")
+  netWeightGrams       Decimal?          @map("net_weight_grams") @db.Decimal(10, 2)
+  color                String?
+  shape                String?
+  finish               String?
+  portability          String?
+  assemblyRequirement  String            @default("NONE") @map("assembly_requirement")
+  pieceCount           Int?              @map("piece_count")
+  targetAgeGroup       String?           @map("target_age_group")
+  genderSuitability    GenderSuitability @default(UNISEX) @map("gender_suitability")
+  brand                String?
+  manufacturer         String?
+  modelNumber          String?           @map("model_number")
+  productType          PimProductType    @default(SIMPLE) @map("product_type")
+  countryOfOrigin      String            @default("India") @map("country_of_origin")
+  launchDate           DateTime?         @map("launch_date")
+  status               PimProductStatus  @default(ACTIVE)
+  deletedAt            DateTime?         @map("deleted_at")
+  safetyWarnings       String?           @map("safety_warnings")
+  certifications       String?
+  isStem               Boolean           @default(false) @map("is_stem")
+  developmentalSkills  String[]          @default([]) @map("developmental_skills")
+  boxContents          String[]          @default([]) @map("box_contents")
+  usageInstructions    String?           @map("usage_instructions") @db.Text
+  assemblyInstructions String?           @map("assembly_instructions") @db.Text
+  batteryIncluded      Boolean           @default(false) @map("battery_included")
+  batteryDetails       String?           @map("battery_details")
+  warrantySummary      String?           @map("warranty_summary")
+  returnPolicyRef      String?           @map("return_policy_ref")
+  dynamicAttributes    Json?             @map("dynamic_attributes")
+  hsnCode              String?           @map("hsn_code")
+  gstRate              Decimal           @default(12.00) @map("gst_rate") @db.Decimal(5, 2)
+  isActive             Boolean           @default(true) @map("is_active")
+  createdAt            DateTime          @default(now()) @map("created_at")
+  updatedAt            DateTime          @updatedAt @map("updated_at")
+
+  category        ProductCategory         @relation(fields: [categoryId], references: [id])
+  subcategory     ProductCategory?        @relation("ProductSubcategory", fields: [subcategoryId], references: [id], onDelete: SetNull)
+  variants        ProductVariant[]
+  images          ProductImage[]
+  media           ProductMedia[]
+  compliance      ProductCompliance?
+  shippingProfile ProductShipping?
+  seo             ProductSeo?
+  attributeValues ProductAttributeValue[]
+  faqs            ProductFaq[]
+  channelListings ChannelListing[]
+  bundleItems     ProductBundleItem[]     @relation("BundleParent")
+  reviews         ProductReview[]
+  wishlistItems   WishlistItem[]
 
   @@index([categoryId])
+  @@index([subcategoryId])
   @@index([slug])
+  @@index([status])
   @@map("products")
 }
 
 model ProductVariant {
-  id                        String   @id @default(cuid())
-  productId                 String   @map("product_id")
-  sku                       String   @unique
-  variantName               String   @map("variant_name")
+  id                        String    @id @default(cuid())
+  productId                 String    @map("product_id")
+  sku                       String    @unique
+  variantName               String    @map("variant_name")
   color                     String?
-  sizeOrStyle               String?  @map("size_or_style")
-  packCount                 Int      @default(1) @map("pack_count")
+  sizeOrStyle               String?   @map("size_or_style")
+  packCount                 Int       @default(1) @map("pack_count")
   attributes                Json?
-  costPrice                 Decimal  @map("cost_price") @db.Decimal(12, 2)
-  sellingPrice              Decimal  @map("selling_price") @db.Decimal(12, 2)
-  mrp                       Decimal? @db.Decimal(12, 2)
-  barcode                   String?  @unique
-  availableQuantity         Int      @default(0) @map("available_quantity")
-  reservedQuantity          Int      @default(0) @map("reserved_quantity")
-  allocatedQuantity         Int      @default(0) @map("allocated_quantity")
-  returnPendingQuantity     Int      @default(0) @map("return_pending_quantity")
-  damagedQuarantineQuantity Int      @default(0) @map("damaged_quarantine_quantity")
-  isActive                  Boolean  @default(true) @map("is_active")
-  createdAt                 DateTime @default(now()) @map("created_at")
-  updatedAt                 DateTime @updatedAt @map("updated_at")
+  costPrice                 Decimal   @map("cost_price") @db.Decimal(12, 2)
+  packagingCost             Decimal   @default(0) @map("packaging_cost") @db.Decimal(12, 2)
+  shippingCost              Decimal   @default(0) @map("shipping_cost") @db.Decimal(12, 2)
+  sellingPrice              Decimal   @map("selling_price") @db.Decimal(12, 2)
+  promotionalPrice          Decimal?  @map("promotional_price") @db.Decimal(12, 2)
+  promoStartAt              DateTime? @map("promo_start_at")
+  promoEndAt                DateTime? @map("promo_end_at")
+  couponEligible            Boolean   @default(true) @map("coupon_eligible")
+  mrp                       Decimal?  @db.Decimal(12, 2)
+  barcode                   String?   @unique
+  availableQuantity         Int       @default(0) @map("available_quantity")
+  reservedQuantity          Int       @default(0) @map("reserved_quantity")
+  allocatedQuantity         Int       @default(0) @map("allocated_quantity")
+  returnPendingQuantity     Int       @default(0) @map("return_pending_quantity")
+  damagedQuarantineQuantity Int       @default(0) @map("damaged_quarantine_quantity")
+  reorderThreshold          Int       @default(5) @map("reorder_threshold")
+  warehouseName             String?   @map("warehouse_name")
+  binRackLocation           String?   @map("bin_rack_location")
+  batchNumber               String?   @map("batch_number")
+  purchaseDate              DateTime? @map("purchase_date")
+  isActive                  Boolean   @default(true) @map("is_active")
+  createdAt                 DateTime  @default(now()) @map("created_at")
+  updatedAt                 DateTime  @updatedAt @map("updated_at")
 
   product               Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderItems            OrderItem[]
   returnItems           ReturnItem[]
   inventoryTransactions InventoryTransaction[]
   images                ProductImage[]
+  media                 ProductMedia[]
+  supplierLinks         ProductSupplierLink[]
+  bundleComponents      ProductBundleItem[]    @relation("BundleComponent")
 
   @@index([productId])
   @@index([sku])
@@ -572,6 +659,7 @@ enum OutboxJobType {
   WHATSAPP_DISPATCH
   WHATSAPP_DELIVERY
   WHATSAPP_COMMUNITY_INVITE
+  PIM_BULK_IMPORT
 }
 
 enum OutboxJobStatus {
@@ -805,4 +893,341 @@ model RateLimitEntry {
 
   @@index([resetAt])
   @@map("rate_limit_entries")
+}
+
+
+// ============================================================
+// 11. ENTERPRISE PIM: ATTRIBUTES, MEDIA, COMPLIANCE, SHIPPING, SEO, CHANNELS & BULK IMPORT
+// ============================================================
+
+enum AttributeDataType {
+  TEXT
+  NUMBER
+  DECIMAL
+  BOOLEAN
+  DATE
+  DROPDOWN
+  MULTI_SELECT
+  MEASUREMENT
+  URL
+  DOCUMENT
+}
+
+model CategoryAttributeDefinition {
+  id                  String            @id @default(cuid())
+  categoryId          String            @map("category_id")
+  code                String
+  name                String
+  label               String
+  dataType            AttributeDataType @default(TEXT) @map("data_type")
+  isRequired          Boolean           @default(false) @map("is_required")
+  validationRules     Json?             @map("validation_rules")
+  unit                String?
+  allowedValues       Json?             @map("allowed_values")
+  isFilterable        Boolean           @default(false) @map("is_filterable")
+  isSearchable        Boolean           @default(false) @map("is_searchable")
+  isVisibleOnStorefront Boolean         @default(true) @map("is_visible_on_storefront")
+  displayOrder        Int               @default(0) @map("display_order")
+  schemaVersion       Int               @default(1) @map("schema_version")
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
+
+  category ProductCategory         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  values   ProductAttributeValue[]
+
+  @@unique([categoryId, code])
+  @@index([categoryId])
+  @@map("category_attribute_definitions")
+}
+
+model ProductAttributeValue {
+  id           String   @id @default(cuid())
+  productId    String   @map("product_id")
+  attributeId  String   @map("attribute_id")
+  valueText    String?  @map("value_text")
+  valueNumber  Decimal? @map("value_number") @db.Decimal(14, 4)
+  valueBoolean Boolean? @map("value_boolean")
+  valueJson    Json?    @map("value_json")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  product   Product                     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  attribute CategoryAttributeDefinition @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, attributeId])
+  @@index([attributeId])
+  @@map("product_attribute_values")
+}
+
+enum PimMediaType {
+  MAIN
+  ADDITIONAL
+  FRONT
+  BACK
+  SIDE
+  TOP
+  LIFESTYLE
+  PACKAGING
+  SIZE_COMPARISON
+  VIDEO
+  MANUAL
+}
+
+model ProductMedia {
+  id        String       @id @default(cuid())
+  productId String       @map("product_id")
+  variantId String?      @map("variant_id")
+  mediaType PimMediaType @default(ADDITIONAL) @map("media_type")
+  url       String
+  altText   String?      @map("alt_text")
+  sortOrder Int          @default(0) @map("sort_order")
+  isPrimary Boolean      @default(false) @map("is_primary")
+  mimeType  String?      @map("mime_type")
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([productId])
+  @@map("product_media")
+}
+
+enum ComplianceVerificationStatus {
+  UNVERIFIED
+  PENDING_REVIEW
+  VERIFIED
+  EXPIRED
+}
+
+model ProductCompliance {
+  id                   String                       @id @default(cuid())
+  productId            String                       @unique @map("product_id")
+  bisApplicable        Boolean                      @default(false) @map("bis_applicable")
+  bisLicenceRef        String?                      @map("bis_licence_ref")
+  verificationStatus   ComplianceVerificationStatus @default(UNVERIFIED) @map("verification_status")
+  manufacturerImporter String?                      @map("manufacturer_importer")
+  countryOfOrigin      String                       @default("India") @map("country_of_origin")
+  ageWarning           String?                      @map("age_warning")
+  chokingHazard        Boolean                      @default(false) @map("choking_hazard")
+  smallPartsWarning    Boolean                      @default(false) @map("small_parts_warning")
+  batterySafety        String?                      @map("battery_safety")
+  labelRequirements    String?                      @map("label_requirements")
+  documentUrls         String[]                     @default([]) @map("document_urls")
+  verifiedById         String?                      @map("verified_by_id")
+  verifiedAt           DateTime?                    @map("verified_at")
+  updatedAt            DateTime                     @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_compliance")
+}
+
+enum PimShippingClass {
+  STANDARD
+  OVERSIZED
+  HEAVY
+  EXPRESS_ELIGIBLE
+}
+
+model ProductShipping {
+  id                    String           @id @default(cuid())
+  productId             String           @unique @map("product_id")
+  packageLengthCm       Decimal?         @map("package_length_cm") @db.Decimal(8, 2)
+  packageWidthCm        Decimal?         @map("package_width_cm") @db.Decimal(8, 2)
+  packageHeightCm       Decimal?         @map("package_height_cm") @db.Decimal(8, 2)
+  volumetricWeightGrams Decimal?         @map("volumetric_weight_grams") @db.Decimal(10, 2)
+  actualWeightGrams     Decimal?         @map("actual_weight_grams") @db.Decimal(10, 2)
+  shippingClass         PimShippingClass @default(STANDARD) @map("shipping_class")
+  isFragile             Boolean          @default(false) @map("is_fragile")
+  dispatchSlaHours      Int              @default(24) @map("dispatch_sla_hours")
+  shippingEligible      Boolean          @default(true) @map("shipping_eligible")
+  returnEligible        Boolean          @default(true) @map("return_eligible")
+  returnWindowDays      Int              @default(7) @map("return_window_days")
+  updatedAt             DateTime         @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_shipping")
+}
+
+model ProductSeo {
+  id                String   @id @default(cuid())
+  productId         String   @unique @map("product_id")
+  seoTitle          String?  @map("seo_title")
+  metaDescription   String?  @map("meta_description") @db.Text
+  primaryKeyword    String?  @map("primary_keyword")
+  secondaryKeywords String[] @default([]) @map("secondary_keywords")
+  tags              String[] @default([])
+  searchSynonyms    String[] @default([]) @map("search_synonyms")
+  canonicalUrl      String?  @map("canonical_url")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_seo")
+}
+
+model ProductFaq {
+  id        String  @id @default(cuid())
+  productId String  @map("product_id")
+  question  String
+  answer    String  @db.Text
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_faqs")
+}
+
+model ProductBundleItem {
+  id                 String @id @default(cuid())
+  bundleProductId    String @map("bundle_product_id")
+  componentVariantId String @map("component_variant_id")
+  quantity           Int    @default(1)
+
+  bundleProduct    Product        @relation("BundleParent", fields: [bundleProductId], references: [id], onDelete: Cascade)
+  componentVariant ProductVariant @relation("BundleComponent", fields: [componentVariantId], references: [id])
+
+  @@unique([bundleProductId, componentVariantId])
+  @@map("product_bundle_items")
+}
+
+model Supplier {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  contactName String?  @map("contact_name")
+  phone       String?
+  email       String?
+  gstin       String?
+  address     String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  variantLinks ProductSupplierLink[]
+
+  @@map("suppliers")
+}
+
+model ProductSupplierLink {
+  id           String  @id @default(cuid())
+  variantId    String  @map("variant_id")
+  supplierId   String  @map("supplier_id")
+  supplierSku  String? @map("supplier_sku")
+  purchaseCost Decimal @default(0) @map("purchase_cost") @db.Decimal(12, 2)
+  leadTimeDays Int?    @map("lead_time_days")
+  isPrimary    Boolean @default(true) @map("is_primary")
+
+  variant  ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  supplier Supplier       @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@unique([variantId, supplierId])
+  @@map("product_supplier_links")
+}
+
+enum ListingChannel {
+  WEBSITE_DIRECT
+  AMAZON_INDIA
+  FLIPKART
+  MEESHO
+  INSTAGRAM
+}
+
+enum ChannelPublicationStatus {
+  NOT_LISTED
+  DRAFT
+  READY
+  PUBLISHED
+  PAUSED
+  ERROR
+}
+
+model ChannelListing {
+  id                  String                   @id @default(cuid())
+  productId           String                   @map("product_id")
+  channel             ListingChannel
+  externalListingId   String?                  @map("external_listing_id")
+  titleOverride       String?                  @map("title_override")
+  descriptionOverride String?                  @map("description_override") @db.Text
+  imageOverrides      String[]                 @default([]) @map("image_overrides")
+  priceOverride       Decimal?                 @map("price_override") @db.Decimal(12, 2)
+  promoPriceOverride  Decimal?                 @map("promo_price_override") @db.Decimal(12, 2)
+  channelCategory     String?                  @map("channel_category")
+  channelAttributes   Json?                    @map("channel_attributes")
+  publicationStatus   ChannelPublicationStatus @default(DRAFT) @map("publication_status")
+  readinessScore      Int                      @default(0) @map("readiness_score")
+  missingFields       String[]                 @default([]) @map("missing_fields")
+  lastSyncedAt        DateTime?                @map("last_synced_at")
+  updatedAt           DateTime                 @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, channel])
+  @@index([channel, publicationStatus])
+  @@map("channel_listings")
+}
+
+enum PimImportMode {
+  CREATE_ONLY
+  UPDATE_EXISTING
+  UPSERT_SAFE
+}
+
+enum PimImportStatus {
+  VALIDATING
+  PREVIEW_READY
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum PimErrorSeverity {
+  ERROR
+  WARNING
+}
+
+model PimImportJob {
+  id              String          @id @default(cuid())
+  fileName        String          @map("file_name")
+  templateVersion String          @map("template_version")
+  importMode      PimImportMode   @default(UPSERT_SAFE) @map("import_mode")
+  status          PimImportStatus @default(VALIDATING)
+  requireAllValid Boolean         @default(false) @map("require_all_valid")
+  totalRows       Int             @default(0) @map("total_rows")
+  validRows       Int             @default(0) @map("valid_rows")
+  warningRows     Int             @default(0) @map("warning_rows")
+  errorRows       Int             @default(0) @map("error_rows")
+  createdCount    Int             @default(0) @map("created_count")
+  updatedCount    Int             @default(0) @map("updated_count")
+  skippedCount    Int             @default(0) @map("skipped_count")
+  failedCount     Int             @default(0) @map("failed_count")
+  payloadJson     Json?           @map("payload_json")
+  uploadedById    String          @map("uploaded_by_id")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  completedAt     DateTime?       @map("completed_at")
+
+  errors PimImportRowError[]
+
+  @@index([uploadedById])
+  @@index([status])
+  @@map("pim_import_jobs")
+}
+
+model PimImportRowError {
+  id         String           @id @default(cuid())
+  jobId      String           @map("job_id")
+  sheetName  String           @map("sheet_name")
+  rowNumber  Int              @map("row_number")
+  columnName String           @map("column_name")
+  skuRef     String?          @map("sku_ref")
+  severity   PimErrorSeverity @default(ERROR)
+  message    String
+
+  job PimImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@map("pim_import_row_errors")
 }
