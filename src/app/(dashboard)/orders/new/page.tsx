@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { ACTIVE_MASTER_VARIANT_WHERE } from "@/lib/pim/catalog-scope";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ManualOrderForm } from "@/components/orders/manual-order-form";
@@ -40,7 +41,7 @@ export default async function NewOrderPage({ searchParams }: NewOrderPageProps) 
       orderBy: { fullName: "asc" },
     }),
     prisma.productVariant.findMany({
-      where: { isActive: true },
+      where: ACTIVE_MASTER_VARIANT_WHERE,
       select: {
         id: true,
         sku: true,

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma, InventoryState, InventoryDestinationState } from "@prisma/client";
 import { ConflictError, NotFoundError } from "@/lib/errors";
+import { ACTIVE_MASTER_VARIANT_WHERE } from "@/lib/pim/catalog-scope";
 
 export interface StockReservationItem {
   variantId: string;
@@ -514,7 +515,7 @@ export async function getInventoryOverview(query: InventoryQueryInput = {}) {
   const { search, stockStatus = "all", page = 1, pageSize = 25 } = query;
 
   const where: Prisma.ProductVariantWhereInput = {
-    isActive: true,
+    ...ACTIVE_MASTER_VARIANT_WHERE,
   };
 
   if (search && search.trim() !== "") {
@@ -555,7 +556,7 @@ export async function getInventoryOverview(query: InventoryQueryInput = {}) {
     }),
     prisma.productVariant.count({ where }),
     prisma.productVariant.aggregate({
-      where: { isActive: true },
+      where: ACTIVE_MASTER_VARIANT_WHERE,
       _sum: {
         availableQuantity: true,
         reservedQuantity: true,
@@ -569,8 +570,8 @@ export async function getInventoryOverview(query: InventoryQueryInput = {}) {
   ]);
 
   const [lowStockCount, outOfStockCount] = await Promise.all([
-    prisma.productVariant.count({ where: { isActive: true, availableQuantity: { gt: 0, lte: 5 } } }),
-    prisma.productVariant.count({ where: { isActive: true, availableQuantity: { equals: 0 } } }),
+    prisma.productVariant.count({ where: { ...ACTIVE_MASTER_VARIANT_WHERE, availableQuantity: { gt: 0, lte: 5 } } }),
+    prisma.productVariant.count({ where: { ...ACTIVE_MASTER_VARIANT_WHERE, availableQuantity: { equals: 0 } } }),
   ]);
 
   return {

@@ -672,13 +672,20 @@ export async function duplicatePimProduct(productId: string, actorId: string) {
 }
 
 export async function archivePimProduct(productId: string, actorId: string) {
-  const updated = await prisma.product.update({
-    where: { id: productId },
-    data: {
-      status: PimProductStatus.ARCHIVED,
-      isActive: false,
-      deletedAt: new Date(),
-    },
+  const updated = await prisma.$transaction(async (tx) => {
+    const prod = await tx.product.update({
+      where: { id: productId },
+      data: {
+        status: PimProductStatus.ARCHIVED,
+        isActive: false,
+        deletedAt: new Date(),
+      },
+    });
+    await tx.productVariant.updateMany({
+      where: { productId },
+      data: { isActive: false },
+    });
+    return prod;
   });
   await logAudit({
     entityType: "Product",

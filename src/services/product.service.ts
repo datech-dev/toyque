@@ -7,6 +7,7 @@ import {
 } from "@/lib/validations/product";
 import { logAudit } from "./audit.service";
 import { generateUniqueSku, getNextSequentialSku } from "./barcode.service";
+import { ACTIVE_MASTER_PRODUCT_WHERE } from "@/lib/pim/catalog-scope";
 
 /**
  * Product & Variant Catalog Service for Toyque (Finished Goods)
@@ -57,7 +58,7 @@ export async function getProducts(query: Partial<ProductSearchInput> = {}) {
   } = query;
 
   const where: Prisma.ProductWhereInput = {
-    isActive: true,
+    ...ACTIVE_MASTER_PRODUCT_WHERE,
     ...(categoryId ? { categoryId } : {}),
     ...(targetAgeGroup ? { targetAgeGroup: { contains: targetAgeGroup, mode: "insensitive" } } : {}),
   };

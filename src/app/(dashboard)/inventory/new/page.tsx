@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { ACTIVE_MASTER_VARIANT_WHERE } from "@/lib/pim/catalog-scope";
 import { StockIntakeForm } from "@/components/inventory/stock-intake-form";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -11,7 +12,7 @@ export const metadata = {
 
 export default async function NewInventoryItemPage() {
   const variants = await prisma.productVariant.findMany({
-    where: { isActive: true },
+    where: ACTIVE_MASTER_VARIANT_WHERE,
     select: {
       id: true,
       sku: true,

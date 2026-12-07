@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { calculateRealizedProfit } from "@/services/profitability.service";
 import { OrderStatus, OrderChannel } from "@prisma/client";
+import { ACTIVE_MASTER_VARIANT_WHERE } from "@/lib/pim/catalog-scope";
 import { auth } from "@/lib/auth";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { SalesTrendChart } from "@/components/dashboard/sales-trend-chart";
@@ -114,7 +115,7 @@ export default async function DashboardOverviewPage(props: DashboardPageProps) {
     // 3. Low stock variants count (<= 5)
     prisma.productVariant
       .count({
-        where: { availableQuantity: { lte: 5 }, isActive: true },
+        where: { ...ACTIVE_MASTER_VARIANT_WHERE, availableQuantity: { lte: 5 } },
       })
       .catch(() => 0),
 
@@ -133,7 +134,7 @@ export default async function DashboardOverviewPage(props: DashboardPageProps) {
     // 5. Low-stock variants list for Needs Attention
     prisma.productVariant
       .findMany({
-        where: { availableQuantity: { lte: 5 }, isActive: true },
+        where: { ...ACTIVE_MASTER_VARIANT_WHERE, availableQuantity: { lte: 5 } },
         include: { product: { select: { id: true, name: true } } },
         orderBy: { availableQuantity: "asc" },
         take: 4,

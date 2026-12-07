@@ -1,6 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { generateCode128Svg, isCode128BCompliant } from "@/lib/barcode/code128";
 import { ValidationError, NotFoundError } from "@/lib/errors";
+import {
+  ACTIVE_MASTER_CATEGORY_WHERE,
+  ACTIVE_MASTER_PRODUCT_WHERE,
+  ACTIVE_MASTER_VARIANT_WHERE,
+} from "@/lib/pim/catalog-scope";
 
 export interface BarcodeGenerationResult {
   totalChecked: number;
@@ -132,6 +137,7 @@ export async function generateUniqueSku(categorySlugOrName: string, productId?: 
  */
 export async function generateMissingBarcodes(): Promise<BarcodeGenerationResult> {
   const variants = await prisma.productVariant.findMany({
+    where: ACTIVE_MASTER_VARIANT_WHERE,
     select: {
       id: true,
       sku: true,
@@ -261,6 +267,7 @@ export async function searchVariantsForPos(query: string) {
 
   const whereClause = cleanQuery.length > 0
     ? {
+        ...ACTIVE_MASTER_VARIANT_WHERE,
         OR: [
           { sku: { contains: cleanQuery, mode: "insensitive" as const } },
           { barcode: { contains: cleanQuery, mode: "insensitive" as const } },
@@ -268,9 +275,8 @@ export async function searchVariantsForPos(query: string) {
           { product: { name: { contains: cleanQuery, mode: "insensitive" as const } } },
           { product: { category: { name: { contains: cleanQuery, mode: "insensitive" as const } } } },
         ],
-        isActive: true,
       }
-    : { isActive: true };
+    : ACTIVE_MASTER_VARIANT_WHERE;
 
   const variants = await prisma.productVariant.findMany({
     where: whereClause,
@@ -321,7 +327,7 @@ export async function getVariantsForBarcodeLabels(filters: {
   const where: any = {
     isActive: true,
     product: {
-      isActive: true,
+      ...ACTIVE_MASTER_PRODUCT_WHERE,
       ...(categoryId && categoryId !== "all" ? { categoryId } : {}),
     },
   };
@@ -356,19 +362,16 @@ export async function getVariantsForBarcodeLabels(filters: {
     }),
     prisma.productVariant.count({ where }),
     prisma.productCategory.findMany({
-      where: {
-        isActive: true,
-        products: { some: { isActive: true } },
-      },
+      where: ACTIVE_MASTER_CATEGORY_WHERE,
       select: {
         id: true,
         name: true,
         slug: true,
-        _count: { select: { products: { where: { isActive: true } } } },
+        _count: { select: { products: { where: ACTIVE_MASTER_PRODUCT_WHERE } } },
       },
       orderBy: { name: "asc" },
     }),
-    prisma.product.count({ where: { isActive: true } }),
+    prisma.product.count({ where: ACTIVE_MASTER_PRODUCT_WHERE }),
   ]);
 
   const variants: LabelVariantItem[] = rawVariants.map((v) => ({

@@ -9,6 +9,11 @@ import {
 import { sanitizeExcelCell } from "@/services/pim-excel.service";
 import { isValidXlsxMagicBytes } from "@/services/pim-import.service";
 import { TOY_CATEGORY_SCHEMAS } from "@/lib/pim/default-category-schemas";
+import {
+  ACTIVE_MASTER_CATEGORY_WHERE,
+  ACTIVE_MASTER_PRODUCT_WHERE,
+  ACTIVE_MASTER_VARIANT_WHERE,
+} from "@/lib/pim/catalog-scope";
 
 describe("PIM Dynamic Category Attribute Engine", () => {
   it("contains all 10 standard toy category schemas", () => {
@@ -125,5 +130,15 @@ describe("PIM Excel Security & Magic Bytes", () => {
   it("verifies .xlsx PK ZIP magic bytes", () => {
     expect(isValidXlsxMagicBytes(Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00]))).toBe(true);
     expect(isValidXlsxMagicBytes(Buffer.from("not-an-excel-file"))).toBe(false);
+  });
+});
+
+describe("Centralized Master Catalog Scope", () => {
+  it("enforces active, non-deleted, non-archived product scope for variants and categories", () => {
+    expect(ACTIVE_MASTER_PRODUCT_WHERE.isActive).toBe(true);
+    expect(ACTIVE_MASTER_PRODUCT_WHERE.deletedAt).toBeNull();
+    expect(ACTIVE_MASTER_VARIANT_WHERE.isActive).toBe(true);
+    expect(ACTIVE_MASTER_VARIANT_WHERE.product).toEqual(ACTIVE_MASTER_PRODUCT_WHERE);
+    expect(ACTIVE_MASTER_CATEGORY_WHERE.isActive).toBe(true);
   });
 });
