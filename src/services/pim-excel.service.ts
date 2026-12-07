@@ -392,6 +392,7 @@ export async function generateMasterExcelWorkbook(
     const products = await prisma.product.findMany({
       where: {
         deletedAt: null,
+        ...(!filters?.status ? { isActive: true } : {}),
         ...(filters?.categoryId ? { categoryId: filters.categoryId } : {}),
         ...(filters?.status ? { status: filters.status as any } : {}),
       },
@@ -670,6 +671,7 @@ export async function generateSimpleExcelWorkbook(
     const products = await prisma.product.findMany({
       where: {
         deletedAt: null,
+        ...(!filters?.status ? { isActive: true } : {}),
         ...(filters?.categoryId ? { categoryId: filters.categoryId } : {}),
         ...(filters?.status ? { status: filters.status as any } : {}),
       },

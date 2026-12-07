@@ -320,11 +320,11 @@ export async function getVariantsForBarcodeLabels(filters: {
 
   const where: any = {
     isActive: true,
+    product: {
+      isActive: true,
+      ...(categoryId && categoryId !== "all" ? { categoryId } : {}),
+    },
   };
-
-  if (categoryId && categoryId !== "all") {
-    where.product = { categoryId };
-  }
 
   if (search && search.trim() !== "") {
     const term = search.trim();
@@ -356,11 +356,15 @@ export async function getVariantsForBarcodeLabels(filters: {
     }),
     prisma.productVariant.count({ where }),
     prisma.productCategory.findMany({
+      where: {
+        isActive: true,
+        products: { some: { isActive: true } },
+      },
       select: {
         id: true,
         name: true,
         slug: true,
-        _count: { select: { products: true } },
+        _count: { select: { products: { where: { isActive: true } } } },
       },
       orderBy: { name: "asc" },
     }),
