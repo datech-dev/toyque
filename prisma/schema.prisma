@@ -131,7 +131,7 @@ model CustomerConsentHistory {
 
 model ProductCategory {
   id            String   @id @default(cuid())
-  code          String?  @unique
+  code          String?
   name          String
   slug          String   @unique
   description   String?
@@ -149,6 +149,7 @@ model ProductCategory {
   attributeDefinitions CategoryAttributeDefinition[]
 
   @@index([slug])
+  @@index([code])
   @@index([parentId])
   @@map("product_categories")
 }
@@ -177,8 +178,8 @@ enum GenderSuitability {
 
 model Product {
   id                   String            @id @default(cuid())
-  productCode          String?           @unique @map("product_code")
-  parentSku            String?           @unique @map("parent_sku")
+  productCode          String?           @map("product_code")
+  parentSku            String?           @map("parent_sku")
   categoryId           String            @map("category_id")
   subcategoryId        String?           @map("subcategory_id")
   name                 String
@@ -245,6 +246,8 @@ model Product {
   @@index([categoryId])
   @@index([subcategoryId])
   @@index([slug])
+  @@index([productCode])
+  @@index([parentSku])
   @@index([status])
   @@map("products")
 }
