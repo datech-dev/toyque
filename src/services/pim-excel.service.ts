@@ -587,6 +587,143 @@ export async function generateMasterExcelWorkbook(
   return Buffer.from(buffer);
 }
 
+const SIMPLE_HEADERS = [
+  "sku*",
+  "parent_sku",
+  "product_name*",
+  "category*",
+  "mrp",
+  "selling_price*",
+  "cost_price",
+  "stock_qty*",
+  "age_group",
+  "brand",
+  "material",
+  "color",
+  "size_or_style",
+  "image_url",
+  "short_description",
+  "gst_rate",
+  "hsn_code",
+  "status",
+];
+
+/**
+ * Generate a clean, easy-to-fill 1-sheet Excel workbook (+ reference Dropdown Values).
+ */
+export async function generateSimpleExcelWorkbook(
+  mode: "blank" | "sample" | "export",
+  filters?: { categoryId?: string; status?: string }
+): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "TOYQUE";
+  workbook.created = new Date();
+
+  const categories = await prisma.productCategory.findMany({
+    orderBy: { sortOrder: "asc" },
+  });
+  const catCodes = categories.map((c) => c.code || c.slug);
+
+  const sheet = workbook.addWorksheet("Products");
+  styleHeaderRow(sheet, SIMPLE_HEADERS);
+
+  const dropdownSheet = workbook.addWorksheet("Dropdown Values");
+  styleHeaderRow(dropdownSheet, ["category", "age_group", "status"]);
+  const ageGroups = ["0-2 Years", "3-5 Years", "6-8 Years", "9+ Years", "All Ages"];
+  const statuses = ["ACTIVE", "DRAFT", "INACTIVE"];
+  const maxRows = Math.max(catCodes.length, ageGroups.length, statuses.length, 1);
+  for (let i = 0; i < maxRows; i++) {
+    dropdownSheet.addRow([catCodes[i] ?? "", ageGroups[i] ?? "", statuses[i] ?? ""]);
+  }
+
+  for (let r = 2; r <= 300; r++) {
+    if (catCodes.length > 0) {
+      sheet.getCell(`D${r}`).dataValidation = {
+        type: "list",
+        allowBlank: false,
+        formulae: [`'Dropdown Values'!$A$2:$A$${catCodes.length + 1}`],
+      };
+    }
+    sheet.getCell(`I${r}`).dataValidation = {
+      type: "list",
+      allowBlank: true,
+      formulae: ["'Dropdown Values'!$B$2:$B$6"],
+    };
+    sheet.getCell(`R${r}`).dataValidation = {
+      type: "list",
+      allowBlank: true,
+      formulae: ["'Dropdown Values'!$C$2:$C$4"],
+    };
+  }
+
+  if (mode === "sample") {
+    const firstCat = catCodes[0] || "kids-toys";
+    const secondCat = catCodes[1] || firstCat;
+    const samples = [
+      ["TQ-TOY-101", "TQ-TOY-101", "Rainbow Wooden Stacking Ring", firstCat, 699, 499, 220, 25, "0-2 Years", "Toyque", "Natural Beechwood", "Multicolor", "Standard", "/products/catalog/RA-TY-01-cover.webp", "Safe non-toxic wooden stacking rings for toddlers", 12, "95030090", "ACTIVE"],
+      ["TQ-TOY-102-RED", "TQ-TOY-102", "Stunt Drift RC Car - Red", firstCat, 1999, 1499, 650, 15, "6-8 Years", "Toyque", "ABS Plastic", "Red", "1:16 Scale", "/products/catalog/RA-TY-02-cover.webp", "2.4GHz USB rechargeable stunt RC car", 18, "95030030", "ACTIVE"],
+      ["TQ-TOY-102-BLU", "TQ-TOY-102", "Stunt Drift RC Car - Blue", firstCat, 1999, 1499, 650, 12, "6-8 Years", "Toyque", "ABS Plastic", "Blue", "1:16 Scale", "/products/catalog/RA-TY-02-cover.webp", "2.4GHz USB rechargeable stunt RC car", 18, "95030030", "ACTIVE"],
+      ["TQ-ACC-201", "TQ-ACC-201", "Pastel Bow Hair Clip Set (Pack of 4)", secondCat, 199, 149, 45, 40, "3-5 Years", "Toyque", "Satin & Alloy", "Pastel Pink", "Pack of 4", "/products/catalog/RA-BW-01-cover.webp", "Gentle no-slip satin bow clips for kids", 12, "96159000", "ACTIVE"],
+    ];
+    samples.forEach((row) => sheet.addRow(row.map(sanitizeExcelCell)));
+  } else if (mode === "export") {
+    const products = await prisma.product.findMany({
+      where: {
+        deletedAt: null,
+        ...(filters?.categoryId ? { categoryId: filters.categoryId } : {}),
+        ...(filters?.status ? { status: filters.status as any } : {}),
+      },
+      include: {
+        category: true,
+        variants: { orderBy: { createdAt: "asc" } },
+        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        media: { orderBy: { sortOrder: "asc" }, take: 1 },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    for (const p of products) {
+      const catCode = p.category.code || p.category.slug;
+      const pSku = p.parentSku || p.variants[0]?.sku || p.slug;
+      const imgUrl = p.media[0]?.url || p.images[0]?.imageUrl || "";
+      const defaultHsn =
+        p.hsnCode ||
+        (catCode.includes("toy") ? "95030090" : catCode.includes("hair") || catCode.includes("scrunch") || catCode.includes("bow") ? "96159000" : "71179090");
+
+      for (const v of p.variants) {
+        sheet.addRow(
+          [
+            v.sku,
+            pSku,
+            p.name,
+            catCode,
+            v.mrp ? Number(v.mrp) : Number(v.sellingPrice),
+            Number(v.sellingPrice),
+            Number(v.costPrice),
+            v.availableQuantity,
+            p.targetAgeGroup || "All Ages",
+            p.brand || "Toyque",
+            p.material || "",
+            v.color || p.color || "",
+            v.sizeOrStyle || "",
+            imgUrl,
+            p.shortDescription || p.description || "",
+            Number(p.gstRate),
+            defaultHsn,
+            p.status,
+          ].map(sanitizeExcelCell)
+        );
+      }
+    }
+  }
+
+  styleDataRows(sheet);
+  styleDataRows(dropdownSheet);
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(buffer);
+}
+
 /**
  * Generate downloadable row-level error report workbook.
  */

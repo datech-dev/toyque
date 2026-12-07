@@ -116,34 +116,51 @@ export function PimExcelWorkbench({
   return (
     <div className="space-y-6 text-xs">
       {/* Header & Template Downloads */}
-      <div className="bg-white p-5 rounded-2xl border border-[#EAE4DC] flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-xl font-bold text-[#202321] flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5 text-[#B38B45]" />
-            PIM Master Excel Import &amp; Export
-          </h1>
-          <p className="text-slate-500 mt-0.5">
-            11-sheet dynamic workbook generated from live Toyque category schemas with dry-run validation &amp; formula-injection protection.
-          </p>
+      <div className="bg-white p-5 rounded-2xl border border-[#EAE4DC] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="font-heading text-xl font-bold text-[#202321] flex items-center gap-2">
+              <FileSpreadsheet className="w-5 h-5 text-[#B38B45]" />
+              Quick Bulk Product Upload &amp; Export
+            </h1>
+            <p className="text-slate-500 mt-0.5">
+              Fill a single easy <strong>Products</strong> sheet (SKU, Name, Category, Price, Stock, Image) and upload below. Supports both Quick 1-Sheet and 11-Sheet workbooks.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/api/pim/excel/template?mode=blank&format=simple"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] font-semibold hover:border-[#B38B45]"
+            >
+              <Download className="w-3.5 h-3.5" /> Simple Blank Sheet
+            </a>
+            <a
+              href="/api/pim/excel/template?mode=sample&format=simple"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] font-semibold hover:border-[#B38B45]"
+            >
+              <Download className="w-3.5 h-3.5" /> Simple Sample Sheet
+            </a>
+            <a
+              href="/api/pim/excel/export?format=simple"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#202321] text-white font-semibold hover:bg-black"
+            >
+              <Download className="w-3.5 h-3.5 text-[#D4AF37]" /> Export Catalog (1-Sheet)
+            </a>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <a
-            href="/api/pim/excel/template?mode=blank"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] font-semibold hover:border-[#B38B45]"
-          >
-            <Download className="w-3.5 h-3.5" /> Blank Master Template
+
+        <div className="pt-3 border-t border-[#EAE4DC] flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+          <span>Need multi-channel, compliance &amp; dynamic attribute sheets?</span>
+          <a href="/api/pim/excel/template?mode=blank&format=enterprise" className="underline hover:text-[#202321]">
+            11-Sheet Blank
           </a>
-          <a
-            href="/api/pim/excel/template?mode=sample"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] font-semibold hover:border-[#B38B45]"
-          >
-            <Download className="w-3.5 h-3.5" /> Sample Populated Workbook
+          <span>·</span>
+          <a href="/api/pim/excel/template?mode=sample&format=enterprise" className="underline hover:text-[#202321]">
+            11-Sheet Sample
           </a>
-          <a
-            href="/api/pim/excel/export"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#202321] text-white font-semibold hover:bg-black"
-          >
-            <Download className="w-3.5 h-3.5 text-[#D4AF37]" /> Export Live Catalog
+          <span>·</span>
+          <a href="/api/pim/excel/export?format=enterprise" className="underline hover:text-[#202321]">
+            11-Sheet Export
           </a>
         </div>
       </div>

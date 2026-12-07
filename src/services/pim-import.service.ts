@@ -110,17 +110,144 @@ export async function validateAndStagePimExcel(params: {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(params.buffer as any);
 
-  for (const sheetName of REQUIRED_DATA_SHEETS) {
-    if (!workbook.getWorksheet(sheetName)) {
-      throw new ValidationError(`Missing required worksheet: "${sheetName}". Please use the latest Master Template.`);
-    }
-  }
-
   const categories = await prisma.productCategory.findMany();
   const catByCode = new Map<string, (typeof categories)[0]>();
   for (const c of categories) {
     if (c.code) catByCode.set(c.code.toUpperCase(), c);
     catByCode.set(c.slug.toUpperCase(), c);
+  }
+
+  // Auto-detect Simple 1-Sheet Workbook ("Products" sheet)
+  const simpleSheet = workbook.getWorksheet("Products");
+  if (simpleSheet && !workbook.getWorksheet("Product Master")) {
+    const rows = sheetToRecords(simpleSheet);
+    const errors: Array<{
+      sheetName: string;
+      rowNumber: number;
+      columnName: string;
+      skuRef?: string;
+      severity: PimErrorSeverity;
+      message: string;
+    }> = [];
+    const seenVariantSkus = new Set<string>();
+    const grouped = new Map<string, ParsedProductBundle>();
+
+    for (const r of rows) {
+      const d = r.data;
+      const sku = (d["sku*"] || d["sku"] || "").toUpperCase();
+      const parentSku = (d["parent_sku"] || sku).toUpperCase();
+      const name = d["product_name*"] || d["product_name"] || "";
+      const catCode = (d["category*"] || d["category"] || "").toUpperCase();
+      const sellingPrice = Number(d["selling_price*"] ?? d["selling_price"] ?? -1);
+      const stockQty = Number(d["stock_qty*"] ?? d["stock_qty"] ?? 0);
+
+      let rowHasError = false;
+      if (!sku) {
+        errors.push({ sheetName: "Products", rowNumber: r.rowNumber, columnName: "sku*", severity: "ERROR", message: "SKU is required." });
+        rowHasError = true;
+      } else if (seenVariantSkus.has(sku)) {
+        errors.push({ sheetName: "Products", rowNumber: r.rowNumber, columnName: "sku*", skuRef: sku, severity: "ERROR", message: `Duplicate SKU "${sku}" in sheet.` });
+        rowHasError = true;
+      }
+      seenVariantSkus.add(sku);
+
+      if (!name || name.length < 2) {
+        errors.push({ sheetName: "Products", rowNumber: r.rowNumber, columnName: "product_name*", skuRef: sku, severity: "ERROR", message: "Product name must be at least 2 characters." });
+        rowHasError = true;
+      }
+      if (!catByCode.get(catCode)) {
+        errors.push({ sheetName: "Products", rowNumber: r.rowNumber, columnName: "category*", skuRef: sku, severity: "ERROR", message: `Unknown category "${catCode}".` });
+        rowHasError = true;
+      }
+      if (Number.isNaN(sellingPrice) || sellingPrice < 0) {
+        errors.push({ sheetName: "Products", rowNumber: r.rowNumber, columnName: "selling_price*", skuRef: sku, severity: "ERROR", message: "Selling price must be >= 0." });
+        rowHasError = true;
+      }
+
+      if (rowHasError) continue;
+
+      const variantObj = {
+        sku,
+        variantName: d["color"] || d["size_or_style"] || "Standard",
+        color: d["color"] || null,
+        sizeOrStyle: d["size_or_style"] || null,
+        packCount: 1,
+        barcode: sku,
+        mrp: d["mrp"] ? Number(d["mrp"]) : sellingPrice,
+        sellingPrice,
+        costPrice: d["cost_price"] ? Number(d["cost_price"]) : 0,
+        availableQuantity: Number.isNaN(stockQty) ? 0 : stockQty,
+        reorderThreshold: 5,
+        isActive: (d["status"] || "ACTIVE").toUpperCase() !== "INACTIVE",
+      };
+
+      const existingGroup = grouped.get(parentSku);
+      if (existingGroup) {
+        existingGroup.productType = PimProductType.VARIANT_PARENT;
+        existingGroup.variants.push(variantObj);
+      } else {
+        grouped.set(parentSku, {
+          rowNumber: r.rowNumber,
+          parentSku,
+          productCode: parentSku,
+          name,
+          categoryCode: catCode,
+          brand: d["brand"] || "Toyque",
+          productType: PimProductType.SIMPLE,
+          shortDescription: d["short_description"] || undefined,
+          description: d["short_description"] || undefined,
+          highlights: [],
+          targetAgeGroup: d["age_group"] || "All Ages",
+          countryOfOrigin: "India",
+          status: ((d["status"] || "ACTIVE").toUpperCase() as PimProductStatus),
+          boxContents: [],
+          material: d["material"] || undefined,
+          color: d["color"] || undefined,
+          gstRate: d["gst_rate"] ? Number(d["gst_rate"]) : 12,
+          hsnCode: d["hsn_code"] || "95030090",
+          dynamicAttributes: {},
+          variants: [variantObj],
+          media: d["image_url"]
+            ? [{ mediaType: "MAIN", url: d["image_url"], altText: name, sortOrder: 0, isPrimary: true }]
+            : [],
+          channelListings: [],
+        });
+      }
+    }
+
+    const validProducts = Array.from(grouped.values());
+    const errorCount = errors.filter((e) => e.severity === "ERROR").length;
+
+    return prisma.pimImportJob.create({
+      data: {
+        fileName: params.fileName,
+        templateVersion: `${PIM_TEMPLATE_VERSION}-SIMPLE`,
+        status: PimImportStatus.PREVIEW_READY,
+        totalRows: rows.length,
+        validRows: validProducts.length,
+        warningRows: 0,
+        errorRows: errorCount,
+        payloadJson: validProducts as unknown as Prisma.InputJsonValue,
+        uploadedById: params.uploadedById,
+        errors: {
+          create: errors.map((e) => ({
+            sheetName: e.sheetName,
+            rowNumber: e.rowNumber,
+            columnName: e.columnName,
+            skuRef: e.skuRef || null,
+            severity: e.severity,
+            message: e.message,
+          })),
+        },
+      },
+      include: { errors: true },
+    });
+  }
+
+  for (const sheetName of REQUIRED_DATA_SHEETS) {
+    if (!workbook.getWorksheet(sheetName)) {
+      throw new ValidationError(`Missing required worksheet: "${sheetName}". Please use the Simple or Master Template.`);
+    }
   }
 
   const masterRows = sheetToRecords(workbook.getWorksheet("Product Master")!);
