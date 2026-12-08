@@ -88,7 +88,7 @@ export function ProductCard({ product }: ProductCardProps) {
       viewport={{ once: true, amount: 0.08 }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       whileHover={{ y: -4 }}
-      className="group flex flex-col h-full bg-white rounded-2xl border border-[#EAE4DC] hover:border-[#C6A66B] p-3 transition-shadow duration-300 hover:shadow-lg relative overflow-hidden"
+      className="group flex flex-col h-full bg-white rounded-2xl border border-[#EAE4DC] hover:border-[#C6A66B] p-2.5 sm:p-3 transition-shadow duration-300 hover:shadow-lg relative overflow-hidden"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -100,7 +100,7 @@ export function ProductCard({ product }: ProductCardProps) {
             alt={product.name}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-contain p-3 transition-all duration-500 ease-out group-hover:scale-105"
+            className="object-contain p-2 sm:p-3 transition-all duration-500 ease-out group-hover:scale-105"
           />
         </Link>
 
@@ -131,9 +131,9 @@ export function ProductCard({ product }: ProductCardProps) {
           <Heart className={`w-3.5 h-3.5 ${isFavorited ? "fill-current" : ""}`} />
         </motion.button>
 
-        {/* Quick Add Overlay (visible on touch/mobile, reveal on hover for desktop) */}
+        {/* Quick Add Overlay (desktop hover only — mobile renders a dedicated button below to keep image unobstructed) */}
         {!isOutOfStock && (
-          <div className="absolute inset-x-2 bottom-2 z-10 opacity-100 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-300">
+          <div className="hidden sm:block absolute inset-x-2 bottom-2 z-10 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
             <motion.button
               whileTap={{ scale: 0.96 }}
               onClick={handleQuickAdd}
@@ -173,33 +173,57 @@ export function ProductCard({ product }: ProductCardProps) {
           </Link>
         </div>
 
-        <div className="mt-2.5 pt-2 border-t border-[#F5EFE6] flex items-center justify-between">
-          <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className="text-xs sm:text-sm font-bold text-[#202321]">
-              {formatCurrency(product.price)}
-            </span>
-            {product.salePrice && product.salePrice > product.price && (
-              <>
-                <span className="text-[10px] text-slate-400 line-through">
-                  {formatCurrency(product.salePrice)}
+        <div className="mt-2.5 pt-2 border-t border-[#F5EFE6]">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <div className="flex items-baseline gap-1.5 flex-wrap">
+              <span className="text-xs sm:text-sm font-bold text-[#202321]">
+                {formatCurrency(product.price)}
+              </span>
+              {product.salePrice && product.salePrice > product.price && (
+                <>
+                  <span className="text-[10px] text-slate-400 line-through">
+                    {formatCurrency(product.salePrice)}
+                  </span>
+                  <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">
+                    {Math.round(((product.salePrice - product.price) / product.salePrice) * 100)}% OFF
+                  </span>
+                </>
+              )}
+            </div>
+
+            <div className="text-[10px] font-medium shrink-0">
+              {isOutOfStock ? (
+                <span className="text-rose-600 font-semibold">Sold Out</span>
+              ) : (
+                <span className="text-emerald-700 font-semibold flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  In Stock
                 </span>
-                <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">
-                  {Math.round(((product.salePrice - product.price) / product.salePrice) * 100)}% OFF
-                </span>
-              </>
-            )}
+              )}
+            </div>
           </div>
 
-          <div className="text-[10px] font-medium shrink-0">
-            {isOutOfStock ? (
-              <span className="text-rose-600 font-semibold">Sold Out</span>
-            ) : (
-              <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                In Stock
-              </span>
-            )}
-          </div>
+          {/* Mobile Quick Add Button (cleanly placed below info, never covering product image) */}
+          {!isOutOfStock && (
+            <button
+              type="button"
+              onClick={handleQuickAdd}
+              disabled={isAdding}
+              className="sm:hidden mt-2.5 w-full py-2 px-2.5 bg-[#202321] text-white text-[11px] font-bold tracking-wider uppercase rounded-xl active:scale-[0.98] transition-all flex items-center justify-center gap-1.5"
+            >
+              {isAdding ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Added</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#C6A66B]" />
+                  <span>Quick Add</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </motion.div>

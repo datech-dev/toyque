@@ -211,7 +211,7 @@ export function FeaturedFavourites({ showcase, products = [] }: FeaturedFavourit
                         <Heart className="w-4 h-4" />
                       </motion.button>
 
-                      {/* Quick Add Button */}
+                      {/* Quick Add Button (desktop hover overlay; hidden on mobile via CSS) */}
                       <motion.button
                         whileHover={{ scale: 1.04 }}
                         whileTap={{ scale: 0.94 }}
@@ -242,6 +242,13 @@ export function FeaturedFavourites({ showcase, products = [] }: FeaturedFavourit
                           </span>
                         )}
                       </div>
+                      <button
+                        type="button"
+                        className="ref-mobile-quick-add sm:hidden"
+                        onClick={(e) => handleQuickAdd(p, e)}
+                      >
+                        + Quick Add
+                      </button>
                     </div>
                   </motion.div>
                 );
