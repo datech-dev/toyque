@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import crypto from "crypto";
+import { verifyRazorpayPaymentSignature } from "@/services/payment.service";
 
 describe("Payment Intent Server-Side Validation", () => {
   it("validates server-calculated amountDue snapshot against tampering", () => {
@@ -29,6 +31,29 @@ describe("Payment Intent Server-Side Validation", () => {
     const futureTimestamp = Date.now() + 24 * 60 * 60 * 1000;
     const isValid = Date.now() <= futureTimestamp;
     expect(isValid).toBe(true);
+  });
+
+  it("verifies valid Razorpay Checkout HMAC-SHA256 signature and rejects tampered signatures", () => {
+    const orderId = "order_Test123456";
+    const paymentId = "pay_Test987654";
+    const secret = "test_rzp_secret";
+
+    const validSignature = crypto
+      .createHmac("sha256", secret)
+      .update(`${orderId}|${paymentId}`)
+      .digest("hex");
+
+    expect(
+      verifyRazorpayPaymentSignature(orderId, paymentId, validSignature, secret)
+    ).toBe(true);
+
+    expect(
+      verifyRazorpayPaymentSignature(orderId, paymentId, "tampered_sig", secret)
+    ).toBe(false);
+
+    expect(
+      verifyRazorpayPaymentSignature("order_Other", paymentId, validSignature, secret)
+    ).toBe(false);
   });
 });
 

@@ -15,6 +15,50 @@ export interface CreatePaymentIntentInput {
   provider: "RAZORPAY" | "CASHFREE" | "PHONEPE";
 }
 
+interface RazorpayOrderResponse {
+  id: string;
+  amount: number;
+  currency: string;
+  receipt?: string;
+  status?: string;
+}
+
+async function createRazorpayOrder(params: {
+  amountInPaise: number;
+  receipt: string;
+  notes: Record<string, string>;
+}): Promise<RazorpayOrderResponse> {
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+
+  if (!keyId || !keySecret) {
+    throw new ValidationError("Razorpay API credentials are not configured on the server.");
+  }
+
+  const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+  const response = await fetch("https://api.razorpay.com/v1/orders", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${authHeader}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      amount: params.amountInPaise,
+      currency: "INR",
+      receipt: params.receipt,
+      notes: params.notes,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => "");
+    console.error("[RAZORPAY ORDER CREATE FAILED]", response.status, errorText);
+    throw new ValidationError("Unable to initialize Razorpay payment order. Please try again.");
+  }
+
+  return (await response.json()) as RazorpayOrderResponse;
+}
+
 /**
  * Toyque Payment & Two-Step Refund Service
  * Ensures cryptographic webhook verification, amount mismatch fraud detection,
@@ -45,6 +89,23 @@ export async function createPaymentIntent(input: CreatePaymentIntentInput) {
     throw new ValidationError("Invalid order amount due");
   }
 
+  const amountInPaise = Math.round(amountDue * 100);
+  let gatewayOrderId = `gateway_ord_${order.orderNumber}`;
+  let razorpayKeyId: string | undefined;
+
+  if (provider === "RAZORPAY") {
+    const rzpOrder = await createRazorpayOrder({
+      amountInPaise,
+      receipt: order.orderNumber,
+      notes: {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+      },
+    });
+    gatewayOrderId = rzpOrder.id;
+    razorpayKeyId = process.env.RAZORPAY_KEY_ID?.trim();
+  }
+
   return await prisma.$transaction(async (tx) => {
     let payment = await tx.payment.findFirst({
       where: { orderId, provider, status: PaymentRecordStatus.PENDING },
@@ -71,7 +132,7 @@ export async function createPaymentIntent(input: CreatePaymentIntentInput) {
       data: {
         paymentId: payment.id,
         attemptNumber: attemptCount + 1,
-        gatewayOrderId: `gateway_ord_${order.orderNumber}`,
+        gatewayOrderId,
         status: "INITIATED",
       },
     });
@@ -81,11 +142,31 @@ export async function createPaymentIntent(input: CreatePaymentIntentInput) {
       paymentNumber: payment.paymentNumber,
       orderNumber: order.orderNumber,
       amount: amountDue,
+      amountInPaise,
       currency: "INR",
       attemptId: attempt.id,
       gatewayOrderId: attempt.gatewayOrderId,
+      provider,
+      keyId: razorpayKeyId,
     };
   });
+}
+
+/**
+ * Verify Razorpay Checkout payment signature:
+ * HMAC_SHA256(`${razorpayOrderId}|${razorpayPaymentId}`, keySecret)
+ */
+export function verifyRazorpayPaymentSignature(
+  razorpayOrderId: string,
+  razorpayPaymentId: string,
+  razorpaySignature: string,
+  secret: string
+): boolean {
+  if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature || !secret) {
+    return false;
+  }
+  const payload = `${razorpayOrderId}|${razorpayPaymentId}`;
+  return verifyWebhookSignature(payload, razorpaySignature, secret);
 }
 
 /**
@@ -166,6 +247,14 @@ export async function processPaymentWebhook(params: {
 
     if (!order) {
       throw new NotFoundError("Order", orderNumber);
+    }
+
+    if (order.paymentStatus === PaymentStatus.PAID) {
+      await prisma.webhookEvent.update({
+        where: { id: webhookRecord.id },
+        data: { status: "COMPLETED", processedAt: new Date() },
+      });
+      return { status: "ALREADY_PAID" };
     }
 
     const expectedAmount = Number(order.amountDue);

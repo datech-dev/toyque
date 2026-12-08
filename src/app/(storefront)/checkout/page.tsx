@@ -28,6 +28,38 @@ import { getSavedAddressesAction, createSavedAddressAction } from "@/actions/add
 import { checkPincodeServiceability, PincodeCheckResult } from "@/actions/delivery.actions";
 import { validateStorefrontCouponAction } from "@/actions/coupon.actions";
 
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+      on: (event: string, handler: (response: unknown) => void) => void;
+    };
+  }
+}
+
+function loadRazorpayCheckoutScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, subtotal, clearCart } = useCart();
@@ -253,6 +285,94 @@ export default function CheckoutPage() {
       }
 
       // Order created successfully
+      if (paymentMethod !== "COD" && data.paymentIntent?.gatewayOrderId) {
+        const scriptLoaded = await loadRazorpayCheckoutScript();
+        const rzpKey =
+          data.paymentIntent.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+
+        if (!scriptLoaded || !window.Razorpay || !rzpKey) {
+          throw new Error(
+            "Unable to load Razorpay payment gateway. Please try again."
+          );
+        }
+
+        await new Promise<void>((resolve, reject) => {
+          const rzp = new window.Razorpay!({
+            key: rzpKey,
+            amount: data.paymentIntent.amountInPaise,
+            currency: data.paymentIntent.currency || "INR",
+            name: "Toyque",
+            description: `Order ${data.orderNumber}`,
+            order_id: data.paymentIntent.gatewayOrderId,
+            prefill: {
+              name: formData.fullName.trim(),
+              email: formData.email.trim() || undefined,
+              contact: formData.phone.trim(),
+            },
+            notes: {
+              orderNumber: data.orderNumber,
+            },
+            theme: {
+              color: "#460329",
+            },
+            handler: async (rzpResponse: {
+              razorpay_order_id: string;
+              razorpay_payment_id: string;
+              razorpay_signature: string;
+            }) => {
+              try {
+                const verifyRes = await fetch("/api/storefront/payment/verify", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    orderNumber: data.orderNumber,
+                    razorpay_order_id: rzpResponse.razorpay_order_id,
+                    razorpay_payment_id: rzpResponse.razorpay_payment_id,
+                    razorpay_signature: rzpResponse.razorpay_signature,
+                  }),
+                });
+                const verifyData = await verifyRes.json();
+                if (!verifyRes.ok || !verifyData.verified) {
+                  reject(
+                    new Error(
+                      verifyData.error || "Payment verification failed."
+                    )
+                  );
+                  return;
+                }
+                clearCart();
+                toast.success(`Payment confirmed! Order ${data.orderNumber} placed.`);
+                router.push(`/order-confirmation/${data.orderNumber}`);
+                resolve();
+              } catch (verifyErr) {
+                reject(verifyErr);
+              }
+            },
+            modal: {
+              ondismiss: () => {
+                reject(
+                  new Error(
+                    `Payment cancelled for order ${data.orderNumber}. You can retry payment.`
+                  )
+                );
+              },
+            },
+          });
+
+          rzp.on("payment.failed", (resp: any) => {
+            reject(
+              new Error(
+                resp?.error?.description ||
+                  "Payment failed. Please try again or choose Cash on Delivery."
+              )
+            );
+          });
+
+          rzp.open();
+        });
+        return;
+      }
+
       clearCart();
       toast.success(`Order ${data.orderNumber} placed successfully!`);
       router.push(`/order-confirmation/${data.orderNumber}`);
