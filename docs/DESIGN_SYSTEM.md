@@ -20,53 +20,27 @@
 
 ---
 
-## 3. Color Palette (HEX as Canonical Source of Truth)
+## 3. Storefront Color Palette (Toyque — Cheerful Parent-Friendly Retail)
 
-All color tokens are derived directly from the canonical HEX values:
+The public storefront (`src/app/(storefront)`) uses a crisp white canvas paired with deep navy ink, sunny yellow CTAs, and soft sky-blue storytelling bands:
 
-| Token Name | Canonical HEX | Derived OKLCH | Purpose / Usage |
-| :--- | :--- | :--- | :--- |
-| `--background` | `#FAF8F4` | `oklch(0.985 0.01 85)` | Primary canvas for public storefront (Warm Ivory) |
-| `--surface` / `--card` | `#FFFFFF` | `oklch(1 0 0)` | Product cards, checkout modules, dashboard panels |
-| `--surface-subtle` | `#F8F4EE` | `oklch(0.965 0.015 80)` | Secondary cards, table headers, filter pill backgrounds |
-| `--foreground` | `#202321` | `oklch(0.22 0.015 150)` | Primary text, titles, deep contrast elements (Charcoal) |
-| `--muted-foreground` | `#6B7280` | `oklch(0.55 0.02 240)` | Secondary text, helper labels, SKU metadata |
-| `--primary` | `#202321` | `oklch(0.22 0.015 150)` | Primary CTAs, high-priority buttons, main brand accents |
-| `--accent-gold-decorative`| `#C6A66B` | `oklch(0.76 0.15 88)` | Decorative borders, illustrative elements, star ratings |
-| `--accent-gold-text` | `#B38B45` | `oklch(0.53 0.15 78)` | Text/border gold on light backgrounds (Verified $\ge 4.6:1$ contrast) |
-| `--section-blush` | `#F7E8EC` | `oklch(0.93 0.02 0)` | Hair Accessories editorial section background |
-| `--section-blush-accent` | `#873F55` | `oklch(0.42 0.11 350)` | Deep rose accent for Hair Accessories atelier |
-| `--section-sage` | `#EDF3E8` | `oklch(0.95 0.02 135)` | Children's Toys atelier section background |
-| `--section-charcoal` | `#202321` | `oklch(0.22 0.015 150)` | Jewellery feature & Footer dark contrast background |
-| `--border` | `#EAE4DC` | `oklch(0.91 0.01 80)` | Card borders, dividers, table row lines |
-| `--input` | `#E2DDD5` | `oklch(0.89 0.01 80)` | Textbox outlines, checkbox borders |
+| Token Name | Canonical HEX | Purpose / Usage |
+| :--- | :--- | :--- |
+| `--fk-paper` / `--background` | `#FFFFFF` | Primary crisp white canvas and product card surfaces |
+| `--fk-ink` / `--foreground` | `#1E2251` | Deep navy for headings, body text, announcement bar, trust bar, footer, and "Buy it now" CTA |
+| `--fk-ink-soft` | `#4A4F78` | Muted slate-indigo for subtitles, breadcrumbs, and secondary copy |
+| `--fk-sun` | `#FFC93C` | Primary sunny yellow for "Add to cart", "SHOP NOW", search submit, and scroll-to-top FAB |
+| `--fk-sun-deep` | `#F5B400` | Hover state for primary sunny yellow CTAs |
+| `--fk-coral` | `#E8473D` | Low-stock urgency pills (`rgba(232, 71, 61, 0.07)` bg) and alert badges |
+| `--fk-grass` | `#1FA86A` | Positive stock / WhatsApp-adjacent success accent |
+| `--fk-sky` | `#EDF3FF` | Soft sky-tint background for the Brand/Founder Story split section and subtle fills |
+| `--fk-line` / `--border` | `#E2E5F0` | Subtle cool-gray hairline borders and dividers |
+| `--fk-radius` | `14px` | Standard border radius for cards, primary buttons, and hero/category banners |
+| `--fk-radius-sm` | `10px` | Smaller radius for inputs, pills, and secondary containers |
 
-### Contrast Ratios & WCAG 2.1 AA/AAA Compliance Verification
-
-| Foreground | Background | Contrast Ratio | WCAG Compliance | Implementation Context |
-| :--- | :--- | :--- | :--- | :--- |
-| Charcoal `#1F2421` | Ivory `#FDFBF7` | **15.34 : 1** | **AAA** (Exceeds 7:1) | Body text, page headings on canvas |
-| Charcoal `#1F2421` | White `#FFFFFF` | **15.82 : 1** | **AAA** (Exceeds 7:1) | Text on cards, form fields, modals |
-| White `#FFFFFF` | Charcoal `#1F2421` | **15.82 : 1** | **AAA** (Exceeds 7:1) | Primary CTAs, sidebar text, header badges |
-| Gold Text `#9A6B00` | Ivory `#FDFBF7` | **4.78 : 1** | **AA** (Exceeds 4.5:1) | Sale prices, active tab titles on light canvas |
-| Gold Text `#9A6B00` | White `#FFFFFF` | **4.92 : 1** | **AA** (Exceeds 4.5:1) | Price callouts on product cards |
-| Muted Gray `#6B7280` | Ivory `#FDFBF7` | **4.68 : 1** | **AA** (Exceeds 4.5:1) | Secondary helper text, SKU metadata |
-| Gold `#D4AF37` | Charcoal `#1F2421` | **9.12 : 1** | **AAA** (Exceeds 7:1) | Active sidebar navigation icon, indicator |
-| Emerald `#2D6A4F` | Ivory `#FDFBF7` | **5.45 : 1** | **AA** (Exceeds 4.5:1) | Success alerts, paid badges |
-| Ruby `#C0392B` | Ivory `#FDFBF7` | **4.95 : 1** | **AA** (Exceeds 4.5:1) | Out-of-stock badges, error banners |
-
-### Palette Token Migration Mapping (Aazhi $\rightarrow$ Ruha Aura)
-
-| Legacy Aazhi Value | Ruha Aura Design Token | Canonical HEX | Semantic Role |
-| :--- | :--- | :--- | :--- |
-| `#F5F0E8` | `--background` | `#FDFBF7` | Main canvas background (Ivory) |
-| `#FFFFFF` | `--surface` / `--card` | `#FFFFFF` | Cards, modals, form surfaces (White) |
-| `#E9DFD1` | `--surface-subtle` / `--secondary` | `#F8F4EE` | Secondary surfaces, table headers (Warm Cream) |
-| `#352A24` | `--foreground` / `--primary` | `#1F2421` | Headings, body text, primary buttons, sidebar (Charcoal) |
-| `#806C59` / `#927B6B` | `--muted-foreground` | `#6B7280` | Helper text, breadcrumbs, timestamps (Muted Gray) |
-| `#927B6B` / `#EAE4DC` | `--border` | `#EAE4DC` | Card borders, dividers, subtle separators |
-| `#713D45` (Decorative) | `--accent-gold-decorative` | `#D4AF37` | Star ratings, section dividers, active indicators |
-| `#713D45` (Text/Links) | `--accent-gold-text` | `#9A6B00` | High-contrast gold text on light backgrounds |
+### Storefront Typography
+* **Headings**: `Nunito` (Weights: `700 Bold`, `800 ExtraBold`, `900 Black`), tight tracking `-0.01em`
+* **Body & Product Titles**: `Nunito Sans` (Weights: `400 Regular`, `600 SemiBold`, `700 Bold`, `800 ExtraBold`)
 
 ### Functional Feedback Tokens
 * **Success / Paid / Restocked**: `#2D6A4F` (`oklch(0.48 0.12 150)`) — Emerald Sage.

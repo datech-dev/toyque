@@ -5,7 +5,19 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Search, Heart, ShoppingBag, User, Menu, X, ArrowUpRight, Loader2, ArrowRight } from "lucide-react";
+import {
+  Search,
+  Heart,
+  ShoppingBag,
+  User,
+  Menu,
+  X,
+  Phone,
+  MessageCircle,
+  ChevronDown,
+  Loader2,
+  ArrowRight,
+} from "lucide-react";
 import { useCart } from "@/context/cart-context";
 import { useWishlist } from "@/context/wishlist-context";
 import { CartDrawer } from "./cart-drawer";
@@ -16,14 +28,44 @@ interface StorefrontHeaderProps {
   navLinks?: MainMenuItem[];
 }
 
+const SEARCH_CATEGORIES = [
+  { label: "All Categories", value: "" },
+  { label: "0–2 Years", value: "age:0-2 Years" },
+  { label: "3–5 Years", value: "age:3-5 Years" },
+  { label: "6–8 Years", value: "age:6-8 Years" },
+  { label: "9+ Years", value: "age:9+ Years" },
+  { label: "Kids' Toys", value: "cat:kids-toys" },
+  { label: "Gifts under ₹999", value: "maxPrice:999" },
+  { label: "New Arrivals", value: "sort:newest" },
+];
+
+const AGE_DROPDOWN_LINKS = [
+  { label: "0–2 Years (Infants & Toddlers)", href: "/shop?age=0-2+Years" },
+  { label: "3–5 Years (Preschoolers)", href: "/shop?age=3-5+Years" },
+  { label: "6–8 Years (Early Learners)", href: "/shop?age=6-8+Years" },
+  { label: "9+ Years (Big Kids)", href: "/shop?age=9%2B+Years" },
+  { label: "All Ages", href: "/shop" },
+];
+
+const TOYS_DROPDOWN_LINKS = [
+  { label: "All Toys", href: "/shop" },
+  { label: "Wooden & Montessori Toys", href: "/shop?category=kids-toys" },
+  { label: "Sensory & Puzzles", href: "/shop?search=puzzle" },
+  { label: "Gifts under ₹999", href: "/shop?maxPrice=999" },
+  { label: "Bestsellers", href: "/shop?sort=popular" },
+];
+
 export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = useSession();
   const { totalItems, openCart } = useCart();
   const { totalItems: wishlistCount } = useWishlist();
+
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedSearchFilter, setSelectedSearchFilter] = useState("");
+  const [openDropdown, setOpenDropdown] = useState<"age" | "toys" | null>(null);
 
   // Instant Search State
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -32,7 +74,6 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
-  // Debounced search query
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2) {
@@ -67,7 +108,6 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Click outside to close search dropdown
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
@@ -78,7 +118,22 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Keyboard navigation
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set("search", searchQuery.trim());
+    if (selectedSearchFilter) {
+      const [key, val] = selectedSearchFilter.split(":");
+      if (key === "age") params.set("age", val);
+      if (key === "cat") params.set("category", val);
+      if (key === "maxPrice") params.set("maxPrice", val);
+      if (key === "sort") params.set("sort", val);
+    }
+    setShowSearchDropdown(false);
+    setIsMobileMenuOpen(false);
+    router.push(`/shop${params.toString() ? `?${params.toString()}` : ""}`);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!showSearchDropdown || searchResults.length === 0) {
       if (e.key === "Escape") setShowSearchDropdown(false);
@@ -91,391 +146,388 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setSelectedIndex((prev) => (prev > 0 ? prev - 1 : searchResults.length - 1));
-    } else if (e.key === "Enter") {
-      if (selectedIndex >= 0 && searchResults[selectedIndex]) {
-        e.preventDefault();
-        const selected = searchResults[selectedIndex];
+    } else if (e.key === "Enter" && selectedIndex >= 0) {
+      e.preventDefault();
+      const chosen = searchResults[selectedIndex];
+      if (chosen) {
         setShowSearchDropdown(false);
-        router.push(`/product/${selected.id}`);
+        router.push(`/product/${chosen.id}`);
       }
     } else if (e.key === "Escape") {
       setShowSearchDropdown(false);
     }
   };
 
-  const userRole = (session?.user as { role?: string })?.role;
-  const isLoggedIn = !!session?.user;
-  const accountHref = isLoggedIn
-    ? userRole === "CUSTOMER"
-      ? "/account"
-      : "/dashboard"
-    : "/login";
-  const accountLabel = isLoggedIn
-    ? session?.user?.name
-      ? session.user.name.split(" ")[0]
-      : "My Account"
-    : "Log in";
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchQuery.trim();
-    if (q) {
-      setShowSearchDropdown(false);
-      setIsMobileMenuOpen(false);
-      router.push(`/shop?search=${encodeURIComponent(q)}`);
-    }
-  };
-
   return (
     <>
-      <header className="ref-header">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#FF4D8D] via-[#FFB703] via-[#06D6A0] to-[#00B4D8]" />
-        <div className="ref-header-inner">
-          {/* Mobile menu trigger */}
-          <button
-            type="button"
-            className="lg:hidden p-2 text-[#460329] hover:bg-[#FAF6EE] rounded-lg border-0 bg-transparent cursor-pointer"
-            onClick={() => setIsMobileMenuOpen(true)}
-            aria-label="Open navigation menu"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-
-          {/* Brand Logo - Same official transparent logo as dashboard */}
-          <Link
-            href="/"
-            className="flex items-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] rounded-lg transition-opacity hover:opacity-90 py-0.5"
-            aria-label="Toyque home"
-          >
-            <div className="relative w-32 h-10 sm:w-44 sm:h-12 md:w-48 md:h-14 flex items-center shrink-0">
-              <Image
-                src="/images/toyque-logo.png"
-                alt="Toyque"
-                fill
-                sizes="(max-width: 640px) 128px, 192px"
-                className="object-contain object-left"
-                unoptimized
-                priority
-              />
-            </div>
-          </Link>
-
-          {/* Desktop Navigation Links */}
-          <nav className="ref-desktop-nav" aria-label="Main navigation">
-            {navLinks.map((link) => {
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  className={isActive ? "is-active" : ""}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Header Actions */}
-          <div className="ref-header-actions">
-            {/* Search Input Capsule with Instant Dropdown */}
-            <div ref={searchContainerRef} className="relative">
-              <form
-                className="header-search-form"
-                onSubmit={handleSearchSubmit}
-                role="search"
-              >
-                {isSearching ? (
-                  <Loader2 className="w-3.5 h-3.5 text-[#B38B45] animate-spin" aria-hidden="true" />
-                ) : (
-                  <Search aria-hidden="true" />
-                )}
-                <input
-                  type="search"
-                  name="q"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onFocus={() => {
-                    if (searchQuery.trim().length >= 2) setShowSearchDropdown(true);
-                  }}
-                  onKeyDown={handleKeyDown}
-                  placeholder="Search wooden toys, puzzles, sensory play & gifts..."
-                  aria-label="Search catalogue"
-                  autoComplete="off"
-                />
-              </form>
-
-              {/* Instant Search Results Dropdown */}
-              {showSearchDropdown && (
-                <div
-                  className="absolute right-0 top-full mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-[#EAE4DC] shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150"
-                  role="listbox"
-                >
-                  <div className="p-3 bg-[#FAF8F5] border-b border-[#EAE4DC] flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#202321] tracking-wider uppercase text-[10px]">
-                      {isSearching
-                        ? "Searching creations..."
-                        : searchResults.length > 0
-                          ? `Found ${searchResults.length} creations`
-                          : "No exact match"}
-                    </span>
-                    <span className="text-[10px] text-slate-400">Esc to close</span>
-                  </div>
-
-                  <div className="max-h-80 overflow-y-auto divide-y divide-[#F5EFE6]">
-                    {isSearching && searchResults.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin text-[#B38B45]" />
-                        <span>Searching catalog...</span>
-                      </div>
-                    ) : searchResults.length === 0 ? (
-                      <div className="p-6 text-center space-y-1.5">
-                        <p className="text-xs font-semibold text-[#202321]">
-                          No creations found for &ldquo;{searchQuery}&rdquo;
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          Try searching by category, material, or browse our latest arrivals.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowSearchDropdown(false);
-                            router.push("/shop");
-                          }}
-                          className="mt-2 text-xs text-[#B38B45] font-semibold hover:underline"
-                        >
-                          Explore full catalog &rarr;
-                        </button>
-                      </div>
-                    ) : (
-                      searchResults.map((item, idx) => {
-                        const isSelected = selectedIndex === idx;
-                        return (
-                          <Link
-                            key={item.id}
-                            href={`/product/${item.id}`}
-                            onClick={() => {
-                              setShowSearchDropdown(false);
-                              setSearchQuery("");
-                            }}
-                            className={`flex items-center gap-3 p-3 transition-colors ${isSelected
-                                ? "bg-[#FAF6EE] text-[#460329]"
-                                : "hover:bg-[#FAF8F5] text-[#202321]"
-                              }`}
-                            role="option"
-                            aria-selected={isSelected}
-                          >
-                            <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-[#EAE4DC] bg-[#FAF8F5] shrink-0">
-                              <Image
-                                src={item.imageUrl}
-                                alt={item.name}
-                                fill
-                                sizes="48px"
-                                className="object-cover"
-                              />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="text-xs font-semibold truncate block">
-                                  {item.name}
-                                </span>
-                                <span className="text-xs font-bold text-[#B38B45] shrink-0">
-                                  {formatCurrency(item.price)}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-500">
-                                <span className="capitalize">{item.categoryName}</span>
-                                <span>•</span>
-                                <span
-                                  className={`font-semibold ${item.inStock ? "text-emerald-600" : "text-amber-600"
-                                    }`}
-                                >
-                                  {item.inStock ? "In Stock" : "Sold Out"}
-                                </span>
-                              </div>
-                            </div>
-                          </Link>
-                        );
-                      })
-                    )}
-                  </div>
-
-                  {searchResults.length > 0 && (
-                    <div className="p-2.5 bg-[#FAF8F5] border-t border-[#EAE4DC] text-center">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowSearchDropdown(false);
-                          router.push(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
-                        }}
-                        className="text-xs font-semibold text-[#460329] hover:underline inline-flex items-center gap-1"
-                      >
-                        <span>View all results for &ldquo;{searchQuery}&rdquo;</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Favourites Heart */}
-            <Link
-              href="/shop?saved=1"
-              className="saved-nav"
-              aria-label="View saved favourites"
-              title="Saved favourites"
-            >
-              <Heart className={wishlistCount > 0 ? "fill-[#7b274c] stroke-[#7b274c]" : ""} />
-              <span data-saved-count>{wishlistCount}</span>
-            </Link>
-
-            {/* Shopping Bag Button */}
+      <header className="sticky top-0 z-40 w-full bg-white border-b border-[#e2e5f0] shadow-[0_2px_10px_rgba(30,34,81,0.04)]">
+        {/* TOP ROW */}
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+          {/* Left: Mobile Menu + Logo */}
+          <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              className="header-cart-btn"
-              onClick={openCart}
-              aria-label="View shopping bag"
-              title="View bag"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open menu"
+              className="lg:hidden p-2 rounded-[10px] text-[#1e2251] hover:bg-[#edf3ff] transition-colors cursor-pointer"
             >
-              <ShoppingBag />
-              {totalItems > 0 && <span className="cart-pill">{totalItems}</span>}
+              <Menu className="w-6 h-6" />
             </button>
 
-            {/* Account / Login Button */}
-            <Link
-              href={accountHref}
-              className="header-login-btn"
-              aria-label={isLoggedIn ? "Account Profile" : "Account Login"}
-              title={isLoggedIn ? `Signed in as ${session?.user?.name || "User"}` : "Sign In"}
-            >
-              <User className="w-4 h-4" />
-              <span>{accountLabel}</span>
+            <Link href="/" className="flex items-center shrink-0" aria-label="Toyque Home">
+              <div className="relative w-32 sm:w-40 h-10 sm:h-12">
+                <Image
+                  src="/images/toyque-logo.png"
+                  alt="Toyque"
+                  fill
+                  sizes="(max-width: 640px) 128px, 160px"
+                  className="object-contain object-left"
+                  priority
+                  unoptimized
+                />
+              </div>
             </Link>
           </div>
-        </div>
-      </header>
 
-      {/* Mobile Drawer Menu */}
-      {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
-          <div
-            className="fixed inset-0 bg-[#200615]/60 backdrop-blur-xs"
-            onClick={() => setIsMobileMenuOpen(false)}
-          />
-          <aside className="fixed inset-y-0 left-0 w-4/5 max-w-sm bg-[#FFFDF9] p-6 shadow-2xl flex flex-col justify-between border-r border-[#ebdcd0] animate-in slide-in-from-left duration-200">
-            <div>
-              <div className="flex items-center justify-between pb-4 border-b border-[#ebdcd0]">
-                <Link
-                  href="/"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center py-1"
-                  aria-label="Toyque Home"
-                >
-                  <div className="relative w-40 h-12 flex items-center">
-                    <Image
-                      src="/images/toyque-logo.png"
-                      alt="Toyque"
-                      fill
-                      sizes="160px"
-                      className="object-contain object-left"
-                      unoptimized
-                    />
-                  </div>
-                </Link>
-                <button
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="p-1.5 rounded-lg text-[#460329] hover:bg-[#F9ECEA] border-0 bg-transparent cursor-pointer"
-                  aria-label="Close menu"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+          {/* Center: Wide Pill Search Bar with Category Dropdown + Yellow Submit */}
+          <div ref={searchContainerRef} className="hidden md:block flex-1 max-w-2xl relative">
+            <form
+              onSubmit={handleSearchSubmit}
+              className="flex items-center w-full rounded-[14px] border border-[#e2e5f0] bg-white overflow-hidden focus-within:border-[#1e2251] transition-colors h-11"
+            >
+              <select
+                aria-label="Filter by category"
+                value={selectedSearchFilter}
+                onChange={(e) => setSelectedSearchFilter(e.target.value)}
+                className="h-full bg-[#f8f9fc] text-[#1e2251] text-xs font-bold px-3.5 border-r border-[#e2e5f0] focus:outline-none cursor-pointer shrink-0 max-w-[150px]"
+              >
+                {SEARCH_CATEGORIES.map((opt) => (
+                  <option key={opt.label} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
 
-              {/* Mobile Search */}
-              <form onSubmit={handleSearchSubmit} className="mt-4 mb-3">
-                <div className="relative">
-                  <input
-                    type="search"
-                    placeholder="Search catalogue..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full py-2.5 pl-10 pr-4 rounded-full border border-[#ebdcd0] bg-[#faf6ee] text-xs text-[#2c1620] outline-none focus:border-[#460329]"
-                  />
-                  {isSearching ? (
-                    <Loader2 className="w-4 h-4 text-[#B38B45] animate-spin absolute left-3.5 top-3" />
-                  ) : (
-                    <Search className="w-4 h-4 text-[#8c766b] absolute left-3.5 top-3 pointer-events-none" />
-                  )}
-                </div>
-              </form>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => searchQuery.trim().length >= 2 && setShowSearchDropdown(true)}
+                onKeyDown={handleKeyDown}
+                placeholder="What are you looking for?"
+                aria-label="Search toys"
+                className="flex-1 h-full px-4 text-sm text-[#1e2251] placeholder:text-[#4a4f78]/70 bg-transparent focus:outline-none"
+              />
 
-              {/* Mobile Live Results Mini List */}
-              {searchQuery.trim().length >= 2 && searchResults.length > 0 && (
-                <div className="mb-4 max-h-48 overflow-y-auto divide-y divide-[#ebdcd0]/40 rounded-xl bg-[#FAF6EE] border border-[#ebdcd0] p-1.5">
-                  {searchResults.slice(0, 4).map((item) => (
-                    <Link
-                      key={item.id}
-                      href={`/product/${item.id}`}
-                      onClick={() => {
-                        setIsMobileMenuOpen(false);
-                        setSearchQuery("");
-                      }}
-                      className="flex items-center gap-2.5 p-2 rounded-lg hover:bg-white transition-colors"
+              <button
+                type="submit"
+                aria-label="Search"
+                className="w-12 h-full bg-[#ffc93c] hover:bg-[#f5b400] text-[#1e2251] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              >
+                {isSearching ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Search className="w-4 h-4 stroke-[2.5]" />
+                )}
+              </button>
+            </form>
+
+            {/* Instant Search Dropdown */}
+            {showSearchDropdown && (
+              <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-[#e2e5f0] rounded-[14px] shadow-xl z-50 overflow-hidden">
+                {searchResults.length > 0 ? (
+                  <div className="divide-y divide-[#e2e5f0]">
+                    {searchResults.slice(0, 6).map((item, idx) => (
+                      <Link
+                        key={item.id}
+                        href={`/product/${item.id}`}
+                        onClick={() => setShowSearchDropdown(false)}
+                        className={`flex items-center gap-3 px-4 py-2.5 transition-colors ${
+                          idx === selectedIndex ? "bg-[#edf3ff]" : "hover:bg-[#edf3ff]/60"
+                        }`}
+                      >
+                        <img
+                          src={item.primaryImage || "/products/catalog/placeholder.webp"}
+                          alt={item.name}
+                          className="w-11 h-11 rounded-[10px] object-cover border border-[#e2e5f0] shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-[#1e2251] truncate">{item.name}</p>
+                          <p className="text-xs text-[#4a4f78]">
+                            {formatCurrency(item.price)}
+                          </p>
+                        </div>
+                        <ArrowRight className="w-4 h-4 text-[#4a4f78]" />
+                      </Link>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={handleSearchSubmit}
+                      className="w-full py-2.5 px-4 text-xs font-extrabold text-[#1e2251] bg-[#edf3ff] hover:bg-[#ffc93c] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <div className="relative w-9 h-9 rounded overflow-hidden shrink-0 bg-white border border-[#ebdcd0]">
-                        <Image src={item.imageUrl} alt={item.name} fill sizes="36px" className="object-cover" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-[#2c1620] truncate">{item.name}</p>
-                        <p className="text-[10px] text-[#B38B45] font-bold">{formatCurrency(item.price)}</p>
-                      </div>
+                      <span>View all results for &ldquo;{searchQuery}&rdquo;</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : !isSearching ? (
+                  <div className="p-4 text-center text-sm text-[#4a4f78]">
+                    No toys found for &ldquo;{searchQuery}&rdquo;.
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </div>
+
+          {/* Right: Help Pill + Account / Wishlist / Contact / Cart */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <a
+              href="tel:+918220431210"
+              className="hidden xl:inline-flex items-center gap-2 bg-[#edf3ff] hover:bg-[#e1ebff] text-[#1e2251] px-3.5 py-2 rounded-full text-xs font-bold transition-colors"
+            >
+              <Phone className="w-3.5 h-3.5 text-[#1e2251]" />
+              <span>Need help choosing? +91 82204 31210</span>
+            </a>
+
+            <Link
+              href={session?.user ? "/account" : "/login"}
+              aria-label="Account"
+              className="p-2 rounded-full text-[#1e2251] hover:bg-[#edf3ff] transition-colors"
+              title={session?.user ? "My Account" : "Sign In"}
+            >
+              <User className="w-5 h-5" />
+            </Link>
+
+            <Link
+              href="/account/wishlist"
+              aria-label="Wishlist"
+              className="hidden sm:inline-flex relative p-2 rounded-full text-[#1e2251] hover:bg-[#edf3ff] transition-colors"
+              title="Saved Favourites"
+            >
+              <Heart className="w-5 h-5" />
+              {wishlistCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#e8473d] text-white text-[10px] font-extrabold flex items-center justify-center">
+                  {wishlistCount}
+                </span>
+              )}
+            </Link>
+
+            <Link
+              href="/contact"
+              aria-label="Get in touch"
+              className="hidden sm:inline-flex p-2 rounded-full text-[#1e2251] hover:bg-[#edf3ff] transition-colors"
+              title="Get in touch"
+            >
+              <MessageCircle className="w-5 h-5" />
+            </Link>
+
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label="Open cart"
+              className="relative p-2 rounded-full text-[#1e2251] hover:bg-[#edf3ff] transition-colors cursor-pointer"
+            >
+              <ShoppingBag className="w-5 h-5" />
+              {totalItems > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ffc93c] text-[#1e2251] text-[10px] font-extrabold flex items-center justify-center border border-[#1e2251]/10">
+                  {totalItems}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* BOTTOM NAV ROW (Desktop) */}
+        <nav
+          aria-label="Main navigation"
+          className="hidden lg:flex items-center justify-center gap-7 py-2.5 border-t border-[#e2e5f0]/80 text-[14px] font-bold text-[#1e2251] fk-font-heading"
+        >
+          {/* Shop by age dropdown */}
+          <div
+            className="relative"
+            onMouseEnter={() => setOpenDropdown("age")}
+            onMouseLeave={() => setOpenDropdown(null)}
+          >
+            <button
+              type="button"
+              onClick={() => setOpenDropdown(openDropdown === "age" ? null : "age")}
+              className="inline-flex items-center gap-1 py-1 hover:text-[#4a4f78] transition-colors cursor-pointer"
+            >
+              <span>Shop by age</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+            {openDropdown === "age" && (
+              <div className="absolute left-0 top-full pt-1.5 z-50 w-64">
+                <div className="bg-white rounded-[14px] border border-[#e2e5f0] shadow-xl p-2 space-y-0.5">
+                  {AGE_DROPDOWN_LINKS.map((item) => (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      onClick={() => setOpenDropdown(null)}
+                      className="block px-3.5 py-2 rounded-[10px] text-sm font-semibold text-[#1e2251] hover:bg-[#edf3ff] transition-colors"
+                    >
+                      {item.label}
                     </Link>
                   ))}
                 </div>
-              )}
+              </div>
+            )}
+          </div>
 
-              {/* Navigation Links */}
-              <nav className="space-y-1">
-                {navLinks.map((link) => (
+          {/* Toys dropdown */}
+          <div
+            className="relative"
+            onMouseEnter={() => setOpenDropdown("toys")}
+            onMouseLeave={() => setOpenDropdown(null)}
+          >
+            <button
+              type="button"
+              onClick={() => setOpenDropdown(openDropdown === "toys" ? null : "toys")}
+              className="inline-flex items-center gap-1 py-1 hover:text-[#4a4f78] transition-colors cursor-pointer"
+            >
+              <span>Toys</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+            {openDropdown === "toys" && (
+              <div className="absolute left-0 top-full pt-1.5 z-50 w-60">
+                <div className="bg-white rounded-[14px] border border-[#e2e5f0] shadow-xl p-2 space-y-0.5">
+                  {TOYS_DROPDOWN_LINKS.map((item) => (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      onClick={() => setOpenDropdown(null)}
+                      className="block px-3.5 py-2 rounded-[10px] text-sm font-semibold text-[#1e2251] hover:bg-[#edf3ff] transition-colors"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <Link
+            href="/shop?sort=popular"
+            className={`py-1 hover:text-[#4a4f78] transition-colors ${
+              pathname === "/shop" ? "underline decoration-[#ffc93c] decoration-2 underline-offset-4" : ""
+            }`}
+          >
+            Bestsellers
+          </Link>
+
+          <Link href="/shop?maxPrice=999" className="py-1 hover:text-[#4a4f78] transition-colors">
+            Gifts under ₹999
+          </Link>
+
+          <Link href="/shop?sort=newest" className="py-1 hover:text-[#4a4f78] transition-colors">
+            New arrivals
+          </Link>
+
+          {navLinks
+            .filter(
+              (item) =>
+                !["Shop All Toys", "Kids' Toys", "New Arrivals"].includes(item.label)
+            )
+            .slice(0, 3)
+            .map((item) => (
+              <Link
+                key={item.href + item.label}
+                href={item.href}
+                className="py-1 hover:text-[#4a4f78] transition-colors"
+              >
+                {item.label}
+              </Link>
+            ))}
+        </nav>
+
+        {/* MOBILE SEARCH BAR */}
+        <div className="md:hidden px-4 pb-3">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="flex items-center w-full rounded-[12px] border border-[#e2e5f0] bg-white overflow-hidden h-10"
+          >
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="What are you looking for?"
+              aria-label="Search toys"
+              className="flex-1 h-full px-3.5 text-sm text-[#1e2251] placeholder:text-[#4a4f78]/70 bg-transparent focus:outline-none"
+            />
+            <button
+              type="submit"
+              aria-label="Search"
+              className="w-10 h-full bg-[#ffc93c] text-[#1e2251] flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <Search className="w-4 h-4 stroke-[2.5]" />
+            </button>
+          </form>
+        </div>
+      </header>
+
+      {/* MOBILE DRAWER */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-[#1e2251]/45 backdrop-blur-xs"
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+          <div className="relative w-80 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col z-10 overflow-y-auto">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#e2e5f0]">
+              <span className="text-lg font-extrabold text-[#1e2251] fk-font-heading">Menu</span>
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Close menu"
+                className="p-1.5 rounded-full hover:bg-[#edf3ff] text-[#1e2251] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-5 flex-1">
+              <div className="space-y-2">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-[#4a4f78]">
+                  Shop by Age
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {AGE_DROPDOWN_LINKS.slice(0, 4).map((item) => (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="px-3 py-2 rounded-[10px] bg-[#edf3ff] text-xs font-bold text-[#1e2251]"
+                    >
+                      {item.label.split(" (")[0]}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1 border-t border-[#e2e5f0] pt-4">
+                {[
+                  { label: "All Toys", href: "/shop" },
+                  { label: "Bestsellers", href: "/shop?sort=popular" },
+                  { label: "Gifts under ₹999", href: "/shop?maxPrice=999" },
+                  { label: "New Arrivals", href: "/shop?sort=newest" },
+                  { label: "Track Order", href: "/track-order" },
+                  { label: "Our Story", href: "/#about" },
+                  { label: "Contact Us", href: "/contact" },
+                ].map((link) => (
                   <Link
                     key={link.label}
                     href={link.href}
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center justify-between py-3 text-sm font-serif text-[#3e2934] hover:text-[#460329] border-b border-[#ebdcd0]/60 transition-colors"
+                    className="block py-2.5 text-base font-bold text-[#1e2251] border-b border-[#e2e5f0]/60"
                   >
-                    <span>{link.label}</span>
-                    <ArrowUpRight className="w-4 h-4 text-[#ba998c]" />
+                    {link.label}
                   </Link>
                 ))}
-                <Link
-                  href="/shop?saved=1"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center justify-between py-3 text-sm font-serif text-[#3e2934] hover:text-[#460329] border-b border-[#ebdcd0]/60 transition-colors"
-                >
-                  <span>Saved Favourites ({wishlistCount})</span>
-                  <Heart className="w-4 h-4 text-[#ba998c]" />
-                </Link>
-              </nav>
-            </div>
-
-            <div className="pt-6 border-t border-[#ebdcd0] space-y-3">
-              <Link
-                href={accountHref}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="flex items-center gap-2 text-sm text-[#460329] font-medium"
-              >
-                <User className="w-4 h-4 text-[#8b3e55]" /> {accountLabel}
-              </Link>
-              <div className="text-xs text-[#8c6e61]">
-                Small treasures · Everyday elegance
               </div>
             </div>
-          </aside>
+          </div>
         </div>
       )}
 
-      {/* Cart Drawer */}
       <CartDrawer />
     </>
   );

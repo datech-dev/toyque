@@ -238,7 +238,7 @@ export function ProductDetailView({
   };
 
   return (
-    <div className="bg-[#FAF8F4] min-h-screen py-5 sm:py-8 pb-28 lg:pb-16 border-b border-[#EAE4DC]">
+    <div className="bg-white min-h-screen py-5 sm:py-8 pb-28 lg:pb-16 border-b border-[#e2e5f0]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Compact Breadcrumb */}
         <nav className="flex items-center gap-1.5 text-[11px] text-slate-500 mb-5 flex-wrap">
@@ -345,7 +345,7 @@ export function ProductDetailView({
                 onClick={handleWishlistToggle}
                 className={`absolute top-3.5 right-3.5 p-2.5 rounded-full backdrop-blur-md transition-all shadow-xs z-10 cursor-pointer ${
                   isFavorited
-                    ? "bg-[#460329] text-white"
+                    ? "bg-[#1e2251] text-white"
                     : "bg-white/95 text-[#202321] border border-[#EAE4DC] hover:text-[#460329]"
                 }`}
                 aria-label="Save to Wishlist"
@@ -488,7 +488,7 @@ export function ProductDetailView({
                         disabled={isOut}
                         className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-2 cursor-pointer ${
                           isSelected
-                            ? "border-[#460329] bg-[#460329] text-white shadow-xs"
+                            ? "border-[#1e2251] bg-[#1e2251] text-white shadow-xs"
                             : isOut
                             ? "border-slate-200 bg-slate-50 text-slate-400 opacity-50 cursor-not-allowed line-through"
                             : "border-[#EAE4DC] bg-white text-[#202321] hover:border-[#8b3e55]"
@@ -511,30 +511,37 @@ export function ProductDetailView({
               </div>
             )}
 
-            {/* Easy-to-Use Primary Purchase Row: Inline Quantity + Add to Bag */}
-            <div className="bg-white rounded-2xl border border-[#EAE4DC] p-4 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span className="font-semibold text-[#202321]">Select Quantity</span>
-                <span>
-                  {currentStock > 0
-                    ? `${currentStock} available`
-                    : "Sold out"}
+            {/* Primary Purchase Box (forkids6.in Style) */}
+            <div className="bg-white rounded-[14px] border border-[#e2e5f0] p-5 shadow-2xs space-y-3.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-extrabold text-[#1e2251] fk-font-heading">
+                  Select Quantity
                 </span>
+                {currentStock > 0 && currentStock <= 8 ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[3px] bg-[#e8473d]/[0.07] border border-[#e8473d]/10 text-[#e8473d] text-[11px] font-extrabold uppercase">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#e8473d]" />
+                    <span>LOW STOCK! ONLY {currentStock} LEFT</span>
+                  </span>
+                ) : (
+                  <span className="text-[#4a4f78] font-semibold">
+                    {currentStock > 0 ? `${currentStock} available` : "Sold out"}
+                  </span>
+                )}
               </div>
 
-              <div className="flex items-stretch gap-2.5">
+              <div className="flex items-stretch gap-3">
                 {/* Inline Stepper */}
-                <div className="flex items-center border border-[#EAE4DC] rounded-xl bg-[#FAF8F4] shrink-0">
+                <div className="flex items-center border border-[#e2e5f0] rounded-[12px] bg-[#f8f9fc] shrink-0">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     disabled={quantity <= 1 || isOutOfStock}
-                    className="px-3 py-3 text-slate-600 hover:text-[#202321] disabled:opacity-30 transition-colors cursor-pointer"
+                    className="px-3.5 py-3.5 text-[#1e2251] hover:bg-[#edf3ff] rounded-l-[12px] disabled:opacity-30 transition-colors cursor-pointer"
                     aria-label="Decrease quantity"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
-                  <span className="px-3 text-sm font-bold text-[#202321] min-w-[2rem] text-center">
+                  <span className="px-3.5 text-sm font-extrabold text-[#1e2251] min-w-[2.25rem] text-center">
                     {quantity}
                   </span>
                   <button
@@ -545,38 +552,38 @@ export function ProductDetailView({
                       )
                     }
                     disabled={quantity >= currentStock || isOutOfStock}
-                    className="px-3 py-3 text-slate-600 hover:text-[#202321] disabled:opacity-30 transition-colors cursor-pointer"
+                    className="px-3.5 py-3.5 text-[#1e2251] hover:bg-[#edf3ff] rounded-r-[12px] disabled:opacity-30 transition-colors cursor-pointer"
                     aria-label="Increase quantity"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                {/* Primary CTA */}
+                {/* Primary Yellow Add to Cart CTA */}
                 <motion.button
                   whileHover={isOutOfStock ? undefined : { y: -1 }}
                   whileTap={isOutOfStock ? undefined : { scale: 0.98 }}
                   type="button"
                   onClick={handleAddToCart}
                   disabled={isOutOfStock}
-                  className="flex-1 py-3 px-6 bg-[#460329] hover:bg-[#5e0c3a] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 h-14 px-6 bg-[#ffc93c] hover:bg-[#f5b400] text-[#1e2251] text-sm sm:text-base font-extrabold rounded-[14px] shadow-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer fk-font-heading"
                 >
-                  <ShoppingBag className="w-4 h-4 text-[#f5d8b8]" />
-                  <span>{isOutOfStock ? "Sold Out" : "Add to Bag"}</span>
+                  <ShoppingBag className="w-4 h-4 stroke-[2.5]" />
+                  <span>{isOutOfStock ? "Sold Out" : "Add to cart"}</span>
                 </motion.button>
               </div>
 
-              {/* Quick Express Options */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              {/* Full-width Navy Buy It Now + WhatsApp */}
+              <div className="space-y-2.5 pt-1">
                 {!isOutOfStock && (
                   <motion.button
                     whileTap={{ scale: 0.98 }}
                     type="button"
                     onClick={handleBuyNow}
-                    className="py-2.5 px-4 border border-[#202321] bg-white text-[#202321] text-xs font-semibold rounded-xl hover:bg-[#FAF8F4] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full py-3.5 px-5 bg-[#1e2251] hover:bg-[#2a306e] text-white text-sm font-extrabold rounded-[12px] transition-colors flex items-center justify-center gap-2 cursor-pointer fk-font-heading"
                   >
-                    <span>Buy Now</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <span>Buy it now</span>
+                    <ArrowRight className="w-4 h-4" />
                   </motion.button>
                 )}
 
@@ -585,12 +592,10 @@ export function ProductDetailView({
                   href={buildWhatsAppOrderUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`py-2.5 px-4 border border-[#25D366]/40 bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#075E54] text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 ${
-                    isOutOfStock ? "sm:col-span-2" : ""
-                  }`}
+                  className="w-full py-2.5 px-4 border border-[#25D366]/40 bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#075E54] text-xs font-bold rounded-[12px] transition-colors flex items-center justify-center gap-2"
                 >
-                  <WhatsAppIcon className="w-4 h-4 text-[#16A34A] shrink-0" />
-                  <span>Order via WhatsApp</span>
+                  <WhatsAppIcon className="w-4 h-4 text-[#1fa86a] shrink-0" />
+                  <span>Ask about age suitability / Order on WhatsApp</span>
                 </motion.a>
               </div>
             </div>
@@ -695,7 +700,7 @@ export function ProductDetailView({
                         <motion.span
                           layoutId="pdpActiveTabLine"
                           transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                          className="absolute bottom-0 inset-x-0 h-0.5 bg-[#460329] rounded-full"
+                          className="absolute bottom-0 inset-x-0 h-0.5 bg-[#1e2251] rounded-full"
                         />
                       )}
                     </button>
@@ -820,12 +825,12 @@ export function ProductDetailView({
       </div>
 
       {/* Compact Sticky Mobile Purchase Bar */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-[#EAE4DC] px-4 py-2.5 z-30 shadow-2xl flex items-center justify-between gap-3">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-[#e2e5f0] px-4 py-2.5 z-30 shadow-2xl flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-[#202321] truncate">
+          <p className="text-xs font-bold text-[#1e2251] truncate">
             {product.name}
           </p>
-          <p className="text-sm font-bold text-[#460329]">
+          <p className="text-sm font-extrabold text-[#1e2251] fk-font-heading">
             {formatCurrency(currentPrice)}
           </p>
         </div>
@@ -833,10 +838,10 @@ export function ProductDetailView({
           type="button"
           onClick={handleAddToCart}
           disabled={isOutOfStock}
-          className="bg-[#460329] text-white px-5 py-2.5 rounded-xl text-xs font-semibold disabled:opacity-40 flex items-center gap-1.5 shadow-sm shrink-0"
+          className="bg-[#ffc93c] hover:bg-[#f5b400] text-[#1e2251] px-5 py-2.5 rounded-[12px] text-xs font-extrabold disabled:opacity-40 flex items-center gap-1.5 shadow-sm shrink-0 fk-font-heading"
         >
-          <ShoppingBag className="w-3.5 h-3.5 text-[#f5d8b8]" />
-          <span>{isOutOfStock ? "Sold Out" : "Add to Bag"}</span>
+          <ShoppingBag className="w-3.5 h-3.5 stroke-[2.5]" />
+          <span>{isOutOfStock ? "Sold Out" : "Add to cart"}</span>
         </button>
       </div>
     </div>

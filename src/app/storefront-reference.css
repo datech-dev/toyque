@@ -1,22 +1,79 @@
 /* ========================================================
-   TOYQUE STOREFRONT DESIGN SYSTEM
+   TOYQUE STOREFRONT DESIGN SYSTEM (forkids6.in Inspired)
    ======================================================== */
 
 :root {
-  --cream: #fffdf7;
-  --paper: #fff9ec;
-  --plum: #5e2bff;
-  --plum-dark: #4318d1;
-  --ink: #2a2438;
-  --copper: #ff4d8d;
-  --blush: #ffe3ec;
-  --line: #e8e2f7;
-  --muted-brand: #7b6f93;
-  --warm-gray: #5f5873;
-  --espresso: #231942;
-  --border: #e8e2f7;
-  --serif: 'Cormorant Garamond', Georgia, serif;
-  --sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --fk-ink: #1e2251;
+  --fk-ink-soft: #4a4f78;
+  --fk-sun: #ffc93c;
+  --fk-sun-deep: #f5b400;
+  --fk-coral: #e8473d;
+  --fk-grass: #1fa86a;
+  --fk-sky: #edf3ff;
+  --fk-paper: #ffffff;
+  --fk-line: #e2e5f0;
+  --fk-radius: 14px;
+  --fk-radius-sm: 10px;
+  --fk-heading: 'Nunito', 'Plus Jakarta Sans', sans-serif;
+  --fk-body: 'Nunito Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Legacy aliases mapped to new tokens for compatibility */
+  --cream: #ffffff;
+  --paper: #ffffff;
+  --plum: #1e2251;
+  --plum-dark: #15183b;
+  --ink: #1e2251;
+  --copper: #ffc93c;
+  --blush: #edf3ff;
+  --line: #e2e5f0;
+  --muted-brand: #4a4f78;
+  --warm-gray: #4a4f78;
+  --espresso: #1e2251;
+  --border: #e2e5f0;
+  --serif: 'Nunito', 'Plus Jakarta Sans', sans-serif;
+  --sans: 'Nunito Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.fk-font-heading {
+  font-family: var(--fk-heading);
+}
+
+.fk-font-body {
+  font-family: var(--fk-body);
+}
+
+@keyframes fk-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.fk-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: fk-marquee 30s linear infinite;
+}
+
+.fk-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fk-marquee-track {
+    animation: none;
+  }
+}
+
+.fk-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.fk-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Base Headings & Eyebrows */

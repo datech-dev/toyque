@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { getStorefrontProducts, getStorefrontCategories } from "@/services/storefront.service";
 import { ProductCard } from "@/components/storefront/product-card";
-import { CatalogFilterBar } from "@/components/storefront/catalog-filter-bar";
-import { ChevronRight, SlidersHorizontal, ArrowLeft, ArrowRight } from "lucide-react";
+import { CatalogSidebarFilters } from "@/components/storefront/catalog-sidebar-filters";
+import { ShopSortSelect } from "@/components/storefront/shop-sort-select";
+import { ChevronRight, SlidersHorizontal, ArrowLeft, ArrowRight, Phone } from "lucide-react";
+import { WhatsAppIcon } from "@/components/shared/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   const inStockOnly = params.inStock === "true";
   const minPrice = params.minPrice ? Number(params.minPrice) : undefined;
   const maxPrice = params.maxPrice ? Number(params.maxPrice) : undefined;
+  const currentSort = params.sort || "newest";
 
   const [{ products, pagination }, categories] = await Promise.all([
     getStorefrontProducts({
@@ -41,7 +44,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
       search: searchQuery,
       minPrice,
       maxPrice,
-      sortBy: params.sort || "newest",
+      sortBy: currentSort,
       inStockOnly,
       page,
       pageSize: 24,
@@ -49,13 +52,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     getStorefrontCategories(),
   ]);
 
-  const VIRTUAL_CATEGORIES: Record<string, { name: string; description: string }> = {};
-
-  const activeCategory =
-    categories.find((c) => c.slug === params.category) ||
-    (params.category && VIRTUAL_CATEGORIES[params.category]
-      ? { slug: params.category, ...VIRTUAL_CATEGORIES[params.category] }
-      : undefined);
+  const activeCategory = categories.find((c) => c.slug === params.category);
 
   const formattedProducts = products.map((p: any) => {
     const minVariant = p.variants[0];
@@ -80,7 +77,6 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     };
   });
 
-  // Helper to build preserved pagination URLs
   const buildPageUrl = (targetPage: number) => {
     const q = new URLSearchParams();
     if (params.category) q.set("category", params.category);
@@ -94,121 +90,150 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     return `/shop?${q.toString()}`;
   };
 
-  return (
-    <div className="bg-[#FAF8F4] min-h-screen py-4 sm:py-5 border-b border-[#EAE4DC]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Compact Header Row: Breadcrumb + Title + Count */}
-        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 mb-3 border-b border-[#EAE4DC]/70">
-          <div>
-            <nav className="flex items-center gap-1.5 text-[11px] text-slate-500 mb-1">
-              <Link href="/" className="hover:text-[#202321] transition-colors">
-                Home
-              </Link>
-              <ChevronRight className="w-3 h-3 text-slate-400" />
-              <Link href="/shop" className="hover:text-[#202321] transition-colors">
-                Shop
-              </Link>
-              {activeCategory && (
-                <>
-                  <ChevronRight className="w-3 h-3 text-slate-400" />
-                  <span className="text-[#202321] font-semibold">{activeCategory.name}</span>
-                </>
-              )}
-            </nav>
-            <div className="flex items-baseline gap-2.5">
-              <h1 className="font-heading text-xl sm:text-2xl font-semibold text-[#202321] tracking-tight">
-                {searchQuery
-                  ? `Search: "${searchQuery}"`
-                  : activeCategory
-                    ? activeCategory.name
-                    : "All Collections"}
-              </h1>
-              <span className="text-xs text-slate-500 font-medium">
-                ({pagination.total} items)
-              </span>
-            </div>
-          </div>
+  const pageTitle = searchQuery
+    ? `Search: "${searchQuery}"`
+    : activeCategory
+      ? activeCategory.name
+      : params.age
+        ? `Toys for ${params.age}`
+        : params.maxPrice === "999"
+          ? "Gifts under ₹999"
+          : currentSort === "popular"
+            ? "Bestselling Toys"
+            : "All Toys";
 
-          <span className="hidden sm:inline-block text-[11px] text-slate-500 font-medium">
-            Showing <strong className="text-[#202321]">{formattedProducts.length}</strong> of {pagination.total}
-          </span>
+  return (
+    <div className="bg-white min-h-screen py-6 sm:py-8">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Breadcrumbs & Title */}
+        <div className="mb-6 pb-5 border-b border-[#e2e5f0]">
+          <nav className="flex items-center gap-1.5 text-xs text-[#4a4f78] mb-2">
+            <Link href="/" className="hover:text-[#1e2251] font-semibold">
+              Home
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span className="text-[#1e2251] font-bold">{pageTitle}</span>
+          </nav>
+
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1e2251] fk-font-heading">
+            {pageTitle}
+          </h1>
+          <p className="text-sm text-[#4a4f78] mt-1">
+            Safe, non-toxic wooden toys, sensory puzzles, and playful gifts for curious minds.
+          </p>
         </div>
 
-        {/* Compact Filter Bar */}
-        <CatalogFilterBar
-          key={searchQuery || ""}
-          categories={categories}
-          totalResults={pagination.total}
-          currentCount={formattedProducts.length}
-        />
+        {/* Main 2-Column Layout: Left Sidebar + Right Product Grid */}
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
+          <CatalogSidebarFilters categories={categories} />
 
-        {/* Product Grid: 4 columns on wide screens, 2 on mobile */}
-        {formattedProducts.length === 0 ? (
-          <div className="py-20 text-center text-slate-500 space-y-4 bg-white rounded-3xl border border-[#EAE4DC] p-8">
-            <div className="w-14 h-14 rounded-full bg-[#FAF8F4] border border-[#EAE4DC] flex items-center justify-center mx-auto text-slate-400">
-              <SlidersHorizontal className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="font-heading text-lg font-bold text-[#202321]">
-                No matching creations found
-              </h3>
-              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                Try adjusting your search or clearing active filters to see all available products.
+          <div className="flex-1 w-full">
+            {/* Top Utility Bar: Count + Sort */}
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <p className="text-sm font-bold text-[#4a4f78]">
+                {pagination.total} {pagination.total === 1 ? "product" : "products"}
               </p>
+              <ShopSortSelect currentSort={currentSort} />
             </div>
-            <Link
-              href="/shop"
-              className="inline-block bg-[#202321] text-white px-5 py-2 text-xs font-bold tracking-wider uppercase hover:bg-black transition-colors rounded-xl shadow-xs"
-            >
-              Reset All Filters
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
-            {formattedProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
 
-        {/* Pagination */}
-        {pagination.totalPages > 1 && (
-          <div className="mt-12 pt-6 border-t border-[#EAE4DC] flex items-center justify-center gap-3">
-            {page > 1 ? (
-              <Link
-                href={buildPageUrl(page - 1)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#EAE4DC] bg-white rounded-xl text-xs font-semibold text-[#202321] hover:border-[#B38B45] transition-colors shadow-2xs"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Previous</span>
-              </Link>
+            {formattedProducts.length === 0 ? (
+              <div className="py-16 text-center space-y-4 bg-[#f8f9fc] rounded-[14px] border border-[#e2e5f0] p-8">
+                <div className="w-12 h-12 rounded-full bg-white border border-[#e2e5f0] flex items-center justify-center mx-auto text-[#4a4f78]">
+                  <SlidersHorizontal className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-extrabold text-[#1e2251] fk-font-heading">
+                    No matching toys found
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#4a4f78] mt-1 max-w-sm mx-auto">
+                    Try adjusting your price range, age group, or clearing active filters.
+                  </p>
+                </div>
+                <Link
+                  href="/shop"
+                  className="inline-block bg-[#ffc93c] hover:bg-[#f5b400] text-[#1e2251] px-6 py-2.5 text-xs font-extrabold rounded-full transition-colors"
+                >
+                  Reset All Filters
+                </Link>
+              </div>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 bg-slate-50 rounded-xl text-xs font-semibold text-slate-400 cursor-not-allowed">
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Previous</span>
-              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5">
+                {formattedProducts.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
             )}
 
-            <span className="text-xs font-medium text-slate-600 px-2 font-mono">
-              Page {pagination.page} of {pagination.totalPages}
-            </span>
+            {/* Pagination */}
+            {pagination.totalPages > 1 && (
+              <div className="mt-10 pt-6 border-t border-[#e2e5f0] flex items-center justify-center gap-3">
+                {page > 1 ? (
+                  <Link
+                    href={buildPageUrl(page - 1)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#e2e5f0] bg-white rounded-[10px] text-xs font-bold text-[#1e2251] hover:border-[#1e2251] transition-colors"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Previous</span>
+                  </Link>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#e2e5f0] bg-[#f8f9fc] rounded-[10px] text-xs font-bold text-[#4a4f78]/50 cursor-not-allowed">
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Previous</span>
+                  </span>
+                )}
 
-            {page < pagination.totalPages ? (
-              <Link
-                href={buildPageUrl(page + 1)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#EAE4DC] bg-white rounded-xl text-xs font-semibold text-[#202321] hover:border-[#B38B45] transition-colors shadow-2xs"
-              >
-                <span>Next</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 bg-slate-50 rounded-xl text-xs font-semibold text-slate-400 cursor-not-allowed">
-                <span>Next</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </span>
+                <span className="text-xs font-bold text-[#4a4f78] px-2">
+                  Page {pagination.page} of {pagination.totalPages}
+                </span>
+
+                {page < pagination.totalPages ? (
+                  <Link
+                    href={buildPageUrl(page + 1)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#e2e5f0] bg-white rounded-[10px] text-xs font-bold text-[#1e2251] hover:border-[#1e2251] transition-colors"
+                  >
+                    <span>Next</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#e2e5f0] bg-[#f8f9fc] rounded-[10px] text-xs font-bold text-[#4a4f78]/50 cursor-not-allowed">
+                    <span>Next</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                )}
+              </div>
             )}
+
+            {/* Bottom Support Banner */}
+            <div className="mt-12 rounded-[14px] bg-[#edf3ff] border border-[#e2e5f0] p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#1e2251] fk-font-heading">
+                  Need help choosing a toy?
+                </h2>
+                <p className="text-xs sm:text-sm text-[#4a4f78] mt-1">
+                  Tell us your child&apos;s age and interests — we&apos;ll recommend the best picks.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <a
+                  href="https://wa.me/918220431210?text=Hi%20Toyque!%20Need%20help%20choosing%20a%20toy."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#25D366] hover:bg-[#1fa86a] text-white text-xs font-extrabold transition-colors"
+                >
+                  <WhatsAppIcon className="w-4 h-4" />
+                  <span>Ask on WhatsApp</span>
+                </a>
+                <a
+                  href="tel:+918220431210"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1e2251] hover:bg-[#2a306e] text-white text-xs font-extrabold transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>Call Us</span>
+                </a>
+              </div>
+            </div>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
