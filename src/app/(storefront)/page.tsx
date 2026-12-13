@@ -4,7 +4,6 @@ import {
   getStorefrontProducts,
 } from "@/services/storefront.service";
 import { HeroBanner } from "@/components/storefront/hero-banner";
-import { TrustStatsBar } from "@/components/storefront/trust-stats-bar";
 import { AgeCarousel } from "@/components/storefront/age-carousel";
 import { ProductCarouselSection } from "@/components/storefront/product-carousel-section";
 import { CategoryCarousel } from "@/components/storefront/category-carousel";
@@ -62,10 +61,7 @@ export default async function StorefrontHomePage() {
       {/* 1. HERO BANNER */}
       <HeroBanner />
 
-      {/* 2. NAVY TRUST / STATS BAR */}
-      <TrustStatsBar />
-
-      {/* 3. SHOP BY AGE CAROUSEL */}
+      {/* 2. SHOP BY AGE CAROUSEL */}
       <AgeCarousel />
 
       {/* 4. BESTSELLERS CAROUSEL */}

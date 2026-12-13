@@ -70,7 +70,7 @@ export function ProductDetailView({
   product,
   relatedProducts,
   whatsappPhone = "918220431210",
-  shippingRules = { freeThreshold: 499, standardCharge: 50, codEnabled: true },
+  shippingRules = { freeThreshold: 999, standardCharge: 50, codEnabled: true },
 }: ProductDetailViewProps) {
   const router = useRouter();
   const { addItem, openCart } = useCart();

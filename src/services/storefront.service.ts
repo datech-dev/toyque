@@ -520,7 +520,7 @@ export async function getStorefrontConfig() {
     mainMenu: parseMainMenu(menuSetting?.value),
     announcement: {
       enabled: true,
-      text: "Free shipping on orders over ₹499 across India | Safe, gentle & handcrafted",
+      text: "Free shipping on orders over ₹999 across India | Safe, gentle & handcrafted",
       link: "/shop",
     },
     hero: {
@@ -680,7 +680,7 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
       },
     }),
   ]);
-  const freeThreshold = Number(thresholdSetting?.value ?? 499);
+  const freeThreshold = Number(thresholdSetting?.value ?? 999);
   const standardCharge = Number(chargeSetting?.value ?? 50);
   const computedSubtotal = resolvedItems.reduce((sum, item) => {
     const variant = resolvedVariants.find((v) => v.id === item.variantId);

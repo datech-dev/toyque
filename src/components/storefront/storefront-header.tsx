@@ -163,15 +163,15 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
       <header className="sticky top-0 z-40 w-full bg-white border-b border-[#e2e5f0] shadow-[0_2px_10px_rgba(30,34,81,0.04)]">
         {/* TOP ROW */}
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-          {/* Left: Mobile Menu + Logo */}
+          {/* Left: Tablet Menu (md..lg) + Logo */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
               aria-label="Open menu"
-              className="lg:hidden p-2 rounded-[10px] text-[#1e2251] hover:bg-[#edf3ff] transition-colors cursor-pointer"
+              className="hidden md:inline-flex lg:hidden p-2 rounded-[10px] border border-[#e2e5f0] bg-[#f8f9fc] text-[#1e2251] hover:bg-[#edf3ff] transition-colors cursor-pointer"
             >
-              <Menu className="w-6 h-6" />
+              <Menu className="w-5 h-5" />
             </button>
 
             <Link href="/" className="flex items-center shrink-0" aria-label="Toyque Home">
@@ -439,11 +439,21 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
             ))}
         </nav>
 
-        {/* MOBILE SEARCH BAR */}
-        <div className="md:hidden px-4 pb-3">
+        {/* MOBILE HAMBURGER + SEARCH BAR */}
+        <div className="md:hidden px-4 pb-3 flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(true)}
+            aria-label="Open menu"
+            className="h-10 px-3 rounded-[12px] border border-[#e2e5f0] bg-[#edf3ff] hover:bg-[#ffc93c] text-[#1e2251] inline-flex items-center gap-1.5 text-xs font-extrabold transition-colors shrink-0 cursor-pointer fk-font-heading"
+          >
+            <Menu className="w-4 h-4 stroke-[2.5]" />
+            <span>Menu</span>
+          </button>
+
           <form
             onSubmit={handleSearchSubmit}
-            className="flex items-center w-full rounded-[12px] border border-[#e2e5f0] bg-white overflow-hidden h-10"
+            className="flex items-center flex-1 rounded-[12px] border border-[#e2e5f0] bg-white overflow-hidden h-10 focus-within:border-[#1e2251]"
           >
             <input
               type="text"
@@ -451,12 +461,12 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="What are you looking for?"
               aria-label="Search toys"
-              className="flex-1 h-full px-3.5 text-sm text-[#1e2251] placeholder:text-[#4a4f78]/70 bg-transparent focus:outline-none"
+              className="flex-1 h-full px-3 text-sm text-[#1e2251] placeholder:text-[#4a4f78]/70 bg-transparent focus:outline-none min-w-0"
             />
             <button
               type="submit"
               aria-label="Search"
-              className="w-10 h-full bg-[#ffc93c] text-[#1e2251] flex items-center justify-center shrink-0 cursor-pointer"
+              className="w-10 h-full bg-[#ffc93c] hover:bg-[#f5b400] text-[#1e2251] flex items-center justify-center shrink-0 cursor-pointer"
             >
               <Search className="w-4 h-4 stroke-[2.5]" />
             </button>
@@ -472,32 +482,46 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
             onClick={() => setIsMobileMenuOpen(false)}
           />
           <div className="relative w-80 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col z-10 overflow-y-auto">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#e2e5f0]">
-              <span className="text-lg font-extrabold text-[#1e2251] fk-font-heading">Menu</span>
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e2e5f0]">
+              <div className="relative w-28 h-8">
+                <Image
+                  src="/images/toyque-logo.png"
+                  alt="Toyque"
+                  fill
+                  sizes="112px"
+                  className="object-contain object-left"
+                  unoptimized
+                />
+              </div>
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
                 aria-label="Close menu"
-                className="p-1.5 rounded-full hover:bg-[#edf3ff] text-[#1e2251] cursor-pointer"
+                className="p-2 rounded-full bg-[#f8f9fc] hover:bg-[#edf3ff] text-[#1e2251] cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 space-y-5 flex-1">
-              <div className="space-y-2">
-                <p className="text-xs font-extrabold uppercase tracking-wider text-[#4a4f78]">
+            <div className="p-5 space-y-6 flex-1">
+              <div className="space-y-2.5">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4a4f78] fk-font-heading">
                   Shop by Age
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                  {AGE_DROPDOWN_LINKS.slice(0, 4).map((item) => (
+                  {[
+                    { label: "0–2 Years", href: "/shop?age=0-2+Years", bg: "bg-[#FFF3C4]" },
+                    { label: "3–5 Years", href: "/shop?age=3-5+Years", bg: "bg-[#D8F3DC]" },
+                    { label: "6–8 Years", href: "/shop?age=6-8+Years", bg: "bg-[#E0F2FE]" },
+                    { label: "9+ Years", href: "/shop?age=9%2B+Years", bg: "bg-[#FFE5D9]" },
+                  ].map((item) => (
                     <Link
                       key={item.label}
                       href={item.href}
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className="px-3 py-2 rounded-[10px] bg-[#edf3ff] text-xs font-bold text-[#1e2251]"
+                      className={`px-3 py-2.5 rounded-[10px] ${item.bg} border border-[#e2e5f0] text-xs font-extrabold text-[#1e2251] text-center fk-font-heading`}
                     >
-                      {item.label.split(" (")[0]}
+                      {item.label}
                     </Link>
                   ))}
                 </div>
@@ -509,6 +533,7 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
                   { label: "Bestsellers", href: "/shop?sort=popular" },
                   { label: "Gifts under ₹999", href: "/shop?maxPrice=999" },
                   { label: "New Arrivals", href: "/shop?sort=newest" },
+                  { label: "Saved Favourites", href: "/account/wishlist" },
                   { label: "Track Order", href: "/track-order" },
                   { label: "Our Story", href: "/#about" },
                   { label: "Contact Us", href: "/contact" },
@@ -517,12 +542,23 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
                     key={link.label}
                     href={link.href}
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block py-2.5 text-base font-bold text-[#1e2251] border-b border-[#e2e5f0]/60"
+                    className="flex items-center justify-between py-2.5 px-2 rounded-[10px] text-[15px] font-bold text-[#1e2251] hover:bg-[#edf3ff] transition-colors"
                   >
-                    {link.label}
+                    <span>{link.label}</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#4a4f78]" />
                   </Link>
                 ))}
               </div>
+            </div>
+
+            <div className="p-4 border-t border-[#e2e5f0] bg-[#edf3ff]">
+              <a
+                href="tel:+918220431210"
+                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-[10px] bg-white border border-[#e2e5f0] text-xs font-extrabold text-[#1e2251]"
+              >
+                <Phone className="w-3.5 h-3.5" />
+                <span>Call Support: +91 82204 31210</span>
+              </a>
             </div>
           </div>
         </div>

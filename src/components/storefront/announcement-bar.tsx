@@ -9,7 +9,7 @@ interface AnnouncementBarProps {
 }
 
 export function AnnouncementBar({
-  text = "Free shipping above ₹499  |  Dispatched in 1–2 days  |  Safe, non-toxic wooden & sensory toys",
+  text = "Free shipping above ₹999  |  Dispatched in 1–2 days  |  Safe, non-toxic wooden & sensory toys",
   link = "/shop",
   enabled = true,
 }: AnnouncementBarProps) {

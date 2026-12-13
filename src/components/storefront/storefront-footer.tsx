@@ -156,7 +156,7 @@ export function StorefrontFooter() {
 
         {/* Bottom Bar */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/70">
-          <p>&copy; {new Date().getFullYear()}, Toyque. Free delivery over ₹499.</p>
+          <p>&copy; {new Date().getFullYear()}, Toyque. Free delivery over ₹999.</p>
 
           <div className="flex items-center gap-3">
             <a
