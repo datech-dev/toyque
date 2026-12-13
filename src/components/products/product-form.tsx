@@ -25,6 +25,8 @@ import {
   FolderPlus,
   Sparkles,
   Barcode,
+  ArrowLeft,
+  ArrowRight,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -113,6 +115,7 @@ export function ProductForm({
     append: appendImage,
     remove: removeImage,
     replace: replaceImages,
+    move: moveImageField,
   } = useFieldArray({
     control,
     name: "images",
@@ -512,6 +515,11 @@ export function ProductForm({
                     className="object-cover"
                   />
 
+                  {/* Position Badge */}
+                  <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-black/65 text-white">
+                    #{index + 1}
+                  </span>
+
                   {/* Primary Badge */}
                   {isPrimary && (
                     <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-primary text-primary-foreground shadow-sm flex items-center gap-0.5">
@@ -520,7 +528,27 @@ export function ProductForm({
                   )}
 
                   {/* Hover Actions */}
-                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-1">
+                  <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1">
+                    {index > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => moveImageField(index, index - 1)}
+                        title="Move left"
+                        className="p-1.5 rounded-full bg-white text-charcoal hover:bg-white/90 text-xs shadow"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    {index < imageFields.length - 1 && (
+                      <button
+                        type="button"
+                        onClick={() => moveImageField(index, index + 1)}
+                        title="Move right"
+                        className="p-1.5 rounded-full bg-white text-charcoal hover:bg-white/90 text-xs shadow"
+                      >
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     {!isPrimary && (
                       <button
                         type="button"

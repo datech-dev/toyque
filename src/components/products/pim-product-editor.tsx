@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChannelPublicationStatus,
@@ -28,6 +28,13 @@ import {
   Globe,
   Copy,
   Archive,
+  Upload,
+  FileText,
+  Film,
+  Star,
+  ArrowUp,
+  ArrowDown,
+  GripVertical,
 } from "lucide-react";
 import {
   archivePimProductAction,
@@ -337,6 +344,96 @@ export function PimProductEditor({
     return map;
   });
 
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [draggedMediaIdx, setDraggedMediaIdx] = useState<number | null>(null);
+  const mediaFileInputRef = useRef<HTMLInputElement>(null);
+
+  const moveMediaItem = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || toIdx < 0 || toIdx >= media.length) return;
+    setMedia((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next.map((item, idx) => ({ ...item, sortOrder: idx }));
+    });
+  };
+
+  const inferMediaType = (mimeType: string, index: number): PimMediaType => {
+    if (mimeType === "application/pdf") return "MANUAL";
+    if (mimeType.startsWith("video/")) return "VIDEO";
+    return index === 0 ? "MAIN" : "ADDITIONAL";
+  };
+
+  const handleMediaFilesUpload = async (files: FileList | null, targetIndex?: number) => {
+    if (!files || files.length === 0) return;
+    setUploadingMedia(true);
+    try {
+      const formData = new FormData();
+      formData.append("folder", "products");
+      for (let i = 0; i < files.length; i++) {
+        formData.append("file", files[i]);
+      }
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        toast.error(data.error || "File upload failed.");
+        return;
+      }
+
+      const uploaded = (data.files || []) as Array<{
+        url: string;
+        filename: string;
+        mimeType: string;
+      }>;
+
+      if (typeof targetIndex === "number" && uploaded[0]) {
+        const f = uploaded[0];
+        setMedia((prev) =>
+          prev.map((item, idx) =>
+            idx === targetIndex
+              ? {
+                  ...item,
+                  url: f.url,
+                  altText: item.altText || name || f.filename,
+                  mediaType:
+                    f.mimeType === "application/pdf"
+                      ? "MANUAL"
+                      : f.mimeType.startsWith("video/")
+                        ? "VIDEO"
+                        : item.mediaType,
+                }
+              : item
+          )
+        );
+      } else {
+        setMedia((prev) => {
+          const baseIdx = prev.length;
+          const newItems = uploaded.map((f, i) => ({
+            mediaType: inferMediaType(f.mimeType, baseIdx + i),
+            url: f.url,
+            altText: name || f.filename,
+            sortOrder: baseIdx + i,
+            isPrimary: baseIdx === 0 && i === 0 && f.mimeType.startsWith("image/"),
+          }));
+          return [...prev, ...newItems];
+        });
+      }
+
+      toast.success(`${uploaded.length} file(s) uploaded to server.`);
+    } catch {
+      toast.error("Network error while uploading files.");
+    } finally {
+      setUploadingMedia(false);
+      if (mediaFileInputRef.current) {
+        mediaFileInputRef.current.value = "";
+      }
+    }
+  };
+
   const volumetricWeightGrams =
     Number(pkgLength) > 0 && Number(pkgWidth) > 0 && Number(pkgHeight) > 0
       ? Math.round(((Number(pkgLength) * Number(pkgWidth) * Number(pkgHeight)) / 5000) * 1000)
@@ -395,7 +492,7 @@ export function PimProductEditor({
           availableQuantity: Number(v.availableQuantity),
           reorderThreshold: Number(v.reorderThreshold ?? 5),
         })),
-        media,
+        media: media.map((m, idx) => ({ ...m, sortOrder: idx })),
         compliance: {
           bisApplicable,
           bisLicenceRef,
@@ -892,78 +989,241 @@ export function PimProductEditor({
         )}
 
         {activeTab === "media" && (
-          <div className="space-y-3">
-            <div className="flex justify-between items-center">
-              <h3 className="font-bold uppercase tracking-wider text-slate-500">
-                Product Media (Images, Angles, Video, Manuals)
-              </h3>
-              <button
-                type="button"
-                onClick={() =>
-                  setMedia((prev) => [
-                    ...prev,
-                    {
-                      mediaType: prev.length === 0 ? "MAIN" : "ADDITIONAL",
-                      url: "",
-                      altText: name,
-                      sortOrder: prev.length,
-                      isPrimary: prev.length === 0,
-                    },
-                  ])
-                }
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#202321] text-white font-semibold"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Media URL
-              </button>
-            </div>
-            {media.map((m, idx) => (
-              <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
-                <select
-                  value={m.mediaType}
-                  onChange={(e) => {
-                    const next = [...media];
-                    next[idx].mediaType = e.target.value as PimMediaType;
-                    setMedia(next);
-                  }}
-                  className="sm:col-span-3 px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                >
-                  {MEDIA_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
+          <div className="space-y-4">
+            <div className="flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <h3 className="font-bold uppercase tracking-wider text-slate-500">
+                  Product Media (Images, Angles, Video, Manuals)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Upload images (JPG/PNG/WebP), PDFs, or videos directly to your VPS server, or paste a URL.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
                 <input
-                  type="text"
-                  value={m.url}
-                  onChange={(e) => {
-                    const next = [...media];
-                    next[idx].url = e.target.value;
-                    setMedia(next);
-                  }}
-                  placeholder="Image / Video / PDF URL"
-                  className="sm:col-span-5 px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                />
-                <input
-                  type="text"
-                  value={m.altText}
-                  onChange={(e) => {
-                    const next = [...media];
-                    next[idx].altText = e.target.value;
-                    setMedia(next);
-                  }}
-                  placeholder="Alt Text"
-                  className="sm:col-span-3 px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
+                  ref={mediaFileInputRef}
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4,video/webm,video/quicktime"
+                  onChange={(e) => handleMediaFilesUpload(e.target.files)}
+                  className="hidden"
                 />
                 <button
                   type="button"
-                  onClick={() => setMedia((prev) => prev.filter((_, i) => i !== idx))}
-                  className="sm:col-span-1 text-red-600 p-1"
+                  disabled={uploadingMedia}
+                  onClick={() => mediaFileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1e2251] hover:bg-[#2a306e] text-white font-semibold disabled:opacity-50 cursor-pointer"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  {uploadingMedia ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  <span>{uploadingMedia ? "Uploading..." : "Upload Photos / Files"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMedia((prev) => [
+                      ...prev,
+                      {
+                        mediaType: prev.length === 0 ? "MAIN" : "ADDITIONAL",
+                        url: "",
+                        altText: name,
+                        sortOrder: prev.length,
+                        isPrimary: prev.length === 0,
+                      },
+                    ])
+                  }
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#EAE4DC] bg-white hover:bg-[#FAF8F5] text-[#202321] font-semibold cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Media URL
                 </button>
               </div>
-            ))}
+            </div>
+
+            {/* Drag-and-Drop Upload Area */}
+            <div
+              onClick={() => !uploadingMedia && mediaFileInputRef.current?.click()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (!uploadingMedia) {
+                  handleMediaFilesUpload(e.dataTransfer.files);
+                }
+              }}
+              className="border-2 border-dashed border-[#d8d0c5] hover:border-[#1e2251] rounded-xl p-6 text-center bg-[#FAF8F5] transition-colors cursor-pointer"
+            >
+              <Upload className="w-7 h-7 text-slate-400 mx-auto mb-2" />
+              <p className="text-xs font-semibold text-[#202321]">
+                Click or drag &amp; drop product images, PDF manuals, or videos here
+              </p>
+              <p className="text-[11px] text-slate-500 mt-1">
+                Stored directly on your VPS server &middot; Images up to 10MB, PDFs up to 20MB, Videos up to 50MB
+              </p>
+            </div>
+
+            {media.map((m, idx) => {
+              const isPdf = m.mediaType === "MANUAL" || m.url.toLowerCase().endsWith(".pdf");
+              const isVideo =
+                m.mediaType === "VIDEO" ||
+                /\.(mp4|webm|mov)$/i.test(m.url);
+
+              return (
+                <div
+                  key={idx}
+                  draggable
+                  onDragStart={() => setDraggedMediaIdx(idx)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (draggedMediaIdx !== null && draggedMediaIdx !== idx) {
+                      moveMediaItem(draggedMediaIdx, idx);
+                    }
+                    setDraggedMediaIdx(null);
+                  }}
+                  onDragEnd={() => setDraggedMediaIdx(null)}
+                  className={`grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center p-3 rounded-xl bg-[#FAF8F5] border transition-colors ${
+                    draggedMediaIdx === idx
+                      ? "border-[#1e2251] opacity-60"
+                      : "border-[#EAE4DC]"
+                  }`}
+                >
+                  {/* Drag Handle + Order + Preview */}
+                  <div className="sm:col-span-2 flex items-center gap-2">
+                    <span
+                      title="Drag to reorder for storefront"
+                      className="text-slate-400 hover:text-[#1e2251] cursor-grab active:cursor-grabbing shrink-0"
+                    >
+                      <GripVertical className="w-4 h-4" />
+                    </span>
+                    <span className="text-[11px] font-bold text-slate-500 w-5 shrink-0">
+                      #{idx + 1}
+                    </span>
+                    {m.url && !isPdf && !isVideo ? (
+                      <img
+                        src={m.url}
+                        alt={m.altText || "Preview"}
+                        className="w-11 h-11 rounded-lg object-cover border border-[#EAE4DC] bg-white shrink-0"
+                      />
+                    ) : isPdf ? (
+                      <div className="w-11 h-11 rounded-lg border border-[#EAE4DC] bg-white flex items-center justify-center text-red-600 shrink-0">
+                        <FileText className="w-5 h-5" />
+                      </div>
+                    ) : isVideo ? (
+                      <div className="w-11 h-11 rounded-lg border border-[#EAE4DC] bg-white flex items-center justify-center text-indigo-600 shrink-0">
+                        <Film className="w-5 h-5" />
+                      </div>
+                    ) : (
+                      <div className="w-11 h-11 rounded-lg border border-[#EAE4DC] bg-white flex items-center justify-center text-slate-400 shrink-0">
+                        <ImageIcon className="w-5 h-5" />
+                      </div>
+                    )}
+                  </div>
+
+                  <select
+                    value={m.mediaType}
+                    onChange={(e) => {
+                      const next = [...media];
+                      next[idx].mediaType = e.target.value as PimMediaType;
+                      setMedia(next);
+                    }}
+                    className="sm:col-span-2 px-2 py-1.5 rounded border border-[#EAE4DC] bg-white text-xs"
+                  >
+                    {MEDIA_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+
+                  <input
+                    type="text"
+                    value={m.url}
+                    onChange={(e) => {
+                      const next = [...media];
+                      next[idx].url = e.target.value;
+                      setMedia(next);
+                    }}
+                    placeholder="Uploaded path or Image / Video / PDF URL"
+                    className="sm:col-span-3 px-2 py-1.5 rounded border border-[#EAE4DC] bg-white text-xs"
+                  />
+
+                  <input
+                    type="text"
+                    value={m.altText}
+                    onChange={(e) => {
+                      const next = [...media];
+                      next[idx].altText = e.target.value;
+                      setMedia(next);
+                    }}
+                    placeholder="Alt Text"
+                    className="sm:col-span-2 px-2 py-1.5 rounded border border-[#EAE4DC] bg-white text-xs"
+                  />
+
+                  <div className="sm:col-span-3 flex items-center justify-end gap-1">
+                    <button
+                      type="button"
+                      title="Move up"
+                      disabled={idx === 0}
+                      onClick={() => moveMediaItem(idx, idx - 1)}
+                      className="p-1.5 rounded border border-[#EAE4DC] bg-white hover:bg-slate-100 text-slate-700 disabled:opacity-30 cursor-pointer"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Move down"
+                      disabled={idx === media.length - 1}
+                      onClick={() => moveMediaItem(idx, idx + 1)}
+                      className="p-1.5 rounded border border-[#EAE4DC] bg-white hover:bg-slate-100 text-slate-700 disabled:opacity-30 cursor-pointer"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <label
+                      title="Upload file for this row"
+                      className="p-1.5 rounded border border-[#EAE4DC] bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4,video/webm,video/quicktime"
+                        className="hidden"
+                        onChange={(e) => handleMediaFilesUpload(e.target.files, idx)}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      title={m.isPrimary ? "Primary image" : "Set as primary"}
+                      onClick={() =>
+                        setMedia((prev) =>
+                          prev.map((item, i) => ({ ...item, isPrimary: i === idx }))
+                        )
+                      }
+                      className={`p-1.5 rounded border cursor-pointer ${
+                        m.isPrimary
+                          ? "bg-amber-50 border-amber-300 text-amber-600"
+                          : "bg-white border-[#EAE4DC] text-slate-400 hover:text-amber-500"
+                      }`}
+                    >
+                      <Star className={`w-3.5 h-3.5 ${m.isPrimary ? "fill-amber-500" : ""}`} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMedia((prev) =>
+                          prev
+                            .filter((_, i) => i !== idx)
+                            .map((item, i) => ({ ...item, sortOrder: i }))
+                        )
+                      }
+                      className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 

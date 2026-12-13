@@ -3,15 +3,35 @@ import { requireStaff } from "@/lib/auth";
 import { AuthenticationError, AuthorizationError } from "@/lib/errors";
 import { storage } from "@/lib/storage";
 
-const ALLOWED_MIME_TYPES = [
+const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",
   "image/png",
   "image/webp",
   "image/gif",
 ];
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const ALLOWED_DOC_TYPES = ["application/pdf"];
+const ALLOWED_VIDEO_TYPES = [
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+];
+const ALLOWED_MIME_TYPES = [
+  ...ALLOWED_IMAGE_TYPES,
+  ...ALLOWED_DOC_TYPES,
+  ...ALLOWED_VIDEO_TYPES,
+];
 
-function hasValidImageMagicBytes(buffer: Buffer, mimeType: string): boolean {
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_DOC_SIZE = 20 * 1024 * 1024; // 20MB
+const MAX_VIDEO_SIZE = 50 * 1024 * 1024; // 50MB
+
+function getMaxSizeForMime(mimeType: string): number {
+  if (ALLOWED_VIDEO_TYPES.includes(mimeType)) return MAX_VIDEO_SIZE;
+  if (ALLOWED_DOC_TYPES.includes(mimeType)) return MAX_DOC_SIZE;
+  return MAX_IMAGE_SIZE;
+}
+
+function hasValidMagicBytes(buffer: Buffer, mimeType: string): boolean {
   if (buffer.length < 12) return false;
   if (mimeType === "image/jpeg") {
     return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
@@ -31,8 +51,21 @@ function hasValidImageMagicBytes(buffer: Buffer, mimeType: string): boolean {
     );
   }
   if (mimeType === "image/gif") {
-    const header = buffer.subarray(0, 4).toString("ascii");
-    return header === "GIF8";
+    return buffer.subarray(0, 4).toString("ascii") === "GIF8";
+  }
+  if (mimeType === "application/pdf") {
+    return buffer.subarray(0, 5).toString("ascii") === "%PDF-";
+  }
+  if (mimeType === "video/mp4" || mimeType === "video/quicktime") {
+    return buffer.subarray(4, 8).toString("ascii") === "ftyp";
+  }
+  if (mimeType === "video/webm") {
+    return (
+      buffer[0] === 0x1a &&
+      buffer[1] === 0x45 &&
+      buffer[2] === 0xdf &&
+      buffer[3] === 0xa3
+    );
   }
   return false;
 }
@@ -40,7 +73,6 @@ function hasValidImageMagicBytes(buffer: Buffer, mimeType: string): boolean {
 export async function POST(req: NextRequest) {
   let staffUserId = "staff";
   try {
-    // Enforce server-side authentication + staff role (OWNER, ADMIN, STAFF) before reading body or writing files
     const user = await requireStaff();
     staffUserId = user.id;
   } catch (err: unknown) {
@@ -78,6 +110,7 @@ export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
     const files = formData.getAll("file") as File[];
+    const folder = (formData.get("folder") as string | null)?.trim() || "products";
 
     if (!files || files.length === 0) {
       return NextResponse.json(
@@ -86,24 +119,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const uploadedResults: Array<{ url: string; key: string; filename: string }> = [];
+    const uploadedResults: Array<{
+      url: string;
+      key: string;
+      filename: string;
+      mimeType: string;
+      size: number;
+    }> = [];
 
     for (const file of files) {
       if (!ALLOWED_MIME_TYPES.includes(file.type)) {
         return NextResponse.json(
           {
             success: false,
-            error: `Unsupported file type: ${file.type}. Allowed: JPEG, PNG, WebP, AVIF.`,
+            error: `Unsupported file type: ${file.type}. Allowed: JPEG, PNG, WebP, GIF, PDF, MP4, WebM, MOV.`,
           },
           { status: 400 }
         );
       }
 
-      if (file.size > MAX_FILE_SIZE) {
+      const maxSize = getMaxSizeForMime(file.type);
+      if (file.size > maxSize) {
         return NextResponse.json(
           {
             success: false,
-            error: `File ${file.name} exceeds the 5MB maximum limit.`,
+            error: `File ${file.name} exceeds the ${Math.round(maxSize / (1024 * 1024))}MB maximum limit.`,
           },
           { status: 400 }
         );
@@ -112,7 +152,7 @@ export async function POST(req: NextRequest) {
       const bytes = await file.arrayBuffer();
       const buffer = Buffer.from(bytes);
 
-      if (!hasValidImageMagicBytes(buffer, file.type)) {
+      if (!hasValidMagicBytes(buffer, file.type)) {
         return NextResponse.json(
           {
             success: false,
@@ -129,13 +169,15 @@ export async function POST(req: NextRequest) {
           mimeType: file.type,
           size: file.size,
         },
-        "products"
+        folder
       );
 
       uploadedResults.push({
         url: result.url,
         key: result.key,
         filename: file.name,
+        mimeType: file.type,
+        size: file.size,
       });
     }
 
@@ -146,7 +188,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Upload error:", error);
     return NextResponse.json(
-      { success: false, error: "Failed to process image upload." },
+      { success: false, error: "Failed to process file upload." },
       { status: 500 }
     );
   }
