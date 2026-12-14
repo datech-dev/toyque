@@ -32,7 +32,14 @@ jobs:
 
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" <<'ENDSSH'
             set -e
+            exec 9>/tmp/toyque-deploy.lock
+            flock -w 300 9
+
             cd /var/www/toyque
+
+            # Clear any stale Next.js build process or lock before building
+            pkill -f "/var/www/toyque.*next.*build" || true
+            rm -f .next/lock
 
             git fetch origin master
             git reset --hard origin/master
