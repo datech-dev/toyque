@@ -87,12 +87,12 @@ export function Topbar({ user }: TopbarProps) {
           className="flex items-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] rounded-lg transition-opacity hover:opacity-90"
           aria-label="Toyque Dashboard"
         >
-          <div className="relative w-32 h-9 sm:w-36 sm:h-10 md:w-40 md:h-11 max-h-[48px] flex items-center">
+          <div className="relative w-40 h-11 sm:w-44 sm:h-12 md:w-48 md:h-12 flex items-center">
             <Image
               src="/images/toyque-logo.png"
               alt="Toyque"
               fill
-              sizes="(max-width: 640px) 128px, 160px"
+              sizes="(max-width: 640px) 160px, 192px"
               className="object-contain object-left"
               unoptimized
               priority

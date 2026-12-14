@@ -47,12 +47,12 @@ export function StorefrontFooter() {
               href="/"
               className="inline-flex items-center bg-white rounded-[12px] px-3.5 py-2 shadow-xs"
             >
-              <div className="relative w-32 h-9">
+              <div className="relative w-44 h-12">
                 <Image
                   src="/images/toyque-logo.png"
                   alt="Toyque logo"
                   fill
-                  sizes="128px"
+                  sizes="176px"
                   className="object-contain object-left"
                   unoptimized
                 />

@@ -162,7 +162,7 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
     <>
       <header className="sticky top-0 z-40 w-full bg-white border-b border-[#e2e5f0] shadow-[0_2px_10px_rgba(30,34,81,0.04)]">
         {/* TOP ROW */}
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-4">
           {/* Left: Tablet Menu (md..lg) + Logo */}
           <div className="flex items-center gap-3 shrink-0">
             <button
@@ -175,12 +175,12 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
             </button>
 
             <Link href="/" className="flex items-center shrink-0" aria-label="Toyque Home">
-              <div className="relative w-32 sm:w-40 h-10 sm:h-12">
+              <div className="relative w-44 sm:w-52 md:w-56 h-14 sm:h-16 md:h-[68px]">
                 <Image
                   src="/images/toyque-logo.png"
                   alt="Toyque"
                   fill
-                  sizes="(max-width: 640px) 128px, 160px"
+                  sizes="(max-width: 640px) 176px, (max-width: 768px) 208px, 224px"
                   className="object-contain object-left"
                   priority
                   unoptimized
@@ -483,12 +483,12 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
           />
           <div className="relative w-80 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col z-10 overflow-y-auto">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e2e5f0]">
-              <div className="relative w-28 h-8">
+              <div className="relative w-36 h-11">
                 <Image
                   src="/images/toyque-logo.png"
                   alt="Toyque"
                   fill
-                  sizes="112px"
+                  sizes="144px"
                   className="object-contain object-left"
                   unoptimized
                 />
