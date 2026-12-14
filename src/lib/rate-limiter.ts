@@ -147,6 +147,6 @@ export const RateLimits = {
   STAFF_LOGIN: { limit: 5, windowSeconds: 15 * 60 },
   CHECKOUT_INTENT: { limit: 10, windowSeconds: 60 },
   ORDER_TRACKING: { limit: 15, windowSeconds: 60 },
-  DOCUMENT_UPLOAD: { limit: 10, windowSeconds: 60 * 60 },
+  DOCUMENT_UPLOAD: { limit: 300, windowSeconds: 15 * 60 },
   STOREFRONT_SEARCH: { limit: 30, windowSeconds: 60 },
 };
