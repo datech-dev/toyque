@@ -72,9 +72,9 @@ export function Topbar({ user }: TopbarProps) {
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between h-14 sm:h-16 px-4 lg:px-6 bg-white border-b border-[#EAE4DC] shadow-xs">
       {/* Left: Mobile Menu Button & Brand Logo */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1.5">
         <button
-          className="lg:hidden p-2 rounded-xl text-[#202321] hover:bg-[#FAF6F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] transition-colors"
+          className="lg:hidden -ml-1.5 p-2 rounded-xl text-[#202321] hover:bg-[#FAF6F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] transition-colors"
           onClick={() => setShowMobileDrawer(!showMobileDrawer)}
           aria-label="Toggle navigation drawer"
           aria-expanded={showMobileDrawer}
@@ -84,16 +84,16 @@ export function Topbar({ user }: TopbarProps) {
 
         <Link
           href="/dashboard"
-          className="flex items-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] rounded-lg transition-opacity hover:opacity-90"
+          className="flex items-center ml-1 lg:ml-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B38B45] rounded-lg transition-opacity hover:opacity-90"
           aria-label="Toyque Dashboard"
         >
-          <div className="relative w-40 h-11 sm:w-44 sm:h-12 md:w-48 md:h-12 flex items-center">
+          <div className="relative w-[96px] sm:w-[108px] md:w-[116px] h-12 flex items-center">
             <Image
               src="/images/toyque-logo.png"
               alt="Toyque"
               fill
-              sizes="(max-width: 640px) 160px, 192px"
-              className="object-contain object-left"
+              sizes="(max-width: 640px) 96px, 116px"
+              className="object-contain object-center"
               unoptimized
               priority
             />

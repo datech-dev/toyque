@@ -162,26 +162,30 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
     <>
       <header className="sticky top-0 z-40 w-full bg-white border-b border-[#e2e5f0] shadow-[0_2px_10px_rgba(30,34,81,0.04)]">
         {/* TOP ROW */}
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-4">
-          {/* Left: Tablet Menu (md..lg) + Logo */}
-          <div className="flex items-center gap-3 shrink-0">
+        <div className="max-w-[1360px] mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-3 sm:gap-4">
+          {/* Left: Hamburger Menu (< lg) + Logo */}
+          <div className="flex items-center shrink-0">
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
               aria-label="Open menu"
-              className="hidden md:inline-flex lg:hidden p-2 rounded-[10px] border border-[#e2e5f0] bg-[#f8f9fc] text-[#1e2251] hover:bg-[#edf3ff] transition-colors cursor-pointer"
+              className="lg:hidden -ml-1 p-2 rounded-[10px] text-[#1e2251] hover:bg-[#edf3ff] transition-colors cursor-pointer"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
 
-            <Link href="/" className="flex items-center shrink-0" aria-label="Toyque Home">
-              <div className="relative w-44 sm:w-52 md:w-56 h-14 sm:h-16 md:h-[68px]">
+            <Link
+              href="/"
+              className="flex items-center shrink-0 ml-1.5 sm:ml-2 lg:ml-0"
+              aria-label="Toyque Home"
+            >
+              <div className="relative w-[112px] sm:w-[124px] md:w-[132px] h-[60px] sm:h-[64px] md:h-[68px]">
                 <Image
                   src="/images/toyque-logo.png"
                   alt="Toyque"
                   fill
-                  sizes="(max-width: 640px) 176px, (max-width: 768px) 208px, 224px"
-                  className="object-contain object-left"
+                  sizes="(max-width: 640px) 112px, (max-width: 768px) 124px, 132px"
+                  className="object-contain object-center"
                   priority
                   unoptimized
                 />
@@ -439,21 +443,11 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
             ))}
         </nav>
 
-        {/* MOBILE HAMBURGER + SEARCH BAR */}
-        <div className="md:hidden px-4 pb-3 flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setIsMobileMenuOpen(true)}
-            aria-label="Open menu"
-            className="h-10 px-3 rounded-[12px] border border-[#e2e5f0] bg-[#edf3ff] hover:bg-[#ffc93c] text-[#1e2251] inline-flex items-center gap-1.5 text-xs font-extrabold transition-colors shrink-0 cursor-pointer fk-font-heading"
-          >
-            <Menu className="w-4 h-4 stroke-[2.5]" />
-            <span>Menu</span>
-          </button>
-
+        {/* MOBILE SEARCH BAR */}
+        <div className="md:hidden px-3 pb-2.5">
           <form
             onSubmit={handleSearchSubmit}
-            className="flex items-center flex-1 rounded-[12px] border border-[#e2e5f0] bg-white overflow-hidden h-10 focus-within:border-[#1e2251]"
+            className="flex items-center w-full rounded-[12px] border border-[#e2e5f0] bg-white overflow-hidden h-10 focus-within:border-[#1e2251]"
           >
             <input
               type="text"
@@ -461,7 +455,7 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="What are you looking for?"
               aria-label="Search toys"
-              className="flex-1 h-full px-3 text-sm text-[#1e2251] placeholder:text-[#4a4f78]/70 bg-transparent focus:outline-none min-w-0"
+              className="flex-1 h-full px-3.5 text-sm text-[#1e2251] placeholder:text-[#4a4f78]/70 bg-transparent focus:outline-none min-w-0"
             />
             <button
               type="submit"
