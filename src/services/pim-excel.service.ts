@@ -263,6 +263,16 @@ function getSampleRows() {
   return { masters, attrs, variants, media, pricingInv, compliance, shipping, channels };
 }
 
+function buildExportProductWhere(filters?: { categoryId?: string; status?: string }) {
+  const statusFilter = filters?.status?.toUpperCase();
+  return {
+    deletedAt: null,
+    ...(!statusFilter ? { isActive: true } : {}),
+    ...(filters?.categoryId ? { categoryId: filters.categoryId } : {}),
+    ...(statusFilter && statusFilter !== "ALL" ? { status: statusFilter as any } : {}),
+  };
+}
+
 /**
  * Dynamically generate the 11-sheet Master Excel Workbook from live PIM & category schemas.
  */
@@ -338,35 +348,6 @@ export async function generateMasterExcelWorkbook(
     dropdownSheet.addRow(dropdownColumns.map((d) => d.values[r] ?? ""));
   }
 
-  // Apply Excel Data Validation Dropdowns on Product Master & Channel Listings (rows 2..500)
-  for (let r = 2; r <= 200; r++) {
-    sheets["Product Master"].getCell(`D${r}`).dataValidation = {
-      type: "list",
-      allowBlank: false,
-      formulae: [`'Dropdown Values'!$A$2:$A$${Math.max(2, catCodes.length + 1)}`],
-    };
-    sheets["Product Master"].getCell(`I${r}`).dataValidation = {
-      type: "list",
-      allowBlank: false,
-      formulae: ["'Dropdown Values'!$E$2:$E$5"],
-    };
-    sheets["Product Master"].getCell(`M${r}`).dataValidation = {
-      type: "list",
-      allowBlank: false,
-      formulae: ["'Dropdown Values'!$C$2:$C$6"],
-    };
-    sheets["Product Master"].getCell(`Q${r}`).dataValidation = {
-      type: "list",
-      allowBlank: false,
-      formulae: ["'Dropdown Values'!$F$2:$F$6"],
-    };
-    sheets["Channel Listings"].getCell(`B${r}`).dataValidation = {
-      type: "list",
-      allowBlank: false,
-      formulae: ["'Dropdown Values'!$I$2:$I$6"],
-    };
-  }
-
   // 11. Import Errors_Results Sheet
   const errSheet = workbook.addWorksheet("Import Errors_Results");
   styleHeaderRow(errSheet, [
@@ -390,12 +371,7 @@ export async function generateMasterExcelWorkbook(
     sample.channels.forEach((r) => sheets["Channel Listings"].addRow(r.map(sanitizeExcelCell)));
   } else if (mode === "export") {
     const products = await prisma.product.findMany({
-      where: {
-        deletedAt: null,
-        ...(!filters?.status ? { isActive: true } : {}),
-        ...(filters?.categoryId ? { categoryId: filters.categoryId } : {}),
-        ...(filters?.status ? { status: filters.status as any } : {}),
-      },
+      where: buildExportProductWhere(filters),
       include: {
         category: true,
         subcategory: true,
@@ -578,6 +554,40 @@ export async function generateMasterExcelWorkbook(
     }
   }
 
+  // Apply Excel Data Validation Dropdowns after adding rows so addRow() starts at row 2
+  const maxMasterValidationRow = Math.max(
+    200,
+    sheets["Product Master"].rowCount + 50,
+    sheets["Channel Listings"].rowCount + 50
+  );
+  for (let r = 2; r <= maxMasterValidationRow; r++) {
+    sheets["Product Master"].getCell(`D${r}`).dataValidation = {
+      type: "list",
+      allowBlank: false,
+      formulae: [`'Dropdown Values'!$A$2:$A$${Math.max(2, catCodes.length + 1)}`],
+    };
+    sheets["Product Master"].getCell(`I${r}`).dataValidation = {
+      type: "list",
+      allowBlank: false,
+      formulae: ["'Dropdown Values'!$E$2:$E$5"],
+    };
+    sheets["Product Master"].getCell(`M${r}`).dataValidation = {
+      type: "list",
+      allowBlank: false,
+      formulae: ["'Dropdown Values'!$C$2:$C$6"],
+    };
+    sheets["Product Master"].getCell(`Q${r}`).dataValidation = {
+      type: "list",
+      allowBlank: false,
+      formulae: ["'Dropdown Values'!$F$2:$F$6"],
+    };
+    sheets["Channel Listings"].getCell(`B${r}`).dataValidation = {
+      type: "list",
+      allowBlank: false,
+      formulae: ["'Dropdown Values'!$I$2:$I$6"],
+    };
+  }
+
   for (const name of REQUIRED_DATA_SHEETS) {
     styleDataRows(sheets[name]);
   }
@@ -637,26 +647,6 @@ export async function generateSimpleExcelWorkbook(
     dropdownSheet.addRow([catCodes[i] ?? "", ageGroups[i] ?? "", statuses[i] ?? ""]);
   }
 
-  for (let r = 2; r <= 300; r++) {
-    if (catCodes.length > 0) {
-      sheet.getCell(`D${r}`).dataValidation = {
-        type: "list",
-        allowBlank: false,
-        formulae: [`'Dropdown Values'!$A$2:$A$${catCodes.length + 1}`],
-      };
-    }
-    sheet.getCell(`I${r}`).dataValidation = {
-      type: "list",
-      allowBlank: true,
-      formulae: ["'Dropdown Values'!$B$2:$B$6"],
-    };
-    sheet.getCell(`R${r}`).dataValidation = {
-      type: "list",
-      allowBlank: true,
-      formulae: ["'Dropdown Values'!$C$2:$C$4"],
-    };
-  }
-
   if (mode === "sample") {
     const firstCat = catCodes[0] || "kids-toys";
     const secondCat = catCodes[1] || firstCat;
@@ -669,12 +659,7 @@ export async function generateSimpleExcelWorkbook(
     samples.forEach((row) => sheet.addRow(row.map(sanitizeExcelCell)));
   } else if (mode === "export") {
     const products = await prisma.product.findMany({
-      where: {
-        deletedAt: null,
-        ...(!filters?.status ? { isActive: true } : {}),
-        ...(filters?.categoryId ? { categoryId: filters.categoryId } : {}),
-        ...(filters?.status ? { status: filters.status as any } : {}),
-      },
+      where: buildExportProductWhere(filters),
       include: {
         category: true,
         variants: { orderBy: { createdAt: "asc" } },
@@ -719,6 +704,28 @@ export async function generateSimpleExcelWorkbook(
     }
   }
 
+  // Apply Excel Data Validation Dropdowns after adding rows so addRow() starts at row 2
+  const maxSimpleValidationRow = Math.max(300, sheet.rowCount + 50);
+  for (let r = 2; r <= maxSimpleValidationRow; r++) {
+    if (catCodes.length > 0) {
+      sheet.getCell(`D${r}`).dataValidation = {
+        type: "list",
+        allowBlank: false,
+        formulae: [`'Dropdown Values'!$A$2:$A$${catCodes.length + 1}`],
+      };
+    }
+    sheet.getCell(`I${r}`).dataValidation = {
+      type: "list",
+      allowBlank: true,
+      formulae: ["'Dropdown Values'!$B$2:$B$6"],
+    };
+    sheet.getCell(`R${r}`).dataValidation = {
+      type: "list",
+      allowBlank: true,
+      formulae: ["'Dropdown Values'!$C$2:$C$4"],
+    };
+  }
+
   styleDataRows(sheet);
   styleDataRows(dropdownSheet);
 
@@ -761,6 +768,7 @@ export async function generateErrorReportWorkbook(
       ].map(sanitizeExcelCell)
     );
   }
+
   styleDataRows(sheet);
 
   const buffer = await workbook.xlsx.writeBuffer();

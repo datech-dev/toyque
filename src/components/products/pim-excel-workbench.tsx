@@ -146,6 +146,12 @@ export function PimExcelWorkbench({
             >
               <Download className="w-3.5 h-3.5 text-[#D4AF37]" /> Export Catalog (1-Sheet)
             </a>
+            <a
+              href="/api/pim/excel/export?format=simple&status=ALL"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] font-semibold hover:border-[#B38B45]"
+            >
+              <Download className="w-3.5 h-3.5" /> Export All (incl. Drafts)
+            </a>
           </div>
         </div>
 
