@@ -10,10 +10,14 @@ export const dynamic = "force-dynamic";
 
 interface EditProductPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ returnTo?: string }>;
 }
 
-export default async function EditProductPage({ params }: EditProductPageProps) {
-  const { id } = await params;
+export default async function EditProductPage({
+  params,
+  searchParams,
+}: EditProductPageProps) {
+  const [{ id }, { returnTo }] = await Promise.all([params, searchParams]);
   const [session, categories, product] = await Promise.all([
     auth(),
     getPimCategoriesTree(),
@@ -24,13 +28,22 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
     notFound();
   }
 
+  const safeReturnTo =
+    returnTo && returnTo.startsWith("/products") && !returnTo.startsWith("//")
+      ? returnTo
+      : "/products";
+  const backToProductHref =
+    safeReturnTo !== "/products"
+      ? `/products/${product.id}?returnTo=${encodeURIComponent(safeReturnTo)}`
+      : `/products/${product.id}`;
+
   const role = (session?.user as { role?: string })?.role || "STAFF";
   const canViewFinancials = role === "OWNER" || role === "ADMIN";
 
   return (
     <div className="p-4 sm:p-6 space-y-4 max-w-6xl mx-auto">
       <Link
-        href={`/products/${product.id}`}
+        href={backToProductHref}
         className="text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
       >
         <ArrowLeft className="w-3.5 h-3.5" /> Back to Product
@@ -40,6 +53,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
         categories={categories}
         initialProduct={product}
         canViewFinancials={canViewFinancials}
+        returnTo={safeReturnTo}
       />
     </div>
   );

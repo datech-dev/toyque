@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
   Search,
@@ -36,8 +36,26 @@ export function ProductCatalogToolbar({
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const currentSearch = searchParams.get("search") || "";
+  const [searchValue, setSearchValue] = useState(currentSearch);
+  const lastPushedSearchRef = useRef(currentSearch);
+
+  useEffect(() => {
+    if (currentSearch !== lastPushedSearchRef.current) {
+      lastPushedSearchRef.current = currentSearch;
+      setSearchValue(currentSearch);
+    }
+  }, [currentSearch]);
+
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current);
+      }
+    };
+  }, []);
   const currentCategory = searchParams.get("categoryId") || "";
   const currentStockStatus = searchParams.get("stockStatus") || "all";
   const currentSort = searchParams.get("sortBy") || "createdAt";
@@ -90,6 +108,13 @@ export function ProductCatalogToolbar({
     combinedSort !== "createdAt_desc";
 
   const clearAllFilters = () => {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+    }
+    lastPushedSearchRef.current = "";
+    setSearchValue("");
+
     const params = new URLSearchParams();
     if (currentView === "table") {
       params.set("view", "table");
@@ -97,6 +122,28 @@ export function ProductCatalogToolbar({
     startTransition(() => {
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     });
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchValue(value);
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+    }
+    const trimmed = value.trim();
+    searchDebounceRef.current = setTimeout(() => {
+      lastPushedSearchRef.current = trimmed;
+      updateFilters({ search: trimmed || null });
+    }, 250);
+  };
+
+  const clearSearch = () => {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+    }
+    lastPushedSearchRef.current = "";
+    setSearchValue("");
+    updateFilters({ search: null });
   };
 
   return (
@@ -109,14 +156,14 @@ export function ProductCatalogToolbar({
           <input
             type="text"
             placeholder="Search products by name, SKU, or barcode..."
-            defaultValue={currentSearch}
-            key={currentSearch}
-            onChange={(e) => updateFilters({ search: e.target.value.trim() || null })}
+            value={searchValue}
+            onChange={(e) => handleSearchChange(e.target.value)}
             className="w-full pl-9 pr-8 py-2 text-xs bg-[#FAF8F5] border border-[#EAE4DC] rounded-xl text-[#202321] placeholder:text-[#999] focus:outline-none focus:ring-1 focus:ring-[#B38B45] focus:border-[#B38B45] transition-all"
           />
-          {currentSearch && (
+          {searchValue && (
             <button
-              onClick={() => updateFilters({ search: null })}
+              type="button"
+              onClick={clearSearch}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-[#888] hover:text-[#202321] rounded"
               title="Clear search"
             >

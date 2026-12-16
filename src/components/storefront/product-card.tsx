@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { formatCurrency } from "@/lib/utils";
 
@@ -27,23 +26,17 @@ export interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const [isHovered, setIsHovered] = useState(false);
-
   const isOutOfStock = product.availableQuantity <= 0;
   const isLowStock = product.availableQuantity > 0 && product.availableQuantity <= 5;
   const hasDiscount =
     typeof product.salePrice === "number" && product.salePrice > product.price;
 
   const displayImage =
-    isHovered && product.secondaryImage
-      ? product.secondaryImage
-      : product.primaryImage || "/products/catalog/placeholder.webp";
+    product.primaryImage || "/products/catalog/placeholder.webp";
 
   return (
     <Link
       href={`/product/${product.id}`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
       className="group flex flex-col h-full bg-white rounded-[14px] border border-[#e2e5f0] overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(30,34,81,0.07)]"
     >
       {/* Image Container */}

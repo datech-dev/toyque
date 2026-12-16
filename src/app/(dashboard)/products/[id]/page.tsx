@@ -24,15 +24,30 @@ interface ProductDetailPageProps {
   params: Promise<{
     id: string;
   }>;
+  searchParams: Promise<{
+    returnTo?: string;
+  }>;
 }
 
-export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
-  const { id } = await params;
+export default async function ProductDetailPage({
+  params,
+  searchParams,
+}: ProductDetailPageProps) {
+  const [{ id }, { returnTo }] = await Promise.all([params, searchParams]);
   const product = await getProductById(id);
 
   if (!product) {
     notFound();
   }
+
+  const safeReturnTo =
+    returnTo && returnTo.startsWith("/products") && !returnTo.startsWith("//")
+      ? returnTo
+      : "/products";
+  const editHref =
+    safeReturnTo !== "/products"
+      ? `/products/${product.id}/edit?returnTo=${encodeURIComponent(safeReturnTo)}`
+      : `/products/${product.id}/edit`;
 
   const primaryImage =
     product.images.find((img) => img.isPrimary)?.imageUrl ||
@@ -48,7 +63,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
       {/* Top Header Navigation */}
       <div className="flex items-center justify-between">
         <Link
-          href="/products"
+          href={safeReturnTo}
           className="text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-1"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Products
@@ -65,7 +80,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
             <Printer className="w-3.5 h-3.5" /> Print Barcode Labels
           </Link>
           <Link
-            href={`/products/${product.id}/edit`}
+            href={editHref}
             className={buttonVariants({
               variant: "outline",
               size: "sm",

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { formatCurrency } from "@/lib/utils";
 import { Eye, Edit3, ShoppingBag, Layers, Trash2, Loader2, CheckSquare, Square } from "lucide-react";
 import { toast } from "sonner";
@@ -41,6 +41,10 @@ export function ProductGrid({
   canEdit = false,
 }: ProductGridProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const currentQuery = searchParams.toString();
+  const returnToUrl = currentQuery ? `/products?${currentQuery}` : "/products";
+  const detailQuery = currentQuery ? `?returnTo=${encodeURIComponent(returnToUrl)}` : "";
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [confirmBulkOpen, setConfirmBulkOpen] = useState(false);
   const [isBulkPending, startBulkTransition] = useTransition();
@@ -271,7 +275,7 @@ export function ProductGrid({
                         </div>
                         <div className="min-w-0 max-w-[240px]">
                           <Link
-                            href={`/products/${product.id}`}
+                            href={`/products/${product.id}${detailQuery}`}
                             className="font-semibold text-xs text-[#202321] hover:text-[#B38B45] truncate block transition-colors"
                             title={product.name}
                           >
@@ -359,7 +363,7 @@ export function ProductGrid({
                     <td className="py-2.5 px-3 text-right">
                       <div className="inline-flex items-center gap-1">
                         <Link
-                          href={`/products/${product.id}`}
+                          href={`/products/${product.id}${detailQuery}`}
                           className="p-1.5 text-[#555] hover:text-[#202321] hover:bg-[#FAF4E7] rounded-md transition-colors"
                           title="View Details"
                         >
@@ -368,7 +372,7 @@ export function ProductGrid({
                         {canEdit && (
                           <>
                             <Link
-                              href={`/products/${product.id}/edit`}
+                              href={`/products/${product.id}/edit${detailQuery}`}
                               className="p-1.5 text-[#555] hover:text-[#B38B45] hover:bg-[#FAF4E7] rounded-md transition-colors"
                               title="Edit Product"
                             >
@@ -489,7 +493,7 @@ export function ProductGrid({
 
                 {/* Product Name (Max 2 lines) */}
                 <Link
-                  href={`/products/${product.id}`}
+                  href={`/products/${product.id}${detailQuery}`}
                   className="font-semibold text-xs text-[#202321] group-hover:text-[#B38B45] transition-colors line-clamp-2 min-h-[2.25rem] leading-tight"
                   title={product.name}
                 >
@@ -517,7 +521,7 @@ export function ProductGrid({
             {/* Compact Action Row for View and Edit */}
             <div className="p-2 px-2.5 border-t border-[#EAE4DC]/80 bg-[#FCFAF6] flex items-center gap-1.5">
               <Link
-                href={`/products/${product.id}`}
+                href={`/products/${product.id}${detailQuery}`}
                 className="flex-1 inline-flex items-center justify-center gap-1 h-7 rounded-lg text-xs font-medium text-[#202321] hover:bg-[#FAF4E7] border border-transparent hover:border-[#EAE4DC] transition-colors"
               >
                 <Eye className="w-3.5 h-3.5 text-[#555]" />
@@ -526,7 +530,7 @@ export function ProductGrid({
               {canEdit && (
                 <>
                   <Link
-                    href={`/products/${product.id}/edit`}
+                    href={`/products/${product.id}/edit${detailQuery}`}
                     className="flex-1 inline-flex items-center justify-center gap-1 h-7 rounded-lg text-xs font-medium text-[#202321] hover:bg-[#FAF4E7] border border-transparent hover:border-[#EAE4DC] transition-colors"
                   >
                     <Edit3 className="w-3.5 h-3.5 text-[#B38B45]" />

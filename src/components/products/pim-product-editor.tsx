@@ -56,6 +56,7 @@ interface PimProductEditorProps {
   categories: CategoryOption[];
   initialProduct?: any;
   canViewFinancials?: boolean;
+  returnTo?: string;
 }
 
 const TABS = [
@@ -96,6 +97,7 @@ export function PimProductEditor({
   categories,
   initialProduct,
   canViewFinancials = true,
+  returnTo = "/products",
 }: PimProductEditorProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]["id"]>("basic");
@@ -539,8 +541,12 @@ export function PimProductEditor({
         return;
       }
 
+      const detailQuery =
+        returnTo && returnTo !== "/products"
+          ? `?returnTo=${encodeURIComponent(returnTo)}`
+          : "";
       toast.success(`Product "${res.data.name}" saved!`);
-      router.push(`/products/${res.data.id}`);
+      router.push(`/products/${res.data.id}${detailQuery}`);
       router.refresh();
     } finally {
       setSaving(false);
@@ -567,8 +573,12 @@ export function PimProductEditor({
                 onClick={async () => {
                   const res = await duplicatePimProductAction(initialProduct.id);
                   if (res.success && res.data) {
+                    const editQuery =
+                      returnTo && returnTo !== "/products"
+                        ? `?returnTo=${encodeURIComponent(returnTo)}`
+                        : "";
                     toast.success("Product duplicated as Draft.");
-                    router.push(`/products/${res.data.id}/edit`);
+                    router.push(`/products/${res.data.id}/edit${editQuery}`);
                   }
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#EAE4DC] text-xs font-semibold hover:bg-slate-50"
@@ -580,8 +590,12 @@ export function PimProductEditor({
                 onClick={async () => {
                   const res = await archivePimProductAction(initialProduct.id);
                   if (res.success) {
+                    const safeArchiveTarget =
+                      returnTo && returnTo.startsWith("/products") && !returnTo.startsWith("//")
+                        ? returnTo
+                        : "/products";
                     toast.success("Product archived.");
-                    router.push("/products");
+                    router.push(safeArchiveTarget);
                   }
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50"
