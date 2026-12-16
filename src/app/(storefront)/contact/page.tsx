@@ -62,7 +62,7 @@ export default function ContactPage() {
                   <Phone className="w-5 h-5 text-[#9A6B00] flex-shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-[#1F2421] block">Phone & WhatsApp:</strong>
-                    <span>+91 98765 43210</span>
+                    <span>+91 73388 77619</span>
                   </div>
                 </div>
 
@@ -86,7 +86,7 @@ export default function ContactPage() {
 
               <div className="pt-4 border-t border-[#EAE4DC]">
                 <a
-                  href="https://wa.me/919876543210?text=Hello%20Toyque%2C%20I%20have%20an%20enquiry%20regarding%20products."
+                  href="https://wa.me/917338877619?text=Hello%20Toyque%2C%20I%20have%20an%20enquiry%20regarding%20products."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2 bg-[#1F2421] text-white py-3.5 px-4 text-xs font-semibold tracking-wider uppercase rounded shadow hover:bg-[#1F2421]/90 transition-colors"

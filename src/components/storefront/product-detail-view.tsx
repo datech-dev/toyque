@@ -69,7 +69,7 @@ interface ProductDetailViewProps {
 export function ProductDetailView({
   product,
   relatedProducts,
-  whatsappPhone = "918220431210",
+  whatsappPhone = "917338877619",
   shippingRules = { freeThreshold: 999, standardCharge: 50, codEnabled: true },
 }: ProductDetailViewProps) {
   const router = useRouter();

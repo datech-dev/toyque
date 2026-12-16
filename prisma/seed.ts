@@ -60,7 +60,7 @@ async function main() {
   await prisma.businessSetting.createMany({
     data: [
       { key: "store_name", value: "Toyque", group: "general" },
-      { key: "contact_whatsapp", value: "+910000000000", group: "general" },
+      { key: "contact_whatsapp", value: "+917338877619", group: "general" },
       { key: "store_address", value: "Store Address Placeholder, City, State - 000000", group: "general" },
       { key: "free_shipping_threshold", value: "499", group: "shipping" },
       { key: "standard_shipping_charge", value: "50", group: "shipping" },

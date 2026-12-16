@@ -26,7 +26,7 @@ export function FloatingActions() {
   const waText = isPdp
     ? `Hi Toyque! I have a question about this toy: https://toyque.in${pathname}`
     : "Hi Toyque! Need help choosing a toy for my child.";
-  const waHref = `https://wa.me/918220431210?text=${encodeURIComponent(waText)}`;
+  const waHref = `https://wa.me/917338877619?text=${encodeURIComponent(waText)}`;
 
   return (
     <>

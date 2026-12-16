@@ -13,7 +13,7 @@ export function CustomDesignSection({
   enabled = true,
   heading = "Concierge Gifting & Return Hampers",
   description = "Planning a celebration, return gifts for children, or special festive hampers? Connect directly with our Toyque curation concierge for bespoke packs and custom selections.",
-  whatsappNumber = "+91 98765 43210",
+  whatsappNumber = "+91 73388 77619",
   whatsappMessage = "Hi Toyque, I would like to enquire about bespoke gifting and party hampers.",
 }: CustomDesignProps) {
   if (!enabled) return null;

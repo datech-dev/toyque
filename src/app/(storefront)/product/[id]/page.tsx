@@ -66,9 +66,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   const rawWhatsapp = whatsappRow?.value && whatsappRow.value !== "+910000000000"
     ? whatsappRow.value
-    : phoneRow?.value || "918220431210";
+    : phoneRow?.value || "917338877619";
   const cleanWhatsapp = rawWhatsapp.replace(/\D/g, "");
-  const businessWhatsappNumber = cleanWhatsapp.length === 10 ? `91${cleanWhatsapp}` : cleanWhatsapp || "918220431210";
+  const businessWhatsappNumber = cleanWhatsapp.length === 10 ? `91${cleanWhatsapp}` : cleanWhatsapp || "917338877619";
 
   const shippingRules = {
     freeThreshold: Number(thresholdRow?.value || 499),

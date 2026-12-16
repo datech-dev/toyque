@@ -285,11 +285,11 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
           {/* Right: Help Pill + Account / Wishlist / Contact / Cart */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <a
-              href="tel:+918220431210"
+              href="tel:+917338877619"
               className="hidden xl:inline-flex items-center gap-2 bg-[#edf3ff] hover:bg-[#e1ebff] text-[#1e2251] px-3.5 py-2 rounded-full text-xs font-bold transition-colors"
             >
               <Phone className="w-3.5 h-3.5 text-[#1e2251]" />
-              <span>Need help choosing? +91 82204 31210</span>
+              <span>Need help choosing? +91 73388 77619</span>
             </a>
 
             <Link
@@ -547,11 +547,11 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
 
             <div className="p-4 border-t border-[#e2e5f0] bg-[#edf3ff]">
               <a
-                href="tel:+918220431210"
+                href="tel:+917338877619"
                 className="flex items-center justify-center gap-2 w-full py-2.5 rounded-[10px] bg-white border border-[#e2e5f0] text-xs font-extrabold text-[#1e2251]"
               >
                 <Phone className="w-3.5 h-3.5" />
-                <span>Call Support: +91 82204 31210</span>
+                <span>Call Support: +91 73388 77619</span>
               </a>
             </div>
           </div>

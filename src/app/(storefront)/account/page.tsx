@@ -200,7 +200,7 @@ export default async function AccountPage() {
           </Link>
 
           <a
-            href="https://wa.me/918220431210"
+            href="https://wa.me/917338877619"
             target="_blank"
             rel="noopener noreferrer"
             className="p-5 bg-white rounded-xl border border-[#ebdcd0] hover:border-[#460329] transition-all group flex items-center justify-between"

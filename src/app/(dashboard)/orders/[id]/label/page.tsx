@@ -61,7 +61,7 @@ export default async function OrderLabelPage({ params }: LabelPageProps) {
   const storeCity = settingsMap.store_city || "Chennai";
   const storeState = settingsMap.store_state || "Tamil Nadu";
   const storePincode = settingsMap.store_pincode || "600006";
-  const storePhone = settingsMap.store_phone || "+91 98401 23456";
+  const storePhone = settingsMap.store_phone || "+91 73388 77619";
 
   const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
 

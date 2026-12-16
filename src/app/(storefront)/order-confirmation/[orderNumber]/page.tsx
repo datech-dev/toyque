@@ -127,7 +127,7 @@ export default async function OrderConfirmationPage({ params }: OrderConfirmatio
 
           <div className="pt-4 text-xs text-stone-500 flex items-center justify-center gap-1.5">
             <Phone className="w-3.5 h-3.5" />
-            <span>Questions regarding this order? Contact Toyque concierge: +91 98765 43210</span>
+            <span>Questions regarding this order? Contact Toyque concierge: +91 73388 77619</span>
           </div>
         </div>
       </div>

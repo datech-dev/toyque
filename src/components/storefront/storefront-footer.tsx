@@ -26,7 +26,7 @@ export function StorefrontFooter() {
         </Link>
         <span> &middot; </span>
         <a
-          href="https://wa.me/918220431210"
+          href="https://wa.me/917338877619"
           target="_blank"
           rel="noopener noreferrer"
           className="underline hover:text-[#ffc93c]"
@@ -74,12 +74,12 @@ export function StorefrontFooter() {
               <p>
                 Phone / WhatsApp:{" "}
                 <a
-                  href="https://wa.me/918220431210"
+                  href="https://wa.me/917338877619"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-white underline hover:text-[#ffc93c]"
                 >
-                  +91 82204 31210
+                  +91 73388 77619
                 </a>
               </p>
             </div>
@@ -182,7 +182,7 @@ export function StorefrontFooter() {
               </svg>
             </a>
             <a
-              href="https://wa.me/918220431210"
+              href="https://wa.me/917338877619"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Toyque on WhatsApp"

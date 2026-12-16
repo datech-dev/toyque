@@ -551,7 +551,7 @@ export async function getStorefrontConfig() {
       enabled: true,
       heading: "Concierge Gifting & Party Favours",
       description: "Planning a birthday party, return gifts, or special bespoke hampers? Chat directly with our curation concierge on WhatsApp.",
-      whatsappNumber: "919876543210",
+      whatsappNumber: "917338877619",
       whatsappMessage: "Hi Toyque, I would like to enquire about custom gifting / party hampers.",
     },
     instagram: {

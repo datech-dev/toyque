@@ -193,7 +193,7 @@ export function ToyqueBill({
               124 Express Avenue, Chennai - 600002
             </p>
             <p className="text-[8.5px] text-neutral-500">
-              GSTIN: 33AAAAA0000A1Z5 • +91 98765 43210
+              GSTIN: 33AAAAA0000A1Z5 • +91 73388 77619
             </p>
             <div className="mt-2 pt-1 border-t border-dashed border-black/20 flex justify-between font-bold text-[10px]">
               <span>CASH MEMO / BILL</span>
@@ -226,7 +226,7 @@ export function ToyqueBill({
                 <strong>Retail Store:</strong> 124 Express Avenue, Mount Road, Chennai, Tamil Nadu - 600002
               </p>
               <p className="text-[10px] text-neutral-500">
-                GSTIN: 33AAAAA0000A1Z5 • Phone: +91 98765 43210 • hello@toyque.com
+                GSTIN: 33AAAAA0000A1Z5 • Phone: +91 73388 77619 • hello@toyque.com
               </p>
             </div>
 
