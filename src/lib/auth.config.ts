@@ -16,15 +16,19 @@ export const authConfig: NextAuthConfig = {
       const isLoggedIn = !!auth?.user;
       const userRole = (auth?.user as { role?: string })?.role;
       const pathname = nextUrl.pathname;
-      const isAuthPage = pathname.startsWith("/login");
+      const isAuthPage = pathname.startsWith("/login") || pathname.startsWith("/register");
 
       if (isAuthPage) {
         if (isLoggedIn) {
           const callbackUrl = nextUrl.searchParams.get("callbackUrl");
-          if (callbackUrl && !callbackUrl.startsWith("/login")) {
+          if (
+            callbackUrl &&
+            !callbackUrl.startsWith("/login") &&
+            !callbackUrl.startsWith("/register")
+          ) {
             return Response.redirect(new URL(callbackUrl, nextUrl));
           }
-          const destination = userRole === "CUSTOMER" ? "/#about" : "/dashboard";
+          const destination = userRole === "CUSTOMER" ? "/account" : "/dashboard";
           return Response.redirect(new URL(destination, nextUrl));
         }
         return true;

@@ -38,52 +38,109 @@ model User {
   inventoryTransactions InventoryTransaction[]
   inspectedReturnItems  ReturnItem[]
   processedRefunds      PaymentRefund[]
+  customerProfile       Customer?
 
   @@index([email])
   @@map("users")
 }
 
 // ============================================================
-// 2. CUSTOMER CRM, ADDRESSES & CONSENT AUDIT
+// 2. CUSTOMER CRM, ADDRESSES, CHILDREN & CONSENT AUDIT
 // ============================================================
 
-model Customer {
-  id                   String   @id @default(cuid())
-  fullName             String   @map("full_name")
-  phone                String   @unique
-  email                String?
-  whatsappNumber       String?  @map("whatsapp_number")
-  instagramUsername    String?  @map("instagram_username")
-  transactionalOptIn   Boolean  @default(false) @map("transactional_opt_in")
-  marketingOptIn       Boolean  @default(false) @map("marketing_opt_in")
-  vipCommunityJoined   Boolean  @default(false) @map("vip_community_joined")
-  totalOrders          Int      @default(0) @map("total_orders")
-  lifetimeValue        Decimal  @default(0.00) @map("lifetime_value") @db.Decimal(12, 2)
-  createdAt            DateTime @default(now()) @map("created_at")
-  updatedAt            DateTime @updatedAt @map("updated_at")
+enum CustomerGender {
+  MALE
+  FEMALE
+  PREFER_NOT_TO_SAY
+}
 
+enum ChildGender {
+  BOY
+  GIRL
+  PREFER_NOT_TO_SAY
+}
+
+enum AddressType {
+  HOME
+  WORK
+  OTHER
+}
+
+model Customer {
+  id                   String          @id @default(cuid())
+  userId               String?         @unique @map("user_id")
+  fullName             String          @map("full_name")
+  phone                String          @unique
+  email                String?         @unique
+  gender               CustomerGender?
+  dateOfBirth          DateTime?       @map("date_of_birth")
+  isActive             Boolean         @default(true) @map("is_active")
+  emailVerifiedAt      DateTime?       @map("email_verified_at")
+  mobileVerifiedAt     DateTime?       @map("mobile_verified_at")
+  whatsappNumber       String?         @map("whatsapp_number")
+  instagramUsername    String?         @map("instagram_username")
+  transactionalOptIn   Boolean         @default(false) @map("transactional_opt_in")
+  marketingOptIn       Boolean         @default(false) @map("marketing_opt_in")
+  vipCommunityJoined   Boolean         @default(false) @map("vip_community_joined")
+  totalOrders          Int             @default(0) @map("total_orders")
+  lifetimeValue        Decimal         @default(0.00) @map("lifetime_value") @db.Decimal(12, 2)
+  createdAt            DateTime        @default(now()) @map("created_at")
+  updatedAt            DateTime        @updatedAt @map("updated_at")
+
+  user           User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
   addresses      CustomerAddress[]
+  children       CustomerChild[]
   consentHistory CustomerConsentHistory[]
   orders         Order[]
   conversations  Conversation[]
 
   @@index([phone])
+  @@index([userId])
   @@map("customers")
 }
 
+model CustomerChild {
+  id                   String       @id @default(cuid())
+  customerId           String       @map("customer_id")
+  childName            String?      @map("child_name")
+  gender               ChildGender?
+  dateOfBirth          DateTime     @map("date_of_birth")
+  parentalConsentGiven Boolean      @default(true) @map("parental_consent_given")
+  createdAt            DateTime     @default(now()) @map("created_at")
+  updatedAt            DateTime     @updatedAt @map("updated_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("customer_children")
+}
+
 model CustomerAddress {
-  id            String   @id @default(cuid())
-  customerId    String   @map("customer_id")
-  recipientName String   @map("recipient_name")
-  phone         String
-  line1         String
-  line2         String?
-  city          String
-  state         String
-  pincode       String
-  isDefault     Boolean  @default(false) @map("is_default")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @default(now()) @map("updated_at")
+  id                  String      @id @default(cuid())
+  customerId          String      @map("customer_id")
+  recipientName       String      @map("recipient_name")
+  phone               String
+  alternatePhone      String?     @map("alternate_mobile_number")
+  houseFlatNumber     String?     @map("house_flat_number")
+  buildingName        String?     @map("building_name")
+  street              String?
+  locality            String?
+  landmark            String?
+  addressInstructions String?     @map("address_instructions")
+  line1               String
+  line2               String?
+  city                String
+  district            String?
+  state               String
+  country             String      @default("India")
+  pincode             String
+  latitude            Decimal?    @db.Decimal(10, 7)
+  longitude           Decimal?    @db.Decimal(10, 7)
+  addressType         AddressType @default(HOME) @map("address_type")
+  customAddressLabel  String?     @map("custom_address_label")
+  isDefault           Boolean     @default(false) @map("is_default")
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @default(now()) @map("updated_at")
 
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 

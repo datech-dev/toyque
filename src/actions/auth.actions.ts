@@ -4,18 +4,12 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { UserRole } from "@prisma/client";
 import { requireAuth } from "@/lib/auth";
 import { logAudit } from "@/services/audit.service";
 import { strongPasswordSchema } from "@/lib/password";
 import { validateEmailWithMx } from "@/lib/email-validation";
-
-const registerSchema = z.object({
-  fullName: z.string().min(2, "Full name must be at least 2 characters"),
-  email: z.string().email("Please provide a valid email address"),
-  phone: z.string().min(10, "Phone number must be at least 10 digits"),
-  password: strongPasswordSchema,
-});
+import { registerCustomerAccount } from "@/services/customer-account.service";
+import type { CustomerRegisterInput } from "@/lib/validations/customer-account";
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
@@ -28,7 +22,15 @@ const confirmResetSchema = z.object({
   newPassword: strongPasswordSchema,
 });
 
-export type RegisterCustomerInput = z.infer<typeof registerSchema>;
+export type RegisterCustomerInput = {
+  fullName: string;
+  email: string;
+  phone?: string;
+  mobileNumber?: string;
+  password: string;
+  gender?: "MALE" | "FEMALE" | "PREFER_NOT_TO_SAY" | null;
+  dateOfBirth?: string | Date | null;
+};
 
 function hashResetCode(code: string): string {
   return crypto.createHash("sha256").update(code).digest("hex");
@@ -112,85 +114,33 @@ async function deliverResetCode(params: {
 
 export async function registerCustomerAction(input: RegisterCustomerInput) {
   try {
-    const validated = registerSchema.safeParse(input);
-    if (!validated.success) {
-      return {
-        success: false,
-        error: validated.error.issues[0]?.message || "Invalid registration data",
-      };
-    }
+    const payload: CustomerRegisterInput = {
+      fullName: input.fullName,
+      email: input.email,
+      mobileNumber: input.mobileNumber ?? input.phone ?? "",
+      password: input.password,
+      gender: input.gender ?? null,
+      dateOfBirth: input.dateOfBirth ?? null,
+    };
 
-    const { fullName, email, phone, password } = validated.data;
-    const emailCheck = await validateEmailWithMx(email);
-    if (!emailCheck.valid) {
-      return {
-        success: false,
-        error: emailCheck.error || "Please provide a valid email address with active mail servers.",
-      };
-    }
-
-    const normalizedEmail = emailCheck.normalizedEmail;
-    const cleanPhone = phone.trim().replace(/\D/g, "");
-
-    const existingUser = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
-    });
-
-    if (existingUser) {
-      return {
-        success: false,
-        error: "An account with this email already exists. Please sign in.",
-      };
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 12);
-
-    const newUser = await prisma.user.create({
-      data: {
-        email: normalizedEmail,
-        name: fullName.trim(),
-        phone: cleanPhone,
-        hashedPassword,
-        role: UserRole.CUSTOMER,
-        isActive: true,
-        tokenVersion: 1,
-      },
-    });
-
-    const existingCustomer = await prisma.customer.findUnique({
-      where: { phone: cleanPhone },
-    });
-
-    if (!existingCustomer) {
-      await prisma.customer.create({
-        data: {
-          fullName: fullName.trim(),
-          phone: cleanPhone,
-          email: normalizedEmail,
-          transactionalOptIn: true,
-          marketingOptIn: false,
-        },
-      });
-    } else if (!existingCustomer.email) {
-      await prisma.customer.update({
-        where: { id: existingCustomer.id },
-        data: { email: normalizedEmail },
-      });
-    }
+    const created = await registerCustomerAccount(payload);
 
     return {
       success: true,
       data: {
-        id: newUser.id,
-        email: newUser.email,
-        name: newUser.name,
+        id: created.id,
+        email: created.email,
+        name: created.fullName,
       },
     };
   } catch (err: unknown) {
     console.error("Customer registration error:", err);
     return {
       success: false,
-      error: "Failed to create account. Please try again.",
+      error:
+        err instanceof Error
+          ? err.message
+          : "Failed to create account. Please try again.",
     };
   }
 }

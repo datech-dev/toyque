@@ -27,6 +27,11 @@ import { toast } from "sonner";
 import { getSavedAddressesAction, createSavedAddressAction } from "@/actions/address.actions";
 import { checkPincodeServiceability, PincodeCheckResult } from "@/actions/delivery.actions";
 import { validateStorefrontCouponAction } from "@/actions/coupon.actions";
+import {
+  AddressFormModal,
+  type SavedAddressRecord,
+  type AddressFormPayload,
+} from "@/components/storefront/AddressFormModal";
 
 declare global {
   interface Window {
@@ -69,8 +74,10 @@ export default function CheckoutPage() {
   const [isMobileSummaryExpanded, setIsMobileSummaryExpanded] = useState(false);
 
   // Saved Addresses State
-  const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddressRecord[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
+  const [isAuthenticatedCustomer, setIsAuthenticatedCustomer] = useState(false);
   const [saveToAccount, setSaveToAccount] = useState(false);
   const [whatsappConsent, setWhatsappConsent] = useState(false); // Unchecked by default
   const [marketingConsent, setMarketingConsent] = useState(false); // Unchecked by default
@@ -104,8 +111,12 @@ export default function CheckoutPage() {
   useEffect(() => {
     let mounted = true;
     getSavedAddressesAction().then((res) => {
-      if (mounted && res.success && res.data && res.data.length > 0) {
-        setSavedAddresses(res.data);
+      if (!mounted) return;
+      if (res.success) {
+        setIsAuthenticatedCustomer(true);
+      }
+      if (res.success && res.data && res.data.length > 0) {
+        setSavedAddresses(res.data as SavedAddressRecord[]);
         const defaultAddr = res.data.find((a: any) => a.isDefault) || res.data[0];
         if (defaultAddr) {
           setSelectedAddressId(defaultAddr.id);
@@ -135,6 +146,19 @@ export default function CheckoutPage() {
       checkPincodeServiceability(cleanPin, subtotal).then((res) => {
         if (active) setPincodeStatus(res);
       });
+      if (!selectedAddressId) {
+        fetch(`/api/location/pincode/${cleanPin}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((json) => {
+            if (!active || !json?.success || !json?.data?.found) return;
+            setFormData((prev) => ({
+              ...prev,
+              city: prev.city || json.data.city || "",
+              state: json.data.state || prev.state,
+            }));
+          })
+          .catch(() => {});
+      }
     } else {
       Promise.resolve().then(() => {
         if (active) setPincodeStatus(null);
@@ -143,7 +167,7 @@ export default function CheckoutPage() {
     return () => {
       active = false;
     };
-  }, [formData.pincode, subtotal]);
+  }, [formData.pincode, subtotal, selectedAddressId]);
 
   const selectSavedAddress = (addr: any) => {
     setSelectedAddressId(addr.id);
@@ -564,16 +588,27 @@ export default function CheckoutPage() {
                   </span>
                   <span>Delivery Address</span>
                 </h2>
-                {savedAddresses.length > 0 && selectedAddressId && (
-                  <button
-                    type="button"
-                    onClick={handleManualAddressMode}
-                    className="text-xs font-semibold text-[#B38B45] hover:underline flex items-center gap-1"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Enter new address</span>
-                  </button>
-                )}
+                <div className="flex items-center gap-3">
+                  {isAuthenticatedCustomer && (
+                    <button
+                      type="button"
+                      onClick={() => setIsAddressModalOpen(true)}
+                      className="text-xs font-bold text-[#1E2251] bg-[#FFC93C]/35 hover:bg-[#FFC93C] px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add New Address</span>
+                    </button>
+                  )}
+                  {savedAddresses.length > 0 && selectedAddressId && (
+                    <button
+                      type="button"
+                      onClick={handleManualAddressMode}
+                      className="text-xs font-semibold text-[#B38B45] hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Enter manually</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Saved Address Cards */}
@@ -585,6 +620,12 @@ export default function CheckoutPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {savedAddresses.map((addr) => {
                       const isSelected = selectedAddressId === addr.id;
+                      const typeLabel =
+                        addr.addressType === "WORK"
+                          ? "Work"
+                          : addr.addressType === "OTHER"
+                            ? addr.customAddressLabel || "Other"
+                            : "Home";
                       return (
                         <div
                           key={addr.id}
@@ -595,17 +636,28 @@ export default function CheckoutPage() {
                               : "border-[#EAE4DC] hover:border-slate-400 bg-white"
                           }`}
                         >
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="font-bold text-[#202321] truncate">
-                              {addr.recipientName}
-                            </span>
+                          <div className="flex items-center justify-between gap-1.5 mb-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="font-bold text-[#202321] truncate">
+                                {addr.recipientName}
+                              </span>
+                              <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#EDF3FF] text-[#1E2251]">
+                                {typeLabel}
+                              </span>
+                            </div>
                             {addr.isDefault && (
-                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white border border-[#EAE4DC] text-[#B38B45]">
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#FFC93C]/40 text-[#1E2251] shrink-0">
                                 Default
                               </span>
                             )}
                           </div>
-                          <p className="text-slate-600 line-clamp-1">{addr.line1}</p>
+                          <p className="text-[11px] font-medium text-slate-700 mb-0.5">
+                            +91 {addr.mobileNumber || addr.phone}
+                          </p>
+                          <p className="text-slate-600 line-clamp-2">
+                            {addr.line1}
+                            {addr.line2 ? `, ${addr.line2}` : ""}
+                          </p>
                           <p className="text-slate-500 font-mono text-[11px] mt-0.5">
                             {addr.city}, {addr.state} - {addr.pincode}
                           </p>
@@ -1041,6 +1093,26 @@ export default function CheckoutPage() {
           </div>
         </form>
       </div>
+
+      <AddressFormModal
+        isOpen={isAddressModalOpen}
+        onClose={() => setIsAddressModalOpen(false)}
+        defaultIsDefault={savedAddresses.length === 0}
+        onSave={async (payload: AddressFormPayload) => {
+          const res = await createSavedAddressAction(payload);
+          if (res.success && res.address) {
+            const created = res.address as SavedAddressRecord;
+            toast.success("New delivery address saved and selected!");
+            setSavedAddresses((prev) => [
+              created,
+              ...prev.map((a) => (created.isDefault ? { ...a, isDefault: false } : a)),
+            ]);
+            selectSavedAddress(created);
+            return { success: true };
+          }
+          return { success: false, error: res.error || "Failed to save address." };
+        }}
+      />
     </div>
   );
 }

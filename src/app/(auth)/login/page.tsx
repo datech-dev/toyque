@@ -4,12 +4,12 @@ import { useState, Suspense } from "react";
 import Image from "next/image";
 import { signIn, getSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Loader2, ArrowRight, ShieldCheck, UserCheck, KeyRound, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, Loader2, ArrowRight, ShieldCheck, KeyRound, ArrowLeft } from "lucide-react";
 import {
-  registerCustomerAction,
   requestPasswordResetAction,
   confirmPasswordResetAction,
 } from "@/actions/auth.actions";
+import { CustomerRegistrationForm } from "@/components/auth/CustomerRegistrationForm";
 import { isStrongPassword } from "@/lib/password";
 import { PasswordStrengthChecklist } from "@/components/shared/password-strength-checklist";
 import { toast } from "sonner";
@@ -18,20 +18,14 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl");
+  const initialMode = searchParams.get("mode") === "register" ? "register" : "signin";
 
-  const [mode, setMode] = useState<"signin" | "register" | "forgot">("signin");
+  const [mode, setMode] = useState<"signin" | "register" | "forgot">(initialMode);
 
   // Sign In State
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-
-  // Register State
-  const [fullName, setFullName] = useState("");
-  const [registerPhone, setRegisterPhone] = useState("");
-  const [registerEmail, setRegisterEmail] = useState("");
-  const [registerPassword, setRegisterPassword] = useState("");
-  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
 
   // Forgot Password State
   const [resetEmail, setResetEmail] = useState("");
@@ -70,7 +64,7 @@ function LoginForm() {
         if (callbackUrl && !callbackUrl.startsWith("/login")) {
           router.push(callbackUrl);
         } else if (role === "CUSTOMER") {
-          router.push("/#about");
+          router.push("/account");
         } else {
           router.push("/dashboard");
         }
@@ -78,54 +72,6 @@ function LoginForm() {
       }
     } catch {
       setError("An unexpected error occurred. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Handle Customer Registration
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    if (!isStrongPassword(registerPassword)) {
-      setError("Please choose a strong password meeting all requirements below.");
-      return;
-    }
-    setLoading(true);
-
-    try {
-      const regResult = await registerCustomerAction({
-        fullName: fullName.trim(),
-        email: registerEmail.toLowerCase().trim(),
-        phone: registerPhone.trim(),
-        password: registerPassword,
-      });
-
-      if (!regResult.success) {
-        setError(regResult.error || "Registration failed");
-        setLoading(false);
-        return;
-      }
-
-      // Auto sign in after successful registration
-      const signinResult = await signIn("credentials", {
-        email: registerEmail.toLowerCase().trim(),
-        password: registerPassword,
-        redirect: false,
-      });
-
-      if (signinResult?.error) {
-        toast.success("Account created! Please sign in.");
-        setMode("signin");
-        setEmail(registerEmail);
-      } else {
-        toast.success("Welcome to Toyque!");
-        const destination = callbackUrl && !callbackUrl.startsWith("/login") ? callbackUrl : "/#about";
-        router.push(destination);
-        router.refresh();
-      }
-    } catch {
-      setError("Failed to create account. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -349,110 +295,10 @@ function LoginForm() {
           </form>
         ) : mode === "register" ? (
           /* ================= REGISTER FORM ================= */
-          <form onSubmit={handleRegister} className="space-y-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="fullName"
-                className="text-xs font-semibold text-[#3e2934]"
-              >
-                Full Name
-              </label>
-              <input
-                id="fullName"
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Priya Sharma"
-                required
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FAF6EE] border border-[#ebdcd0] rounded-xl focus:outline-none focus:border-[#460329] transition-colors"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="registerPhone"
-                className="text-xs font-semibold text-[#3e2934]"
-              >
-                Mobile Phone (10 digits)
-              </label>
-              <input
-                id="registerPhone"
-                type="tel"
-                value={registerPhone}
-                onChange={(e) => setRegisterPhone(e.target.value)}
-                placeholder="9876543210"
-                required
-                maxLength={10}
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FAF6EE] border border-[#ebdcd0] rounded-xl focus:outline-none focus:border-[#460329] transition-colors"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="registerEmail"
-                className="text-xs font-semibold text-[#3e2934]"
-              >
-                Email Address
-              </label>
-              <input
-                id="registerEmail"
-                type="email"
-                value={registerEmail}
-                onChange={(e) => setRegisterEmail(e.target.value)}
-                placeholder="priya@example.com"
-                required
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FAF6EE] border border-[#ebdcd0] rounded-xl focus:outline-none focus:border-[#460329] transition-colors"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="registerPassword"
-                className="text-xs font-semibold text-[#3e2934]"
-              >
-                Strong Password
-              </label>
-              <div className="relative">
-                <input
-                  id="registerPassword"
-                  type={showRegisterPassword ? "text" : "password"}
-                  value={registerPassword}
-                  onChange={(e) => setRegisterPassword(e.target.value)}
-                  placeholder="Create a strong password"
-                  required
-                  minLength={8}
-                  className="w-full px-3.5 py-2.5 pr-10 text-xs bg-[#FAF6EE] border border-[#ebdcd0] rounded-xl focus:outline-none focus:border-[#460329] transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowRegisterPassword(!showRegisterPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
-                  aria-label={showRegisterPassword ? "Hide password" : "Show password"}
-                >
-                  {showRegisterPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-              <PasswordStrengthChecklist password={registerPassword} />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 px-4 text-xs font-semibold tracking-wider uppercase text-white bg-[#460329] rounded-xl hover:bg-[#6c2348] focus:outline-none disabled:opacity-50 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Creating Account...</span>
-                </>
-              ) : (
-                <>
-                  <span>Create Account</span>
-                  <UserCheck className="w-4 h-4" />
-                </>
-              )}
-            </button>
-          </form>
+          <CustomerRegistrationForm
+            callbackUrl={callbackUrl}
+            onSwitchToSignIn={() => setMode("signin")}
+          />
         ) : (
           /* ================= FORGOT PASSWORD FORM ================= */
           <div className="space-y-4">
