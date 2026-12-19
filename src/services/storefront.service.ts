@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { parseMainMenu } from "@/lib/storefront-menu";
+import { GIFT_WRAP_FEE } from "@/lib/constants";
 import { Prisma, OrderChannel } from "@prisma/client";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { createOrder } from "./order.service";
@@ -734,6 +735,7 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
     taxAmount,
     couponCode: validatedCouponCode,
     giftWrap: Boolean(giftWrap),
+    giftWrapFee: giftWrap ? GIFT_WRAP_FEE : 0,
     giftMessage: giftMessage?.trim() || null,
     isCod,
   });

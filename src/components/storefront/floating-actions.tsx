@@ -29,30 +29,29 @@ export function FloatingActions() {
   const waHref = `https://wa.me/917338877619?text=${encodeURIComponent(waText)}`;
 
   return (
-    <>
-      {/* Bottom-left: Sunny Yellow Scroll-to-Top FAB */}
+    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-center gap-3">
+      {/* Scroll-to-Top Button above WhatsApp */}
       {showTop && (
         <button
           type="button"
           onClick={scrollToTop}
           aria-label="Scroll to top"
-          className="fixed bottom-5 left-5 z-40 w-11 h-11 rounded-full bg-[#ffc93c] hover:bg-[#f5b400] text-[#1e2251] shadow-lg flex items-center justify-center transition-transform hover:-translate-y-0.5 cursor-pointer"
+          className="w-11 h-11 rounded-full bg-[#ffc93c] hover:bg-[#f5b400] text-[#1e2251] shadow-lg flex items-center justify-center transition-transform hover:-translate-y-0.5 cursor-pointer"
         >
           <ArrowUp className="w-5 h-5 stroke-[2.5]" />
         </button>
       )}
 
-      {/* Bottom-right: WhatsApp Floating Pill */}
+      {/* WhatsApp Logo Button */}
       <a
         href={waHref}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Ask us on WhatsApp"
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#25D366] hover:bg-[#1fa86a] text-white px-4 py-2.5 shadow-lg font-bold text-xs sm:text-sm transition-transform hover:-translate-y-0.5 fk-font-heading"
+        aria-label="Chat on WhatsApp"
+        className="w-12 h-12 rounded-full bg-[#25D366] hover:bg-[#1fa86a] text-white shadow-lg flex items-center justify-center transition-transform hover:-translate-y-0.5"
       >
-        <WhatsAppIcon className="w-4 h-4 shrink-0" />
-        <span>Ask us on WhatsApp</span>
+        <WhatsAppIcon className="w-6 h-6" />
       </a>
-    </>
+    </div>
   );
 }

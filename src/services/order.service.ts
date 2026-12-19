@@ -38,6 +38,7 @@ export interface CreateOrderInput {
   taxAmount?: number;
   couponCode?: string | null;
   giftWrap?: boolean;
+  giftWrapFee?: number;
   giftMessage?: string | null;
   isCod?: boolean;
 }
@@ -75,6 +76,7 @@ export async function createOrder(input: CreateOrderInput) {
     taxAmount = 0,
     couponCode = null,
     giftWrap = false,
+    giftWrapFee = 0,
     giftMessage = null,
     isCod = false,
   } = input;
@@ -113,7 +115,11 @@ export async function createOrder(input: CreateOrderInput) {
       };
     });
 
-    const totalAmount = Math.max(0, subtotalAmount - discountAmount + shippingAmount);
+    const appliedGiftWrapFee = giftWrap ? Math.max(0, giftWrapFee) : 0;
+    const totalAmount = Math.max(
+      0,
+      subtotalAmount - discountAmount + shippingAmount + appliedGiftWrapFee
+    );
     const amountDue = totalAmount; // Immutable snapshot
     const orderNumber = await generateOrderNumber();
     const reservedUntil = !isCod ? new Date(Date.now() + 15 * 60 * 1000) : null;

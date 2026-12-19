@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/context/cart-context";
+import { FLAT_SHIPPING_FEE, FREE_SHIPPING_THRESHOLD, GIFT_WRAP_FEE } from "@/lib/constants";
 import { formatCurrency, getEffectiveUnitPrice } from "@/lib/utils";
 import {
   ShieldCheck,
@@ -202,12 +203,13 @@ export default function CheckoutPage() {
   };
 
   // Shipping & Discount Calculations (authoritative values are always recomputed server-side)
-  const freeShippingThreshold = 999;
+  const freeShippingThreshold = FREE_SHIPPING_THRESHOLD;
   const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
   const netSubtotal = Math.max(0, subtotal - discountAmount);
   const isFreeShipping = netSubtotal >= freeShippingThreshold;
-  const shippingFee = isFreeShipping || netSubtotal === 0 ? 0 : 70;
-  const total = netSubtotal + shippingFee;
+  const shippingFee = isFreeShipping || netSubtotal === 0 ? 0 : FLAT_SHIPPING_FEE;
+  const giftWrapFee = giftWrap ? GIFT_WRAP_FEE : 0;
+  const total = netSubtotal + shippingFee + giftWrapFee;
 
   const handleApplyCoupon = async () => {
     const code = couponInput.trim();
@@ -892,7 +894,7 @@ export default function CheckoutPage() {
                     className="w-4 h-4 mt-0.5 rounded text-[#202321] focus:ring-[#B38B45] border-[#EAE4DC]"
                   />
                   <label htmlFor="giftWrap" className="text-xs text-slate-700 select-none cursor-pointer font-medium">
-                    Add complimentary Toyque gift wrapping &amp; personal note
+                    Add Toyque gift wrapping &amp; personal note (+₹{GIFT_WRAP_FEE})
                   </label>
                 </div>
                 {giftWrap && (
@@ -1032,6 +1034,12 @@ export default function CheckoutPage() {
                     {shippingFee === 0 ? "FREE" : formatCurrency(shippingFee)}
                   </span>
                 </div>
+                {giftWrap && (
+                  <div className="flex justify-between">
+                    <span>Gift Wrapping &amp; Personal Note</span>
+                    <span className="font-mono text-[#202321]">{formatCurrency(giftWrapFee)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-slate-500">
                   <span>Applicable Taxes (GST)</span>
                   <span>As per product</span>

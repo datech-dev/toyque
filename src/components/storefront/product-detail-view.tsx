@@ -75,7 +75,7 @@ export function ProductDetailView({
   shippingRules = { freeThreshold: 999, standardCharge: 70, codEnabled: false },
 }: ProductDetailViewProps) {
   const router = useRouter();
-  const { addItem, openCart } = useCart();
+  const { addItem, openCart, closeCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
 
   // Images resolution
@@ -181,18 +181,22 @@ export function ProductDetailView({
 
   const handleBuyNow = () => {
     if (isOutOfStock) return;
-    addItem({
-      productId: product.id,
-      sku: currentSku,
-      name: product.name,
-      price: currentPrice,
-      salePrice: currentMrp,
-      image: images[activeImageIndex] || images[0],
-      size: currentVariant?.size || undefined,
-      color: currentVariant?.color || undefined,
-      quantity,
-      availableStock: currentStock,
-    });
+    addItem(
+      {
+        productId: product.id,
+        sku: currentSku,
+        name: product.name,
+        price: currentPrice,
+        salePrice: currentMrp,
+        image: images[activeImageIndex] || images[0],
+        size: currentVariant?.size || undefined,
+        color: currentVariant?.color || undefined,
+        quantity,
+        availableStock: currentStock,
+      },
+      { openDrawer: false }
+    );
+    closeCart();
     router.push("/checkout");
   };
 

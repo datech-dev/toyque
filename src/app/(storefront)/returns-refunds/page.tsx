@@ -1,7 +1,7 @@
 export const metadata = {
-  title: "Returns & Refunds Policy | Hi5 Toys",
+  title: "Returns & Refunds Policy | Toyque",
   description:
-    "Learn about Hi5 Toys' Returns & Refunds Policy, opening video verification, courier reimbursement, and order cancellation timelines.",
+    "Read Toyque's Returns, Refunds & Cancellation Policy, including 24-hour claim reporting, unboxing video guidelines, return shipping reimbursement, and refund timelines.",
 };
 
 export default function ReturnsRefundsPage() {
@@ -21,164 +21,146 @@ export default function ReturnsRefundsPage() {
         <div className="bg-white p-8 rounded-xl border border-[#EAE4DC] shadow-sm space-y-6 text-xs text-[#6B7280] font-light leading-relaxed">
           <section className="space-y-2">
             <p>
-              At Hi5 Toys, every order undergoes a quality check before being packed and dispatched. We take utmost care to ensure that your products reach you in good condition.
+              Every Toyque order is carefully inspected and packed before dispatch so your toys and gifts arrive safely.
             </p>
             <p>
-              However, in the rare event that a product is missing, defective, or damaged during transit, you may contact us to request a return and refund, subject to clear video verification and approval under this policy.
+              In the rare case that an item arrives damaged, defective, incorrect, or with missing pieces, you may request a return and refund in accordance with the verification steps below.
             </p>
           </section>
 
           <section className="space-y-4">
             <h2 className="font-heading text-base font-semibold text-[#1F2421]">
-              How to Report a Damaged, Defective or Missing Product
+              How to Claim a Damaged, Defective, or Missing Item
             </h2>
 
             <div className="space-y-1.5">
               <h3 className="font-semibold text-[#1F2421]">
-                Step 1 – Contact Us Within 24 Hours
+                1. Reach Out Within 24 Hours of Delivery
               </h3>
               <p>
-                Please contact our Customer Support team within 24 hours of receiving your order through:
+                Notify our support team within 24 hours of receiving your parcel via:
               </p>
               <p>
-                WhatsApp: <strong>6381067878</strong> or Through the WhatsApp support option available on our website
+                WhatsApp: <strong>6381067878</strong> or the WhatsApp support button on our website.
               </p>
             </div>
 
             <div className="space-y-1.5">
               <h3 className="font-semibold text-[#1F2421]">
-                Step 2 – Share Your Order Details
+                2. Send Your Order Details
               </h3>
               <p>
-                Please provide your Order ID and clearly explain the issue with the product along with opening video.
+                Share your Order ID, a brief description of the problem, and your parcel opening video.
               </p>
             </div>
 
             <div className="space-y-1.5">
               <h3 className="font-semibold text-[#1F2421]">
-                Step 3 – Opening Video
+                3. Continuous Unboxing Video
               </h3>
               <p>
-                For damaged, defective, missing, or incorrect-product claims, a continuous, unedited opening/unboxing video from the sealed package being opened until the product and its contents are fully shown is required wherever possible. This helps us verify the condition of the parcel and process claims efficiently.
+                To process claims for damaged, defective, missing, or wrong items, we require a single, unedited video recorded from the moment the sealed package is opened until the product and all its contents are clearly visible.
               </p>
               <p>
-                Claims without adequate evidence may require additional verification before approval.
+                Requests submitted without sufficient video proof may require extra verification before they can be approved.
               </p>
             </div>
 
             <div className="space-y-1.5">
               <h3 className="font-semibold text-[#1F2421]">
-                Step 4 – Return of the Product
+                4. Returning the Product
               </h3>
               <p>
-                We currently do not offer a pickup facility for return claims. If the return is approved, the customer will need to courier the product back to us.
+                Reverse pickup is currently unavailable. Once your return request is approved, please send the item back to us using a reliable courier service.
               </p>
               <p>
-                For eligible defective/damaged product claims, we will reimburse return courier charges up to ₹70 only as we charge the same with customer, subject to verification and submission of valid return-shipping proof.
+                For verified defective or transit-damaged claims, Toyque will reimburse return courier charges up to ₹70 (matching our standard shipping charge) upon verification of valid return-shipping proof.
               </p>
             </div>
 
             <div className="space-y-1.5">
               <h3 className="font-semibold text-[#1F2421]">
-                Step 5 – Refund
+                5. Inspection &amp; Refund Approval
               </h3>
               <p>
-                Once the returned product reaches our warehouse, it will be inspected and verified.
+                When the returned parcel arrives at our warehouse, our team will inspect and verify the item&apos;s condition.
               </p>
               <p>
-                For an approved return, the applicable refund will be processed within 2 working days after receiving and verifying the product.
-              </p>
-              <p>
-                The approval of a return or refund will depend on the nature of the issue, supporting evidence, product condition, and verification by our team.
+                Approved refunds are processed within 2 working days after receipt and verification. Final approval depends on the reported issue, supporting evidence, product condition, and quality-check review.
               </p>
             </div>
           </section>
 
           <section className="space-y-2">
             <h2 className="font-heading text-base font-semibold text-[#1F2421]">
-              Important Note Regarding Packaging Damage
+              Outer Packaging &amp; Box Condition
             </h2>
             <p>
-              Minor damage to the outer courier cover, cardboard packaging, dents, scratches, or similar transit marks on external packaging/tins, where the product itself is not damaged, will generally not be considered product damage and will not qualify for a refund.
+              Cosmetic wear on outer shipping covers, cardboard cartons, or external tins—such as minor dents, scuffs, or transit marks where the product inside remains intact—does not qualify as product damage and is not eligible for a refund.
             </p>
             <p>
-              If the product itself has been damaged, please contact us within the specified timeframe with the required evidence.
+              If the toy or product itself is damaged, please raise a claim within 24 hours with the required unboxing video.
             </p>
           </section>
 
           <section className="space-y-4">
             <h2 className="font-heading text-base font-semibold text-[#1F2421]">
-              Order Cancellation Policy
+              Order Cancellations
             </h2>
 
             <div className="space-y-1.5">
               <h3 className="font-semibold text-[#1F2421]">
-                Cancellation Before Shipment
+                Before Dispatch
               </h3>
               <p>
-                If you wish to cancel your order before it has been shipped, you may contact our Customer Support team as soon as possible.
+                If you need to cancel an order before it leaves our warehouse, please contact Customer Support as soon as possible.
               </p>
               <p>
-                If the cancellation is successfully processed before shipment, the eligible refund will be initiated within 1–3 working days of approval.
+                For cancellations completed prior to shipment, eligible refunds are initiated within 1–3 working days of approval.
               </p>
             </div>
 
             <div className="space-y-1.5">
               <h3 className="font-semibold text-[#1F2421]">
-                Cancellation After Shipment
+                After Dispatch
               </h3>
               <p>
-                Once an order has been packed, dispatched, or handed over to our courier partner, cancellation may not be possible.
+                Once an order has been packed, dispatched, or handed over to our courier partner, cancellation may no longer be possible.
               </p>
               <p>
-                If you wish to cancel an order after dispatch, please contact our Customer Support team through WhatsApp or email at{" "}
+                For assistance with post-dispatch cancellation requests, reach out via WhatsApp or email us at{" "}
                 <a
                   href="mailto:toyque@outlook.com"
                   className="text-[#1F2421] underline hover:opacity-80"
                 >
                   toyque@outlook.com
                 </a>
-                .
-              </p>
-              <p>
-                Applicable shipping/return charges may be deducted from the refund, where permitted.
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <h3 className="font-semibold text-[#1F2421]">
-                Refund Timeline for Cancelled Orders
-              </h3>
-              <p className="font-medium text-[#1F2421]">
-                Cancellation before shipment:
-              </p>
-              <p>
-                For an approved cancellation, the refund will generally be initiated within 1–3 working days after the cancellation is processed.
+                . Where applicable, shipping or return transit fees may be deducted from the refund.
               </p>
             </div>
           </section>
 
           <section className="space-y-2">
             <h2 className="font-heading text-base font-semibold text-[#1F2421]">
-              Refund Method &amp; Processing Time
+              Refund Mode &amp; Settlement Timeline
             </h2>
             <p>
-              For prepaid orders, refunds will generally be processed to the original payment method, subject to the payment gateway/bank&apos;s processing procedures.
+              Prepaid order refunds are credited back to the original payment method, subject to your payment gateway or bank&apos;s processing rules.
             </p>
             <p>
-              Once we initiate the refund, it may take approximately 2–7 business days for the amount to reflect in your account, depending on your bank, card issuer, payment gateway, or payment method.
+              After Toyque initiates a refund, it typically takes 2–7 business days for the amount to appear in your account, depending on your bank, card issuer, or payment provider.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="font-heading text-base font-semibold text-[#1F2421]">
-              Please Note
+              Additional Notes
             </h2>
             <p>
-              All return and refund requests are subject to verification. We reserve the right to decline a claim where the reported issue cannot be verified or where the claim does not meet the applicable conditions of this policy.
+              All return, cancellation, and refund claims are subject to verification. Toyque reserves the right to decline requests that cannot be verified or do not meet the criteria outlined in this policy.
             </p>
             <p>
-              Nothing in this policy is intended to limit any rights or remedies available to customers under applicable consumer protection laws.
+              Nothing in this policy restricts any statutory rights or remedies available to you under applicable consumer protection laws.
             </p>
           </section>
         </div>

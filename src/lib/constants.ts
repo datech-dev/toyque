@@ -121,6 +121,7 @@ export const DEFAULT_PRODUCT_CATEGORIES = [
 // Storefront shipping rules
 export const FREE_SHIPPING_THRESHOLD = 999;
 export const FLAT_SHIPPING_FEE = 70;
+export const GIFT_WRAP_FEE = 50;
 
 // Number sequence prefixes
 export const NUMBER_PREFIXES = {

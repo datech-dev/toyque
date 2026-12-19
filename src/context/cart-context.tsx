@@ -20,7 +20,7 @@ export interface CartItem {
 
 interface CartContextType {
   items: CartItem[];
-  addItem: (item: Omit<CartItem, "id">) => void;
+  addItem: (item: Omit<CartItem, "id">, options?: { openDrawer?: boolean }) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, delta: number) => void;
   clearCart: () => void;
@@ -72,7 +72,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, isLoaded]);
 
-  const addItem = (item: Omit<CartItem, "id">) => {
+  const addItem = (item: Omit<CartItem, "id">, options?: { openDrawer?: boolean }) => {
     const id = `${item.productId}_${item.size || "std"}_${item.color || "std"}`;
 
     setItems((prev) => {
@@ -91,7 +91,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
-    setIsCartOpen(true);
+    if (options?.openDrawer !== false) {
+      setIsCartOpen(true);
+    }
   };
 
   const removeItem = (id: string) => {
