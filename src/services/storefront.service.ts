@@ -673,7 +673,7 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
     select: {
       id: true,
       sellingPrice: true,
-      product: { select: { gstRate: true } },
+      product: { select: { gstRate: true, gstIncluded: true } },
     },
   });
   const freeThreshold = 999;
@@ -692,14 +692,18 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
     validatedCouponCode = couponResult.code;
   }
 
-  // Inclusive GST calculation across line items
+  // GST calculation across line items (respecting gstIncluded vs GST extra)
   const taxAmount = Math.round(
     resolvedItems.reduce((sum, item) => {
       const variant = resolvedVariants.find((v) => v.id === item.variantId);
       if (!variant) return sum;
       const lineTotal = Number(variant.sellingPrice) * item.quantity;
       const gstRate = Number(variant.product?.gstRate ?? 12);
-      return sum + (lineTotal * gstRate) / (100 + gstRate);
+      const isIncluded = Boolean(variant.product?.gstIncluded);
+      const itemTax = isIncluded
+        ? (lineTotal * gstRate) / (100 + gstRate)
+        : (lineTotal * gstRate) / 100;
+      return sum + itemTax;
     }, 0) * 100
   ) / 100;
 

@@ -132,6 +132,7 @@ export interface PimProductSaveInput {
   // Tax
   hsnCode?: string | null;
   gstRate?: number;
+  gstIncluded?: boolean;
   // Dynamic attributes
   dynamicAttributes?: Record<string, unknown>;
   // Variants
@@ -305,6 +306,7 @@ export async function upsertPimProduct(input: PimProductSaveInput, actorId: stri
       returnPolicyRef: input.returnPolicyRef?.trim() || null,
       hsnCode: input.hsnCode?.trim() || null,
       gstRate: input.gstRate ?? 12,
+      gstIncluded: Boolean(input.gstIncluded),
       dynamicAttributes: dynValidation.normalized as Prisma.InputJsonValue,
     };
 
@@ -646,6 +648,7 @@ export async function duplicatePimProduct(productId: string, actorId: string) {
       warrantySummary: src.warrantySummary,
       hsnCode: src.hsnCode,
       gstRate: Number(src.gstRate),
+      gstIncluded: Boolean(src.gstIncluded),
       dynamicAttributes: (src.dynamicAttributes as Record<string, unknown>) || {},
       variants: src.variants.map((v, idx) => ({
         sku: `${v.sku}-COPY-${suffix}-${idx + 1}`,

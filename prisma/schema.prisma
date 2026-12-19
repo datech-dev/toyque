@@ -281,6 +281,7 @@ model Product {
   dynamicAttributes    Json?             @map("dynamic_attributes")
   hsnCode              String?           @map("hsn_code")
   gstRate              Decimal           @default(12.00) @map("gst_rate") @db.Decimal(5, 2)
+  gstIncluded          Boolean           @default(false) @map("gst_included")
   isActive             Boolean           @default(true) @map("is_active")
   createdAt            DateTime          @default(now()) @map("created_at")
   updatedAt            DateTime          @updatedAt @map("updated_at")

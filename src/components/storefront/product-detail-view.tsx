@@ -50,6 +50,7 @@ interface ProductDetailViewProps {
     salePrice?: number | null;
     availableQuantity: number;
     gstRate?: number | null;
+    gstIncluded?: boolean;
     category?: { name: string; slug: string } | null;
     material?: string | null;
     dimensions?: string | null;
@@ -434,7 +435,13 @@ export function ProductDetailView({
                   </>
                 )}
                 <span className="text-xs text-slate-500">
-                  {product.gstRate ? `GST (${product.gstRate}%) extra` : "GST extra"}
+                  {product.gstIncluded
+                    ? product.gstRate
+                      ? `Inclusive of ${product.gstRate}% GST`
+                      : "Inclusive of all taxes"
+                    : product.gstRate
+                      ? `GST (${product.gstRate}%) extra`
+                      : "GST extra"}
                 </span>
               </div>
             </div>

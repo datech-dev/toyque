@@ -111,6 +111,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
     salePrice: minVariant?.mrp ? Number(minVariant.mrp) : null,
     availableQuantity: totalStock,
     gstRate: rawProduct.gstRate != null ? Number(rawProduct.gstRate) : null,
+    gstIncluded: Boolean(rawProduct.gstIncluded),
     category: rawProduct.category ? { name: rawProduct.category.name, slug: rawProduct.category.slug } : null,
     material: rawProduct.material,
     dimensions: rawProduct.dimensions,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCart } from "@/context/cart-context";
+import { FLAT_SHIPPING_FEE, FREE_SHIPPING_THRESHOLD } from "@/lib/constants";
 import { formatCurrency, getEffectiveUnitPrice } from "@/lib/utils";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -10,8 +11,9 @@ import Image from "next/image";
 export function CartDrawer() {
   const { items, removeItem, updateQuantity, isCartOpen, closeCart, subtotal, totalItems } = useCart();
 
-  const estimatedTax = subtotal * 0.05;
-  const total = subtotal + estimatedTax;
+  const isFreeShipping = subtotal >= FREE_SHIPPING_THRESHOLD;
+  const shippingFee = isFreeShipping || subtotal === 0 ? 0 : FLAT_SHIPPING_FEE;
+  const total = subtotal + shippingFee;
 
   return (
     <AnimatePresence>
@@ -165,12 +167,16 @@ export function CartDrawer() {
                   <span className="font-semibold text-[#202321]">{formatCurrency(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-slate-500">
-                  <span>Estimated GST (5%)</span>
-                  <span className="font-semibold text-[#202321]">{formatCurrency(estimatedTax)}</span>
+                  <span>Shipping</span>
+                  {shippingFee === 0 ? (
+                    <span className="text-emerald-700 font-bold">FREE</span>
+                  ) : (
+                    <span className="font-semibold text-[#202321]">{formatCurrency(shippingFee)}</span>
+                  )}
                 </div>
                 <div className="flex justify-between text-slate-500">
-                  <span>Shipping</span>
-                  <span className="text-emerald-600 font-bold">Complimentary</span>
+                  <span>Applicable Taxes (GST)</span>
+                  <span className="font-medium text-slate-600">As per product</span>
                 </div>
                 <div className="flex justify-between text-sm font-heading font-bold text-[#202321] pt-2 border-t border-[#EAE4DC]">
                   <span>Payable Total</span>

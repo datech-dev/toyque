@@ -245,6 +245,7 @@ export function PimProductEditor({
   // Tax
   const [hsnCode, setHsnCode] = useState(initialProduct?.hsnCode || "95030090");
   const [gstRate, setGstRate] = useState(String(initialProduct?.gstRate ?? 12));
+  const [gstIncluded, setGstIncluded] = useState(Boolean(initialProduct?.gstIncluded));
 
   // Compliance
   const [bisApplicable, setBisApplicable] = useState(
@@ -476,6 +477,7 @@ export function PimProductEditor({
         warrantySummary,
         hsnCode,
         gstRate: Number(gstRate) || 12,
+        gstIncluded,
         dynamicAttributes: dynamicValues,
         variants: variants.map((v) => ({
           ...v,
@@ -1257,243 +1259,497 @@ export function PimProductEditor({
               </button>
             </div>
             {variants.map((v, idx) => (
-              <div key={idx} className="grid grid-cols-2 md:grid-cols-6 gap-2 p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
-                <input
-                  type="text"
-                  value={v.sku}
-                  onChange={(e) => {
-                    const next = [...variants];
-                    next[idx].sku = e.target.value.toUpperCase();
-                    setVariants(next);
-                  }}
-                  placeholder="SKU *"
-                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white font-mono"
-                />
-                <input
-                  type="text"
-                  value={v.variantName}
-                  onChange={(e) => {
-                    const next = [...variants];
-                    next[idx].variantName = e.target.value;
-                    setVariants(next);
-                  }}
-                  placeholder="Variant Name *"
-                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                />
-                <input
-                  type="text"
-                  value={v.color}
-                  onChange={(e) => {
-                    const next = [...variants];
-                    next[idx].color = e.target.value;
-                    setVariants(next);
-                  }}
-                  placeholder="Colour"
-                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                />
-                <input
-                  type="text"
-                  value={v.sizeOrStyle}
-                  onChange={(e) => {
-                    const next = [...variants];
-                    next[idx].sizeOrStyle = e.target.value;
-                    setVariants(next);
-                  }}
-                  placeholder="Size / Style"
-                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                />
-                <input
-                  type="text"
-                  value={v.barcode}
-                  onChange={(e) => {
-                    const next = [...variants];
-                    next[idx].barcode = e.target.value;
-                    setVariants(next);
-                  }}
-                  placeholder="Barcode / EAN"
-                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white font-mono"
-                />
-                {variants.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
-                    className="text-red-600 text-xs font-semibold"
-                  >
-                    Remove
-                  </button>
-                )}
+              <div key={idx} className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-xs text-[#202321]">
+                    Variant #{idx + 1}: {v.variantName || v.sku || "Untitled"}
+                  </span>
+                  {variants.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
+                      className="text-red-600 hover:text-red-700 text-xs font-semibold cursor-pointer"
+                    >
+                      Remove Variant
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      SKU <span className="text-rose-600">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={v.sku}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[idx].sku = e.target.value.toUpperCase();
+                        setVariants(next);
+                      }}
+                      placeholder="e.g. TQ-TOY-023"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-white font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Variant Name <span className="text-rose-600">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={v.variantName}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[idx].variantName = e.target.value;
+                        setVariants(next);
+                      }}
+                      placeholder="e.g. Standard"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Colour
+                    </label>
+                    <input
+                      type="text"
+                      value={v.color}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[idx].color = e.target.value;
+                        setVariants(next);
+                      }}
+                      placeholder="e.g. Red"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Size / Style
+                    </label>
+                    <input
+                      type="text"
+                      value={v.sizeOrStyle}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[idx].sizeOrStyle = e.target.value;
+                        setVariants(next);
+                      }}
+                      placeholder="e.g. Medium"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Barcode / EAN
+                    </label>
+                    <input
+                      type="text"
+                      value={v.barcode}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[idx].barcode = e.target.value;
+                        setVariants(next);
+                      }}
+                      placeholder="Scan or enter barcode"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-white font-mono text-xs"
+                    />
+                  </div>
+                </div>
               </div>
             ))}
           </div>
         )}
 
         {activeTab === "pricing" && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-5">
+            {/* Tax & GST Settings */}
+            <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] space-y-4">
               <div>
-                <label className="block font-semibold mb-1">HSN Code</label>
-                <input
-                  type="text"
-                  value={hsnCode}
-                  onChange={(e) => setHsnCode(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] font-mono"
-                />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#202321]">
+                  Tax &amp; GST Configuration
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Set the HSN code, GST percentage, and whether your selling price includes or excludes GST.
+                </p>
               </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#202321] mb-1">
+                    HSN Code
+                  </label>
+                  <input
+                    type="text"
+                    value={hsnCode}
+                    onChange={(e) => setHsnCode(e.target.value)}
+                    placeholder="e.g. 95030090"
+                    className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-white font-mono text-xs"
+                  />
+                  <span className="text-[10px] text-slate-500 mt-1 block">
+                    Standard toys HSN starts with 9503
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#202321] mb-1">
+                    GST Rate (%)
+                  </label>
+                  <select
+                    value={gstRate}
+                    onChange={(e) => setGstRate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-white text-xs"
+                  >
+                    <option value="0">0% (Exempt)</option>
+                    <option value="5">5%</option>
+                    <option value="12">12% (Standard Toys)</option>
+                    <option value="18">18%</option>
+                  </select>
+                  <span className="text-[10px] text-slate-500 mt-1 block">
+                    Applied GST rate displayed on product page
+                  </span>
+                </div>
+              </div>
+
               <div>
-                <label className="block font-semibold mb-1">GST Rate (%)</label>
-                <select
-                  value={gstRate}
-                  onChange={(e) => setGstRate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
-                >
-                  <option value="0">0%</option>
-                  <option value="5">5%</option>
-                  <option value="12">12% (Standard Toys)</option>
-                  <option value="18">18%</option>
-                </select>
+                <label className="block text-xs font-semibold text-[#202321] mb-2">
+                  GST Pricing Mode
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setGstIncluded(false)}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      !gstIncluded
+                        ? "border-[#202321] bg-white ring-1 ring-[#202321] shadow-2xs"
+                        : "border-[#EAE4DC] bg-white/60 hover:border-slate-400"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-xs text-[#202321]">
+                        GST Excluded (GST Extra)
+                      </span>
+                      <span
+                        className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                          !gstIncluded ? "border-[#202321] bg-[#202321]" : "border-slate-300"
+                        }`}
+                      >
+                        {!gstIncluded && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Product page shows &ldquo;GST ({gstRate}%) extra&rdquo;.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setGstIncluded(true)}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      gstIncluded
+                        ? "border-[#202321] bg-white ring-1 ring-[#202321] shadow-2xs"
+                        : "border-[#EAE4DC] bg-white/60 hover:border-slate-400"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-xs text-[#202321]">
+                        GST Included
+                      </span>
+                      <span
+                        className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                          gstIncluded ? "border-[#202321] bg-[#202321]" : "border-slate-300"
+                        }`}
+                      >
+                        {gstIncluded && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Selling price already includes {gstRate}% GST.
+                    </p>
+                  </button>
+                </div>
               </div>
             </div>
-            {variants.map((v, idx) => {
-              const totalCost = Number(v.costPrice || 0) + Number(v.packagingCost || 0) + Number(v.shippingCost || 0);
-              const profit = Number(v.sellingPrice || 0) - totalCost;
-              const marginPct = v.sellingPrice > 0 ? ((profit / v.sellingPrice) * 100).toFixed(1) : "0.0";
-              return (
-                <div key={idx} className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] space-y-2">
-                  <div className="flex justify-between font-bold">
-                    <span>{v.sku || v.variantName}</span>
-                    {canViewFinancials && (
-                      <span className="text-emerald-700">
-                        Est. Margin: ₹{profit.toFixed(2)} ({marginPct}%)
-                      </span>
-                    )}
+
+            {/* Variant Pricing & Margin Cards */}
+            <div className="space-y-3">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#202321]">
+                  Variant Pricing &amp; Margin Breakdown
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Enter customer-facing prices on the left and your internal costs on the right to calculate estimated profit.
+                </p>
+              </div>
+
+              {variants.map((v, idx) => {
+                const totalCost =
+                  Number(v.costPrice || 0) +
+                  Number(v.packagingCost || 0) +
+                  Number(v.shippingCost || 0);
+                const effectiveSelling =
+                  Number(v.promotionalPrice || 0) > 0
+                    ? Number(v.promotionalPrice)
+                    : Number(v.sellingPrice || 0);
+                const profit = effectiveSelling - totalCost;
+                const marginPct =
+                  effectiveSelling > 0 ? ((profit / effectiveSelling) * 100).toFixed(1) : "0.0";
+
+                return (
+                  <div
+                    key={idx}
+                    className="p-4 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EAE4DC]/80">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded bg-white border border-[#EAE4DC] font-mono text-xs font-bold text-[#202321]">
+                          {v.sku || `Variant #${idx + 1}`}
+                        </span>
+                        {v.variantName && (
+                          <span className="text-xs font-medium text-slate-600">
+                            {v.variantName}
+                          </span>
+                        )}
+                      </div>
+                      {canViewFinancials && (
+                        <div className="flex items-center gap-3 text-xs">
+                          <span className="text-slate-500">
+                            Total Cost: <strong className="text-[#202321]">₹{totalCost.toFixed(2)}</strong>
+                          </span>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full font-bold border ${
+                              profit >= 0
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-rose-50 text-rose-700 border-rose-200"
+                            }`}
+                          >
+                            Est. Margin: ₹{profit.toFixed(2)} ({marginPct}%)
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#202321] mb-1">
+                          MRP (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={v.mrp}
+                          onChange={(e) => {
+                            const next = [...variants];
+                            next[idx].mrp = Number(e.target.value);
+                            setVariants(next);
+                          }}
+                          placeholder="0"
+                          className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-white text-xs font-mono"
+                        />
+                        <span className="text-[10px] text-slate-500 mt-0.5 block">
+                          Maximum Retail Price (shown crossed-out)
+                        </span>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#202321] mb-1">
+                          Selling Price (₹) <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={v.sellingPrice}
+                          onChange={(e) => {
+                            const next = [...variants];
+                            next[idx].sellingPrice = Number(e.target.value);
+                            setVariants(next);
+                          }}
+                          placeholder="0"
+                          className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-white text-xs font-mono"
+                        />
+                        <span className="text-[10px] text-slate-500 mt-0.5 block">
+                          Regular customer price
+                        </span>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#202321] mb-1">
+                          Promo / Offer Price (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={v.promotionalPrice}
+                          onChange={(e) => {
+                            const next = [...variants];
+                            next[idx].promotionalPrice = Number(e.target.value);
+                            setVariants(next);
+                          }}
+                          placeholder="0"
+                          className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-white text-xs font-mono"
+                        />
+                        <span className="text-[10px] text-slate-500 mt-0.5 block">
+                          Optional sale price (leave 0 if none)
+                        </span>
+                      </div>
+
+                      {canViewFinancials && (
+                        <>
+                          <div>
+                            <label className="block text-[11px] font-semibold text-[#202321] mb-1">
+                              Purchase Cost (₹)
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={v.costPrice}
+                              onChange={(e) => {
+                                const next = [...variants];
+                                next[idx].costPrice = Number(e.target.value);
+                                setVariants(next);
+                              }}
+                              placeholder="0"
+                              className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-white text-xs font-mono"
+                            />
+                            <span className="text-[10px] text-slate-500 mt-0.5 block">
+                              Your wholesale / supplier cost
+                            </span>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-semibold text-[#202321] mb-1">
+                              Packaging Cost (₹)
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={v.packagingCost}
+                              onChange={(e) => {
+                                const next = [...variants];
+                                next[idx].packagingCost = Number(e.target.value);
+                                setVariants(next);
+                              }}
+                              placeholder="0"
+                              className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-white text-xs font-mono"
+                            />
+                            <span className="text-[10px] text-slate-500 mt-0.5 block">
+                              Box, bubble wrap, and tape cost
+                            </span>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-semibold text-[#202321] mb-1">
+                              Shipping Cost (₹)
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={v.shippingCost}
+                              onChange={(e) => {
+                                const next = [...variants];
+                                next[idx].shippingCost = Number(e.target.value);
+                                setVariants(next);
+                              }}
+                              placeholder="0"
+                              className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-white text-xs font-mono"
+                            />
+                            <span className="text-[10px] text-slate-500 mt-0.5 block">
+                              Your courier expense per unit
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
-                    <input
-                      type="number"
-                      value={v.mrp}
-                      onChange={(e) => {
-                        const next = [...variants];
-                        next[idx].mrp = Number(e.target.value);
-                        setVariants(next);
-                      }}
-                      placeholder="MRP"
-                      className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                    />
-                    <input
-                      type="number"
-                      value={v.sellingPrice}
-                      onChange={(e) => {
-                        const next = [...variants];
-                        next[idx].sellingPrice = Number(e.target.value);
-                        setVariants(next);
-                      }}
-                      placeholder="Selling Price *"
-                      className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                    />
-                    <input
-                      type="number"
-                      value={v.promotionalPrice}
-                      onChange={(e) => {
-                        const next = [...variants];
-                        next[idx].promotionalPrice = Number(e.target.value);
-                        setVariants(next);
-                      }}
-                      placeholder="Promo Price"
-                      className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                    />
-                    {canViewFinancials && (
-                      <>
-                        <input
-                          type="number"
-                          value={v.costPrice}
-                          onChange={(e) => {
-                            const next = [...variants];
-                            next[idx].costPrice = Number(e.target.value);
-                            setVariants(next);
-                          }}
-                          placeholder="Purchase Cost"
-                          className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                        />
-                        <input
-                          type="number"
-                          value={v.packagingCost}
-                          onChange={(e) => {
-                            const next = [...variants];
-                            next[idx].packagingCost = Number(e.target.value);
-                            setVariants(next);
-                          }}
-                          placeholder="Packaging Cost"
-                          className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                        />
-                        <input
-                          type="number"
-                          value={v.shippingCost}
-                          onChange={(e) => {
-                            const next = [...variants];
-                            next[idx].shippingCost = Number(e.target.value);
-                            setVariants(next);
-                          }}
-                          placeholder="Shipping Cost"
-                          className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                        />
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         )}
 
         {activeTab === "inventory" && (
           <div className="space-y-3">
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#202321]">
+                Stock &amp; Warehouse Locations
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Manage available stock quantities, low-stock alert thresholds, and shelf locations.
+              </p>
+            </div>
             {variants.map((v, idx) => (
-              <div key={idx} className="grid grid-cols-2 md:grid-cols-5 gap-2 p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
-                <div className="font-bold self-center">{v.sku || v.variantName}</div>
-                <input
-                  type="number"
-                  value={v.availableQuantity}
-                  onChange={(e) => {
-                    const next = [...variants];
-                    next[idx].availableQuantity = Number(e.target.value);
-                    setVariants(next);
-                  }}
-                  placeholder="Available Qty"
-                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                />
-                <input
-                  type="number"
-                  value={v.reorderThreshold}
-                  onChange={(e) => {
-                    const next = [...variants];
-                    next[idx].reorderThreshold = Number(e.target.value);
-                    setVariants(next);
-                  }}
-                  placeholder="Reorder Threshold"
-                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                />
-                <input
-                  type="text"
-                  value={v.warehouseName}
-                  onChange={(e) => {
-                    const next = [...variants];
-                    next[idx].warehouseName = e.target.value;
-                    setVariants(next);
-                  }}
-                  placeholder="Warehouse"
-                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                />
-                <input
-                  type="text"
-                  value={v.binRackLocation}
-                  onChange={(e) => {
-                    const next = [...variants];
-                    next[idx].binRackLocation = e.target.value;
-                    setVariants(next);
-                  }}
-                  placeholder="Bin / Rack (e.g. A-04)"
-                  className="px-2 py-1.5 rounded border border-[#EAE4DC] bg-white"
-                />
+              <div key={idx} className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC] space-y-2.5">
+                <div className="font-bold text-xs text-[#202321]">
+                  {v.sku || v.variantName}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Available Stock Qty
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={v.availableQuantity}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[idx].availableQuantity = Number(e.target.value);
+                        setVariants(next);
+                      }}
+                      placeholder="0"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-white text-xs font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Low Stock Alert At
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={v.reorderThreshold}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[idx].reorderThreshold = Number(e.target.value);
+                        setVariants(next);
+                      }}
+                      placeholder="5"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-white text-xs font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Warehouse Name
+                    </label>
+                    <input
+                      type="text"
+                      value={v.warehouseName}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[idx].warehouseName = e.target.value;
+                        setVariants(next);
+                      }}
+                      placeholder="Main Warehouse"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Bin / Rack Location
+                    </label>
+                    <input
+                      type="text"
+                      value={v.binRackLocation}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[idx].binRackLocation = e.target.value;
+                        setVariants(next);
+                      }}
+                      placeholder="e.g. A-04"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-white text-xs font-mono"
+                    />
+                  </div>
+                </div>
               </div>
             ))}
           </div>

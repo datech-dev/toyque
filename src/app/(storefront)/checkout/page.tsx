@@ -1034,7 +1034,7 @@ export default function CheckoutPage() {
                 </div>
                 <div className="flex justify-between text-slate-500">
                   <span>Applicable Taxes (GST)</span>
-                  <span>Included in MRP</span>
+                  <span>As per product</span>
                 </div>
                 <div className="flex justify-between text-base font-heading font-bold text-[#202321] pt-3 border-t border-[#EAE4DC]">
                   <span>Total Payable</span>

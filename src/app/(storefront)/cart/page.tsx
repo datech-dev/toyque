@@ -29,7 +29,6 @@ export default function CartPage() {
   const progressPercent = Math.min(100, (subtotal / freeShippingThreshold) * 100);
 
   const shippingFee = isFreeShipping || subtotal === 0 ? 0 : FLAT_SHIPPING_FEE;
-  const estimatedTax = subtotal * 0.05; // 5% GST included
   const totalPayable = subtotal + shippingFee;
 
   if (items.length === 0) {
@@ -271,8 +270,8 @@ export default function CartPage() {
                 </div>
 
                 <div className="flex justify-between text-slate-500">
-                  <span>Applicable GST (5%)</span>
-                  <span className="font-medium text-slate-600">Included in MRP</span>
+                  <span>Applicable Taxes (GST)</span>
+                  <span className="font-medium text-slate-600">As per product</span>
                 </div>
 
                 <div className="flex justify-between text-base font-heading font-bold text-[#202321] pt-3 border-t border-[#EAE4DC]">
