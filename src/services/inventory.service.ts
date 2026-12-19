@@ -425,6 +425,80 @@ export async function intakeStock(params: {
 }
 
 /**
+ * Batch Stock Intake (Multi-Item Purchase Order Receiving)
+ * Sorts variant IDs deterministically before acquiring row locks.
+ */
+export async function intakeBatchStock(params: {
+  referenceNumber: string;
+  supplierName?: string;
+  notes?: string;
+  userId?: string;
+  items: Array<{
+    variantId: string;
+    quantity: number;
+    unitCostPrice?: number;
+  }>;
+}) {
+  const { referenceNumber, supplierName, notes, userId, items } = params;
+  if (!referenceNumber.trim()) {
+    throw new Error("PO / Reference number is required");
+  }
+  if (!items || items.length === 0) {
+    throw new Error("At least one product is required in the purchase order");
+  }
+  for (const item of items) {
+    if (item.quantity <= 0) {
+      throw new Error("All item quantities must be greater than zero");
+    }
+  }
+
+  const sorted = sortItems(items);
+  const details = [
+    supplierName?.trim() ? `Supplier: ${supplierName.trim()}` : null,
+    notes?.trim() ? notes.trim() : null,
+  ]
+    .filter(Boolean)
+    .join(" | ");
+  const reason = details
+    ? `PO receipt (${referenceNumber.trim()}) - ${details}`
+    : `Stock intake / PO receipt: ${referenceNumber.trim()}`;
+
+  return await prisma.$transaction(async (tx) => {
+    const updatedVariants = [];
+    for (const item of sorted) {
+      await tx.$queryRaw`
+        SELECT id FROM product_variants WHERE id = ${item.variantId} FOR UPDATE
+      `;
+
+      const updated = await tx.productVariant.update({
+        where: { id: item.variantId },
+        data: {
+          availableQuantity: { increment: item.quantity },
+          ...(item.unitCostPrice !== undefined && item.unitCostPrice >= 0
+            ? { costPrice: item.unitCostPrice }
+            : {}),
+        },
+      });
+
+      await tx.inventoryTransaction.create({
+        data: {
+          operationReference: referenceNumber.trim(),
+          variantId: item.variantId,
+          sourceState: InventoryState.NONE,
+          destinationState: InventoryDestinationState.AVAILABLE,
+          quantity: item.quantity,
+          reason,
+          performedById: userId ?? null,
+        },
+      });
+
+      updatedVariants.push(updated);
+    }
+    return updatedVariants;
+  });
+}
+
+/**
  * Stock Adjustment & Damaged Quarantine
  */
 export async function adjustStock(params: {
