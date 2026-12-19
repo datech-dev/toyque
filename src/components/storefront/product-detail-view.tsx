@@ -49,6 +49,7 @@ interface ProductDetailViewProps {
     price: number;
     salePrice?: number | null;
     availableQuantity: number;
+    gstRate?: number | null;
     category?: { name: string; slug: string } | null;
     material?: string | null;
     dimensions?: string | null;
@@ -70,7 +71,7 @@ export function ProductDetailView({
   product,
   relatedProducts,
   whatsappPhone = "917338877619",
-  shippingRules = { freeThreshold: 999, standardCharge: 50, codEnabled: true },
+  shippingRules = { freeThreshold: 999, standardCharge: 70, codEnabled: false },
 }: ProductDetailViewProps) {
   const router = useRouter();
   const { addItem, openCart } = useCart();
@@ -433,7 +434,7 @@ export function ProductDetailView({
                   </>
                 )}
                 <span className="text-xs text-slate-500">
-                  Inclusive of all taxes
+                  {product.gstRate ? `GST (${product.gstRate}%) extra` : "GST extra"}
                 </span>
               </div>
             </div>

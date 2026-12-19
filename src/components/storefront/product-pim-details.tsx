@@ -5,8 +5,6 @@ interface ProductPimDetailsProps {
   boxContents?: string[];
   warrantySummary?: string | null;
   isStem?: boolean;
-  countryOfOrigin?: string | null;
-  brand?: string | null;
   assemblyRequirement?: string | null;
   pieceCount?: number | null;
   dynamicSpecs: Array<{ label: string; value: string; unit?: string | null }>;
@@ -32,8 +30,6 @@ export function ProductPimDetails({
   boxContents = [],
   warrantySummary,
   isStem,
-  countryOfOrigin,
-  brand,
   assemblyRequirement,
   pieceCount,
   dynamicSpecs,
@@ -100,18 +96,6 @@ export function ProductPimDetails({
         </h2>
 
         <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-slate-600">
-          {brand && (
-            <>
-              <span className="font-medium text-slate-500">Brand</span>
-              <span className="font-semibold text-[#202321]">{brand}</span>
-            </>
-          )}
-          {countryOfOrigin && (
-            <>
-              <span className="font-medium text-slate-500">Country of Origin</span>
-              <span className="font-semibold text-[#202321]">{countryOfOrigin}</span>
-            </>
-          )}
           {pieceCount && (
             <>
               <span className="font-medium text-slate-500">Piece Count</span>

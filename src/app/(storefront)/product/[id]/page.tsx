@@ -50,7 +50,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const [relatedResult, reviewSummary, whatsappRow, phoneRow, thresholdRow, rateRow, codRow] = await Promise.all([
+  const [relatedResult, reviewSummary, whatsappRow, phoneRow, codRow] = await Promise.all([
     getStorefrontProducts({
       categorySlug: rawProduct.category.slug,
       inStockOnly: true,
@@ -59,8 +59,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
     getApprovedProductReviews(rawProduct.id),
     prisma.businessSetting.findUnique({ where: { key: "contact_whatsapp" } }),
     prisma.businessSetting.findUnique({ where: { key: "phone" } }),
-    prisma.businessSetting.findUnique({ where: { key: "free_shipping_threshold" } }),
-    prisma.businessSetting.findUnique({ where: { key: "standard_shipping_charge" } }),
     prisma.businessSetting.findUnique({ where: { key: "cod_enabled" } }),
   ]);
 
@@ -71,9 +69,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const businessWhatsappNumber = cleanWhatsapp.length === 10 ? `91${cleanWhatsapp}` : cleanWhatsapp || "917338877619";
 
   const shippingRules = {
-    freeThreshold: Number(thresholdRow?.value || 499),
-    standardCharge: Number(rateRow?.value || 50),
-    codEnabled: codRow?.value !== "false",
+    freeThreshold: 999,
+    standardCharge: 70,
+    codEnabled: false,
   };
 
   const relatedProducts = relatedResult.products
@@ -112,6 +110,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
     price: minVariant ? Number(minVariant.sellingPrice) : 0,
     salePrice: minVariant?.mrp ? Number(minVariant.mrp) : null,
     availableQuantity: totalStock,
+    gstRate: rawProduct.gstRate != null ? Number(rawProduct.gstRate) : null,
     category: rawProduct.category ? { name: rawProduct.category.name, slug: rawProduct.category.slug } : null,
     material: rawProduct.material,
     dimensions: rawProduct.dimensions,
@@ -138,10 +137,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
     image: product.primaryImage,
     description: product.description,
     sku: product.sku,
-    brand: {
-      "@type": "Brand",
-      name: rawProduct.brand || "Toyque",
-    },
     ...(reviewSummary.count > 0
       ? {
           aggregateRating: {
@@ -182,8 +177,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
             boxContents={rawProduct.boxContents || []}
             warrantySummary={rawProduct.warrantySummary}
             isStem={rawProduct.isStem}
-            countryOfOrigin={rawProduct.countryOfOrigin}
-            brand={rawProduct.brand}
             assemblyRequirement={rawProduct.assemblyRequirement}
             pieceCount={rawProduct.pieceCount}
             dynamicSpecs={(rawProduct.attributeValues || []).map((av: any) => ({

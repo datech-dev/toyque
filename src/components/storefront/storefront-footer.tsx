@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { WhatsAppIcon } from "@/components/shared/icons";
 
@@ -45,18 +44,9 @@ export function StorefrontFooter() {
           <div className="md:col-span-5 space-y-4">
             <Link
               href="/"
-              className="inline-flex items-center bg-white rounded-[12px] px-3.5 py-2 shadow-xs"
+              className="inline-block fk-font-heading text-2xl font-extrabold tracking-tight text-white hover:text-[#ffc93c] transition-colors"
             >
-              <div className="relative w-44 h-12">
-                <Image
-                  src="/images/toyque-logo.png"
-                  alt="Toyque logo"
-                  fill
-                  sizes="176px"
-                  className="object-contain object-left"
-                  unoptimized
-                />
-              </div>
+              Toyque
             </Link>
             <p className="text-sm text-white/80 leading-relaxed max-w-sm">
               Safe, joyful wooden toys, sensory puzzles, and playful gifts crafted for curious little minds across India.
@@ -65,10 +55,10 @@ export function StorefrontFooter() {
               <p>
                 Email:{" "}
                 <a
-                  href="mailto:toyque.store@gmail.com"
+                  href="mailto:toyque@outlook.com"
                   className="text-white underline hover:text-[#ffc93c]"
                 >
-                  toyque.store@gmail.com
+                  toyque@outlook.com
                 </a>
               </p>
               <p>
@@ -156,7 +146,9 @@ export function StorefrontFooter() {
 
         {/* Bottom Bar */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/70">
-          <p>&copy; {new Date().getFullYear()}, Toyque. Free delivery over ₹999.</p>
+          <p className="text-center sm:text-left">
+            &copy; {new Date().getFullYear()} Toyque. All rights reserved.
+          </p>
 
           <div className="flex items-center gap-3">
             <a

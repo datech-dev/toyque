@@ -22,12 +22,12 @@ export async function getBusinessSettings(): Promise<Record<string, string>> {
     store_name: "Toyque",
     store_tagline: "Children's Toys & Playful Gifts",
     phone: "+91 73388 77619",
-    email: "hello@toyque.com",
+    email: "toyque@outlook.com",
     free_shipping_threshold: "999",
-    flat_shipping_rate: "50",
+    flat_shipping_rate: "70",
     currency_symbol: "₹",
     order_prefix: "RA",
-    cod_enabled: "true",
+    cod_enabled: "false",
   };
 
   settingsList.forEach((s) => {

@@ -190,7 +190,7 @@ export function ToyqueBill({
               Children&apos;s Toys &amp; Playful Gifts
             </p>
             <p className="text-[9px] text-neutral-600 mt-0.5">
-              124 Express Avenue, Chennai - 600002
+              404, Uthamapalyam, Vellakovil - 638111
             </p>
             <p className="text-[8.5px] text-neutral-500">
               GSTIN: 33AAAAA0000A1Z5 • +91 73388 77619
@@ -223,10 +223,10 @@ export function ToyqueBill({
                 </div>
               </div>
               <p className="text-[10px] text-neutral-600 pt-2">
-                <strong>Retail Store:</strong> 124 Express Avenue, Mount Road, Chennai, Tamil Nadu - 600002
+                <strong>Retail Store:</strong> 404, Uthamapalyam, Vellakovil, Tamil Nadu - 638111
               </p>
               <p className="text-[10px] text-neutral-500">
-                GSTIN: 33AAAAA0000A1Z5 • Phone: +91 73388 77619 • hello@toyque.com
+                GSTIN: 33AAAAA0000A1Z5 • Phone: +91 73388 77619 • toyque@outlook.com
               </p>
             </div>
 

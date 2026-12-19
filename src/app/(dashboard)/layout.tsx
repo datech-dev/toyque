@@ -1,4 +1,5 @@
 import { auth, getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
@@ -29,10 +30,14 @@ export default async function DashboardLayout({
     role: userRecord.role || "STAFF",
   };
 
+  const notificationCount = await prisma.outboxJob
+    .count({ where: { status: "PENDING" } })
+    .catch(() => 0);
+
   return (
     <div className="h-screen flex flex-col bg-gradient-to-br from-[#FBF8F0] via-[#FAF4E7] to-[#F3EBD8] text-[#202321] overflow-hidden">
       {/* Top Bar with Brand, Search, Notifications, Profile */}
-      <Topbar user={user} />
+      <Topbar user={user} notificationCount={notificationCount} />
 
       {/* Main Workspace: Sidebar + Scrollable Viewport */}
       <div className="flex-1 flex overflow-hidden p-3 sm:p-4 lg:p-5 pb-6 gap-4 min-h-0">

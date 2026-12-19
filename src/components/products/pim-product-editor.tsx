@@ -111,7 +111,6 @@ export function PimProductEditor({
     initialProduct?.categoryId || categories[0]?.id || ""
   );
   const [subcategoryId, setSubcategoryId] = useState(initialProduct?.subcategoryId || "");
-  const [brand, setBrand] = useState(initialProduct?.brand || "Toyque");
   const [manufacturer, setManufacturer] = useState(initialProduct?.manufacturer || "");
   const [modelNumber, setModelNumber] = useState(initialProduct?.modelNumber || "");
   const [productType, setProductType] = useState<PimProductType>(
@@ -129,9 +128,6 @@ export function PimProductEditor({
   );
   const [genderSuitability, setGenderSuitability] = useState<GenderSuitability>(
     initialProduct?.genderSuitability || "UNISEX"
-  );
-  const [countryOfOrigin, setCountryOfOrigin] = useState(
-    initialProduct?.countryOfOrigin || "India"
   );
   const [status, setStatus] = useState<PimProductStatus>(
     initialProduct?.status || "DRAFT"
@@ -451,7 +447,6 @@ export function PimProductEditor({
         name,
         categoryId,
         subcategoryId: subcategoryId || null,
-        brand,
         manufacturer,
         modelNumber,
         productType,
@@ -463,7 +458,6 @@ export function PimProductEditor({
           .filter(Boolean),
         targetAgeGroup,
         genderSuitability,
-        countryOfOrigin,
         status,
         isStem,
         lengthCm: lengthCm ? Number(lengthCm) : null,
@@ -500,7 +494,6 @@ export function PimProductEditor({
           bisLicenceRef,
           verificationStatus,
           manufacturerImporter,
-          countryOfOrigin,
           ageWarning,
           chokingHazard,
           smallPartsWarning,
@@ -697,15 +690,6 @@ export function PimProductEditor({
               </select>
             </div>
             <div>
-              <label className="block font-semibold mb-1">Brand</label>
-              <input
-                type="text"
-                value={brand}
-                onChange={(e) => setBrand(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
-              />
-            </div>
-            <div>
               <label className="block font-semibold mb-1">Manufacturer / Model No.</label>
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -751,8 +735,8 @@ export function PimProductEditor({
               </div>
             </div>
             <div>
-              <label className="block font-semibold mb-1">Age Group, Gender &amp; Origin</label>
-              <div className="grid grid-cols-3 gap-2">
+              <label className="block font-semibold mb-1">Age Group &amp; Gender</label>
+              <div className="grid grid-cols-2 gap-2">
                 <select
                   value={targetAgeGroup}
                   onChange={(e) => setTargetAgeGroup(e.target.value)}
@@ -774,13 +758,6 @@ export function PimProductEditor({
                   <option value="GIRLS">Girls</option>
                   <option value="NEUTRAL">Neutral</option>
                 </select>
-                <input
-                  type="text"
-                  value={countryOfOrigin}
-                  onChange={(e) => setCountryOfOrigin(e.target.value)}
-                  placeholder="Origin"
-                  className="px-2 py-2 rounded-lg border border-[#EAE4DC] bg-[#FAF8F5]"
-                />
               </div>
             </div>
             <div className="md:col-span-2">

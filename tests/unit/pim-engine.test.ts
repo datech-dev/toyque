@@ -113,7 +113,7 @@ describe("PIM Volumetric Weight, Margin & Channel Readiness", () => {
       hasCompliance: false,
       hasShippingDims: true,
     });
-    expect(res.score).toBe(75);
+    expect(res.score).toBe(71);
     expect(res.missingFields).toEqual(["HSN Code", "Compliance & Warnings"]);
   });
 });

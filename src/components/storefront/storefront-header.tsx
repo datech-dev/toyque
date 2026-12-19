@@ -28,17 +28,6 @@ interface StorefrontHeaderProps {
   navLinks?: MainMenuItem[];
 }
 
-const SEARCH_CATEGORIES = [
-  { label: "All Categories", value: "" },
-  { label: "0–2 Years", value: "age:0-2 Years" },
-  { label: "3–5 Years", value: "age:3-5 Years" },
-  { label: "6–8 Years", value: "age:6-8 Years" },
-  { label: "9+ Years", value: "age:9+ Years" },
-  { label: "Kids' Toys", value: "cat:kids-toys" },
-  { label: "Gifts under ₹999", value: "maxPrice:999" },
-  { label: "New Arrivals", value: "sort:newest" },
-];
-
 const AGE_DROPDOWN_LINKS = [
   { label: "0–2 Years (Infants & Toddlers)", href: "/shop?age=0-2+Years" },
   { label: "3–5 Years (Preschoolers)", href: "/shop?age=3-5+Years" },
@@ -64,7 +53,6 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSearchFilter, setSelectedSearchFilter] = useState("");
   const [openDropdown, setOpenDropdown] = useState<"age" | "toys" | null>(null);
 
   // Instant Search State
@@ -122,13 +110,6 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
     e.preventDefault();
     const params = new URLSearchParams();
     if (searchQuery.trim()) params.set("search", searchQuery.trim());
-    if (selectedSearchFilter) {
-      const [key, val] = selectedSearchFilter.split(":");
-      if (key === "age") params.set("age", val);
-      if (key === "cat") params.set("category", val);
-      if (key === "maxPrice") params.set("maxPrice", val);
-      if (key === "sort") params.set("sort", val);
-    }
     setShowSearchDropdown(false);
     setIsMobileMenuOpen(false);
     router.push(`/shop${params.toString() ? `?${params.toString()}` : ""}`);
@@ -193,25 +174,12 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
             </Link>
           </div>
 
-          {/* Center: Wide Pill Search Bar with Category Dropdown + Yellow Submit */}
+          {/* Center: Wide Pill Search Bar + Yellow Submit */}
           <div ref={searchContainerRef} className="hidden md:block flex-1 max-w-2xl relative">
             <form
               onSubmit={handleSearchSubmit}
               className="flex items-center w-full rounded-[14px] border border-[#e2e5f0] bg-white overflow-hidden focus-within:border-[#1e2251] transition-colors h-11"
             >
-              <select
-                aria-label="Filter by category"
-                value={selectedSearchFilter}
-                onChange={(e) => setSelectedSearchFilter(e.target.value)}
-                className="h-full bg-[#f8f9fc] text-[#1e2251] text-xs font-bold px-3.5 border-r border-[#e2e5f0] focus:outline-none cursor-pointer shrink-0 max-w-[150px]"
-              >
-                {SEARCH_CATEGORIES.map((opt) => (
-                  <option key={opt.label} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-
               <input
                 type="text"
                 value={searchQuery}

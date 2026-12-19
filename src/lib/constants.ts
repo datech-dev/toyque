@@ -118,6 +118,10 @@ export const DEFAULT_PRODUCT_CATEGORIES = [
   "Gift Sets & Combos",
 ] as const;
 
+// Storefront shipping rules
+export const FREE_SHIPPING_THRESHOLD = 999;
+export const FLAT_SHIPPING_FEE = 70;
+
 // Number sequence prefixes
 export const NUMBER_PREFIXES = {
   ORDER: "TQ-ORD",

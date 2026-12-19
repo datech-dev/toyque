@@ -54,7 +54,7 @@ export default function ContactPage() {
                   <MapPin className="w-5 h-5 text-[#9A6B00] flex-shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-[#1F2421] block">Address:</strong>
-                    <span>Toyque Retail Hub, Chennai, Tamil Nadu — 600018</span>
+                    <span>404, Uthamapalyam, Vellakovil - 638111</span>
                   </div>
                 </div>
 
@@ -70,7 +70,7 @@ export default function ContactPage() {
                   <Mail className="w-5 h-5 text-[#9A6B00] flex-shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-[#1F2421] block">Email:</strong>
-                    <span>hello@toyque.com</span>
+                    <span>toyque@outlook.com</span>
                   </div>
                 </div>
 

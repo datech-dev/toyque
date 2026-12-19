@@ -61,9 +61,9 @@ async function main() {
     data: [
       { key: "store_name", value: "Toyque", group: "general" },
       { key: "contact_whatsapp", value: "+917338877619", group: "general" },
-      { key: "store_address", value: "Store Address Placeholder, City, State - 000000", group: "general" },
-      { key: "free_shipping_threshold", value: "499", group: "shipping" },
-      { key: "standard_shipping_charge", value: "50", group: "shipping" },
+      { key: "store_address", value: "404, Uthamapalyam, Vellakovil - 638111", group: "general" },
+      { key: "free_shipping_threshold", value: "999", group: "shipping" },
+      { key: "standard_shipping_charge", value: "70", group: "shipping" },
       { key: "currency", value: "INR", group: "general" },
     ],
   });

@@ -668,20 +668,16 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
     throw new ValidationError("No valid product variants found in order items");
   }
 
-  const [thresholdSetting, chargeSetting, resolvedVariants] = await Promise.all([
-    prisma.businessSetting.findUnique({ where: { key: "free_shipping_threshold" } }),
-    prisma.businessSetting.findUnique({ where: { key: "standard_shipping_charge" } }),
-    prisma.productVariant.findMany({
-      where: { id: { in: resolvedItems.map((i) => i.variantId) } },
-      select: {
-        id: true,
-        sellingPrice: true,
-        product: { select: { gstRate: true } },
-      },
-    }),
-  ]);
-  const freeThreshold = Number(thresholdSetting?.value ?? 999);
-  const standardCharge = Number(chargeSetting?.value ?? 50);
+  const resolvedVariants = await prisma.productVariant.findMany({
+    where: { id: { in: resolvedItems.map((i) => i.variantId) } },
+    select: {
+      id: true,
+      sellingPrice: true,
+      product: { select: { gstRate: true } },
+    },
+  });
+  const freeThreshold = 999;
+  const standardCharge = 70;
   const computedSubtotal = resolvedItems.reduce((sum, item) => {
     const variant = resolvedVariants.find((v) => v.id === item.variantId);
     return sum + (variant ? Number(variant.sellingPrice) * item.quantity : 0);
@@ -711,7 +707,11 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
   const shippingAmount =
     netSubtotal >= freeThreshold || netSubtotal === 0 ? 0 : standardCharge;
 
-  const isCod = paymentMethod === "COD";
+  if (paymentMethod === "COD") {
+    throw new ValidationError("Cash on Delivery is not available.");
+  }
+
+  const isCod = false;
   const order = await createOrder({
     channel: OrderChannel.WEBSITE_DIRECT,
     customerId: customer.id,

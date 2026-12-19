@@ -33,6 +33,7 @@ interface TopbarProps {
     email: string;
     role: string;
   } | null;
+  notificationCount?: number;
 }
 
 const mobileDrawerItems = [
@@ -51,7 +52,7 @@ const mobileDrawerItems = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function Topbar({ user }: TopbarProps) {
+export function Topbar({ user, notificationCount = 0 }: TopbarProps) {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showMobileDrawer, setShowMobileDrawer] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -127,7 +128,9 @@ export function Topbar({ user }: TopbarProps) {
           aria-label="View notifications"
         >
           <Bell className="w-4 h-4" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#B38B45] ring-2 ring-white" />
+          {notificationCount > 0 && (
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#B38B45] ring-2 ring-white" />
+          )}
         </Link>
 
         {/* User Profile Pill & Dropdown */}

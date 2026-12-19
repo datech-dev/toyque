@@ -44,7 +44,7 @@ export default function TermsPage() {
               3. Pricing & Order Confirmation
             </h2>
             <p>
-              All prices listed are in Indian Rupees (INR) and inclusive of applicable GST taxes. Orders are confirmed upon receipt of valid payment confirmation or Cash on Delivery order authorization.
+              All prices listed are in Indian Rupees (INR), with applicable GST shown per product. Orders are confirmed upon receipt of valid online payment confirmation.
             </p>
           </section>
         </div>

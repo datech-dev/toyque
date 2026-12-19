@@ -131,7 +131,7 @@ export function AccountSecurityForm({ currentUser }: AccountSecurityFormProps) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                placeholder="toyque.store@gmail.com"
+                placeholder="toyque@outlook.com"
                 className="w-full p-2.5 rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>

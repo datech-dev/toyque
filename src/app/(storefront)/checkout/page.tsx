@@ -202,11 +202,11 @@ export default function CheckoutPage() {
   };
 
   // Shipping & Discount Calculations (authoritative values are always recomputed server-side)
-  const freeShippingThreshold = 499;
+  const freeShippingThreshold = 999;
   const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
   const netSubtotal = Math.max(0, subtotal - discountAmount);
   const isFreeShipping = netSubtotal >= freeShippingThreshold;
-  const shippingFee = isFreeShipping || netSubtotal === 0 ? 0 : 50;
+  const shippingFee = isFreeShipping || netSubtotal === 0 ? 0 : 70;
   const total = netSubtotal + shippingFee;
 
   const handleApplyCoupon = async () => {
@@ -387,7 +387,7 @@ export default function CheckoutPage() {
             reject(
               new Error(
                 resp?.error?.description ||
-                  "Payment failed. Please try again or choose Cash on Delivery."
+                  "Payment failed. Please try again."
               )
             );
           });
@@ -698,7 +698,7 @@ export default function CheckoutPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-slate-700 font-semibold mb-1">
                       City *
@@ -847,7 +847,7 @@ export default function CheckoutPage() {
                 <span>Payment Method</span>
               </h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setPaymentMethod("UPI")}
@@ -878,22 +878,6 @@ export default function CheckoutPage() {
                     <Lock className="w-4 h-4 text-[#B38B45]" />
                   </div>
                   <p className="text-[10px] text-slate-500">All major Debit &amp; Credit Cards</p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("COD")}
-                  className={`p-3.5 rounded-xl border text-left transition-all flex flex-col justify-between ${
-                    paymentMethod === "COD"
-                      ? "border-[#202321] bg-[#FAF8F5] ring-1 ring-[#202321]"
-                      : "border-[#EAE4DC] bg-white hover:border-slate-400"
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="font-bold text-xs text-[#202321]">Cash on Delivery</span>
-                    <Banknote className="w-4 h-4 text-[#B38B45]" />
-                  </div>
-                  <p className="text-[10px] text-slate-500">Pay cash upon parcel delivery</p>
                 </button>
               </div>
 

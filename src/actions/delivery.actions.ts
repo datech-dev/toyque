@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { FLAT_SHIPPING_FEE, FREE_SHIPPING_THRESHOLD } from "@/lib/constants";
 
 export interface PincodeCheckResult {
   pincode: string;
@@ -35,24 +36,18 @@ export async function checkPincodeServiceability(
       isServiceable: false,
       estimatedDays: "N/A",
       deliveryDateRange: "N/A",
-      shippingFee: 50,
-      freeShippingThreshold: 499,
+      shippingFee: FLAT_SHIPPING_FEE,
+      freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
       codAvailable: false,
       limitations: "Indian postal codes must contain exactly 6 digits.",
       message: "Please enter a valid 6-digit Indian PIN code.",
     };
   }
 
-  // Load configured delivery and shipping settings
-  const [thresholdRow, rateRow, codRow] = await Promise.all([
-    prisma.businessSetting.findUnique({ where: { key: "free_shipping_threshold" } }),
-    prisma.businessSetting.findUnique({ where: { key: "standard_shipping_charge" } }),
-    prisma.businessSetting.findUnique({ where: { key: "cod_enabled" } }),
-  ]);
-
-  const freeShippingThreshold = Number(thresholdRow?.value || 499);
-  const standardCharge = Number(rateRow?.value || 50);
-  const codAvailable = codRow?.value !== "false";
+  // Load configured delivery settings
+  const freeShippingThreshold = FREE_SHIPPING_THRESHOLD;
+  const standardCharge = FLAT_SHIPPING_FEE;
+  const codAvailable = false;
 
   const shippingFee = subtotalAmount >= freeShippingThreshold ? 0 : standardCharge;
 

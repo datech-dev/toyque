@@ -73,7 +73,6 @@ export function computeChannelReadiness(params: {
     params.channel === ListingChannel.MEESHO
   ) {
     checks.push(
-      { ok: params.hasBrand, label: "Brand" },
       { ok: params.hasHsn, label: "HSN Code" },
       { ok: params.hasCompliance, label: "Compliance & Warnings" },
       { ok: params.hasShippingDims, label: "Packed Dimensions & Weight" }

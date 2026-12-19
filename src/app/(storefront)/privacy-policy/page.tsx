@@ -50,7 +50,7 @@ export default function PrivacyPolicyPage() {
               4. Contact Our Data Protection Team
             </h2>
             <p>
-              If you have any questions or wish to request data deletion, contact us at <strong>hello@toyque.com</strong>.
+              If you have any questions or wish to request data deletion, contact us at <strong>toyque@outlook.com</strong>.
             </p>
           </section>
         </div>

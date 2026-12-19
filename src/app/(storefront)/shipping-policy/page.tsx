@@ -23,7 +23,7 @@ export default function ShippingPolicyPage() {
               1. Domestic Shipping Across India
             </h2>
             <p>
-              Toyque provides <strong>complimentary standard shipping</strong> on all orders above ₹499 across India. For orders below ₹499, a nominal flat delivery charge of ₹49 is applied at checkout.
+              Toyque provides <strong>complimentary standard shipping</strong> on all orders of ₹999 or above across India. For orders below ₹999, a flat delivery charge of ₹70 is applied at checkout.
             </p>
             <p>
               We partner with India&apos;s leading courier services—including BlueDart, DTDC, and Delhivery—to guarantee safe, shock-absorbent packaging and prompt doorstep delivery.

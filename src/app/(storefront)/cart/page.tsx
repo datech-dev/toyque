@@ -16,18 +16,19 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useCart } from "@/context/cart-context";
+import { FLAT_SHIPPING_FEE, FREE_SHIPPING_THRESHOLD } from "@/lib/constants";
 import { formatCurrency, getEffectiveUnitPrice } from "@/lib/utils";
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, subtotal, totalItems } = useCart();
 
-  // Free shipping threshold rule (₹499)
-  const freeShippingThreshold = 499;
+  // Free shipping threshold rule (₹999)
+  const freeShippingThreshold = FREE_SHIPPING_THRESHOLD;
   const isFreeShipping = subtotal >= freeShippingThreshold;
   const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
   const progressPercent = Math.min(100, (subtotal / freeShippingThreshold) * 100);
 
-  const shippingFee = isFreeShipping || subtotal === 0 ? 0 : 50;
+  const shippingFee = isFreeShipping || subtotal === 0 ? 0 : FLAT_SHIPPING_FEE;
   const estimatedTax = subtotal * 0.05; // 5% GST included
   const totalPayable = subtotal + shippingFee;
 
