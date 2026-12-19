@@ -242,7 +242,10 @@ export async function processPaymentWebhook(params: {
   try {
     const order = await prisma.order.findUnique({
       where: { orderNumber },
-      include: { items: true },
+      include: {
+        items: true,
+        customer: { select: { email: true, fullName: true } },
+      },
     });
 
     if (!order) {
@@ -320,7 +323,7 @@ export async function processPaymentWebhook(params: {
         },
       });
 
-      // Enqueue Outbox notification
+      // Enqueue Outbox notifications (WhatsApp, Email, SMS)
       await tx.outboxJob.create({
         data: {
           jobType: OutboxJobType.WHATSAPP_CONFIRMATION,
@@ -328,6 +331,37 @@ export async function processPaymentWebhook(params: {
           payload: { orderNumber: order.orderNumber, phone: order.shippingPhone },
         },
       });
+
+      if (order.customer?.email) {
+        await tx.outboxJob.create({
+          data: {
+            jobType: OutboxJobType.ORDER_EMAIL_NOTIFICATION,
+            orderId: order.id,
+            payload: {
+              event: "CONFIRMATION",
+              email: order.customer.email,
+              customerName: order.customer.fullName || order.shippingName,
+              orderNumber: order.orderNumber,
+              totalAmount: Number(order.totalAmount),
+            },
+          },
+        });
+      }
+
+      if (order.shippingPhone) {
+        await tx.outboxJob.create({
+          data: {
+            jobType: OutboxJobType.ORDER_SMS_NOTIFICATION,
+            orderId: order.id,
+            payload: {
+              event: "CONFIRMATION",
+              phone: order.shippingPhone,
+              orderNumber: order.orderNumber,
+              totalAmount: Number(order.totalAmount),
+            },
+          },
+        });
+      }
 
       // Mark webhook completed
       await tx.webhookEvent.update({

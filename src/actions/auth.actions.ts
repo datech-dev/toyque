@@ -44,7 +44,7 @@ async function deliverResetCode(params: {
 }): Promise<{ delivered: boolean; channel?: "email" | "whatsapp" }> {
   // 1. Try Resend Email if configured
   const resendKey = process.env.RESEND_API_KEY?.trim();
-  const fromEmail = process.env.RESEND_FROM_EMAIL?.trim() || "Toyque <no-reply@toyque.com>";
+  const fromEmail = process.env.RESEND_FROM_EMAIL?.trim() || "Toyque <orders@toyque.in>";
   if (resendKey) {
     try {
       const res = await fetch("https://api.resend.com/emails", {

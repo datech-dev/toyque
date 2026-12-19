@@ -281,7 +281,10 @@ export async function dispatchOrder(
   return await prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({
       where: { id: orderId },
-      include: { items: true },
+      include: {
+        items: true,
+        customer: { select: { email: true, fullName: true } },
+      },
     });
 
     if (!order) {
@@ -326,7 +329,7 @@ export async function dispatchOrder(
       },
     });
 
-    // Durable Outbox notification
+    // Durable Outbox notifications (WhatsApp, Email, SMS)
     await tx.outboxJob.create({
       data: {
         jobType: OutboxJobType.WHATSAPP_DISPATCH,
@@ -339,6 +342,38 @@ export async function dispatchOrder(
         },
       },
     });
+
+    if (order.customer?.email) {
+      await tx.outboxJob.create({
+        data: {
+          jobType: OutboxJobType.ORDER_EMAIL_NOTIFICATION,
+          orderId: order.id,
+          payload: {
+            event: "DISPATCH",
+            email: order.customer.email,
+            customerName: order.customer.fullName || order.shippingName,
+            orderNumber: order.orderNumber,
+            courier: courierName,
+            trackingNumber,
+          },
+        },
+      });
+    }
+
+    if (order.shippingPhone) {
+      await tx.outboxJob.create({
+        data: {
+          jobType: OutboxJobType.ORDER_SMS_NOTIFICATION,
+          orderId: order.id,
+          payload: {
+            event: "DISPATCH",
+            phone: order.shippingPhone,
+            orderNumber: order.orderNumber,
+            trackingNumber,
+          },
+        },
+      });
+    }
 
     return updatedOrder;
   });

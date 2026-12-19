@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { OutboxJobType, OutboxJobStatus } from "@prisma/client";
 import { releaseReservedStock } from "@/services/inventory.service";
 import { whatsAppAdapter } from "@/lib/messaging/whatsapp";
+import { sendTransactionalEmail, buildOrderEmailContent } from "@/lib/messaging/email";
+import { sendTransactionalSms, buildOrderSmsText } from "@/lib/messaging/sms";
 import { executePimImportBundles } from "@/services/pim-import.service";
 
 export interface ClaimedOutboxJob {
@@ -159,6 +161,48 @@ export async function processOutboxJob(job: ClaimedOutboxJob): Promise<{ success
         const { jobId, importMode, actorId } = job.payload || {};
         if (jobId) {
           await executePimImportBundles(jobId, importMode || "UPSERT_SAFE", actorId || "system");
+        }
+        break;
+      }
+
+      case OutboxJobType.ORDER_EMAIL_NOTIFICATION: {
+        const { event = "CONFIRMATION", email, orderNumber, customerName, totalAmount, courier, trackingNumber } =
+          job.payload || {};
+        if (email) {
+          const content = buildOrderEmailContent({
+            event,
+            orderNumber: orderNumber || "",
+            customerName,
+            totalAmount,
+            courier,
+            trackingNumber,
+          });
+          const res = await sendTransactionalEmail({
+            to: email,
+            subject: content.subject,
+            html: content.html,
+          });
+          if (!res.success) {
+            throw new Error(res.error || "Order email delivery failed");
+          }
+        }
+        break;
+      }
+
+      case OutboxJobType.ORDER_SMS_NOTIFICATION: {
+        const { event = "CONFIRMATION", phone, orderNumber, totalAmount, trackingNumber } =
+          job.payload || {};
+        if (phone) {
+          const message = buildOrderSmsText({
+            event,
+            orderNumber: orderNumber || "",
+            totalAmount,
+            trackingNumber,
+          });
+          const res = await sendTransactionalSms({ phone, message });
+          if (!res.success) {
+            throw new Error(res.error || "Order SMS delivery failed");
+          }
         }
         break;
       }
