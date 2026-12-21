@@ -39,3 +39,28 @@ export const storefrontOrderSchema = z.object({
 });
 
 export type ValidatedStorefrontOrderInput = z.infer<typeof storefrontOrderSchema>;
+
+export const magicCheckoutOrderSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        variantId: z.string().trim().min(1).optional(),
+        productId: z.string().trim().min(1).optional(),
+        sku: z.string().trim().min(1).optional(),
+        quantity: z.number().int().min(1, "Quantity must be at least 1").max(50),
+      })
+    )
+    .min(1, "No products in order bag"),
+  couponCode: z.string().trim().max(40).optional().nullable(),
+  giftWrap: z.boolean().optional().default(false),
+  giftMessage: z.string().trim().max(300).optional().nullable(),
+  prefill: z
+    .object({
+      name: z.string().trim().max(120).optional(),
+      email: z.string().trim().email().optional().or(z.literal("")),
+      contact: z.string().trim().max(20).optional(),
+    })
+    .optional(),
+});
+
+export type ValidatedMagicCheckoutOrderInput = z.infer<typeof magicCheckoutOrderSchema>;

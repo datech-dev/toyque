@@ -5,6 +5,7 @@ import {
   processPaymentWebhook,
   verifyRazorpayPaymentSignature,
 } from "@/services/payment.service";
+import { hydrateMagicOrderFromRazorpay } from "@/services/magic-checkout.service";
 
 const verifySchema = z.object({
   orderNumber: z.string().trim().min(1),
@@ -75,12 +76,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Sync customer contact, shipping address, shipping fee, and coupon applied inside Magic Checkout
+    const hydrated = await hydrateMagicOrderFromRazorpay(
+      order.id,
+      razorpay_order_id
+    );
+
+    const paidAmount =
+      hydrated.paidAmountRupees !== null && hydrated.paidAmountRupees > 0
+        ? hydrated.paidAmountRupees
+        : Number(order.amountDue);
+
     const result = await processPaymentWebhook({
       provider: "RAZORPAY",
       eventId: `checkout_verify_${razorpay_payment_id}`,
       orderNumber: order.orderNumber,
       gatewayTransactionId: razorpay_payment_id,
-      paidAmount: Number(order.amountDue),
+      paidAmount,
       paidCurrency: "INR",
       rawPayload: {
         source: "checkout_verify",

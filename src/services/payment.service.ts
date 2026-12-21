@@ -10,29 +10,91 @@ import {
 import { allocateReservedStock } from "./inventory.service";
 import { ConflictError, NotFoundError, ValidationError, AuthenticationError } from "@/lib/errors";
 
+export interface RazorpayLineItem {
+  sku: string;
+  variant_id: string;
+  price: number; // in paise
+  offer_price: number; // in paise
+  quantity: number;
+  name: string;
+  tax_amount?: number; // in paise
+  description?: string;
+  image_url?: string;
+}
+
 export interface CreatePaymentIntentInput {
   orderId: string;
   provider: "RAZORPAY" | "CASHFREE" | "PHONEPE";
+  magicCheckout?: {
+    lineItemsTotalInPaise: number;
+    lineItems: RazorpayLineItem[];
+    shippingFeeInPaise?: number;
+  };
 }
 
-interface RazorpayOrderResponse {
+export interface RazorpayOrderResponse {
   id: string;
   amount: number;
+  amount_paid?: number;
+  amount_due?: number;
   currency: string;
   receipt?: string;
   status?: string;
+  shipping_fee?: number;
+  line_items_total?: number;
+  promotions?: Array<{
+    reference_id?: string;
+    code?: string;
+    type?: string;
+    value?: number;
+    value_type?: string;
+    description?: string;
+  }>;
+  customer_details?: {
+    name?: string;
+    email?: string;
+    contact?: string;
+    shipping_address?: {
+      id?: string;
+      name?: string;
+      contact?: string;
+      line1?: string;
+      line2?: string;
+      city?: string;
+      state?: string;
+      country?: string;
+      zipcode?: string;
+    };
+  };
+  notes?: Record<string, string>;
 }
 
 async function createRazorpayOrder(params: {
   amountInPaise: number;
   receipt: string;
   notes: Record<string, string>;
+  magicCheckout?: CreatePaymentIntentInput["magicCheckout"];
 }): Promise<RazorpayOrderResponse> {
   const keyId = process.env.RAZORPAY_KEY_ID?.trim();
   const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
 
   if (!keyId || !keySecret) {
     throw new ValidationError("Razorpay API credentials are not configured on the server.");
+  }
+
+  const body: Record<string, unknown> = {
+    amount: params.amountInPaise,
+    currency: "INR",
+    receipt: params.receipt,
+    notes: params.notes,
+  };
+
+  if (params.magicCheckout) {
+    body.line_items_total = params.magicCheckout.lineItemsTotalInPaise;
+    body.line_items = params.magicCheckout.lineItems;
+    if (typeof params.magicCheckout.shippingFeeInPaise === "number") {
+      body.shipping_fee = params.magicCheckout.shippingFeeInPaise;
+    }
   }
 
   const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
@@ -42,12 +104,7 @@ async function createRazorpayOrder(params: {
       Authorization: `Basic ${authHeader}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      amount: params.amountInPaise,
-      currency: "INR",
-      receipt: params.receipt,
-      notes: params.notes,
-    }),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {
@@ -57,6 +114,46 @@ async function createRazorpayOrder(params: {
   }
 
   return (await response.json()) as RazorpayOrderResponse;
+}
+
+/**
+ * Fetch authoritative order details from Razorpay Orders API
+ * (used after Magic Checkout to hydrate shipping address, phone, email, and final totals).
+ */
+export async function fetchRazorpayOrder(
+  razorpayOrderId: string
+): Promise<RazorpayOrderResponse | null> {
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+
+  if (!keyId || !keySecret || !razorpayOrderId) {
+    return null;
+  }
+
+  try {
+    const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+    const response = await fetch(
+      `https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpayOrderId)}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Basic ${authHeader}`,
+        },
+        cache: "no-store",
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "");
+      console.error("[RAZORPAY ORDER FETCH FAILED]", response.status, errorText);
+      return null;
+    }
+
+    return (await response.json()) as RazorpayOrderResponse;
+  } catch (err) {
+    console.error("[RAZORPAY ORDER FETCH ERROR]", err);
+    return null;
+  }
 }
 
 /**
@@ -101,6 +198,7 @@ export async function createPaymentIntent(input: CreatePaymentIntentInput) {
         orderId: order.id,
         orderNumber: order.orderNumber,
       },
+      magicCheckout: input.magicCheckout,
     });
     gatewayOrderId = rzpOrder.id;
     razorpayKeyId = process.env.RAZORPAY_KEY_ID?.trim();
@@ -262,8 +360,10 @@ export async function processPaymentWebhook(params: {
 
     const expectedAmount = Number(order.amountDue);
 
-    // 2. Strict Fraud Guard: Amount and Currency Mismatch
-    if (paidAmount !== expectedAmount || paidCurrency !== "INR") {
+    // 2. Strict Fraud Guard: Amount (in integer paise) and Currency Mismatch
+    const paidInPaise = Math.round(paidAmount * 100);
+    const expectedInPaise = Math.round(expectedAmount * 100);
+    if (paidInPaise !== expectedInPaise || paidCurrency !== "INR") {
       await prisma.webhookEvent.update({
         where: { id: webhookRecord.id },
         data: {
