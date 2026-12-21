@@ -194,18 +194,28 @@ export async function releaseReservedStock(
     for (const item of sorted) {
       if (item.quantity <= 0) continue;
 
-      await trx.$queryRaw`
+      const [variant] = await trx.$queryRaw<
+        { id: string; reserved_quantity: number; available_quantity: number }[]
+      >`
         SELECT id, reserved_quantity, available_quantity 
         FROM product_variants 
         WHERE id = ${item.variantId} 
         FOR UPDATE
       `;
 
+      if (!variant) continue;
+
+      const releaseQty = Math.min(
+        Math.max(0, variant.reserved_quantity),
+        item.quantity
+      );
+      if (releaseQty <= 0) continue;
+
       await trx.productVariant.update({
         where: { id: item.variantId },
         data: {
-          reservedQuantity: { decrement: item.quantity },
-          availableQuantity: { increment: item.quantity },
+          reservedQuantity: { decrement: releaseQty },
+          availableQuantity: { increment: releaseQty },
         },
       });
 
@@ -215,8 +225,8 @@ export async function releaseReservedStock(
           variantId: item.variantId,
           sourceState: InventoryState.RESERVED,
           destinationState: InventoryDestinationState.AVAILABLE,
-          quantity: item.quantity,
-          reason: "Reservation TTL expired: restored to available stock",
+          quantity: releaseQty,
+          reason: "Reservation released: restored to available stock",
         },
       });
     }

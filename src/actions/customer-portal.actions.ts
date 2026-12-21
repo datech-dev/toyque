@@ -68,16 +68,27 @@ export async function cancelCustomerOrderAction(orderId: string, reason?: string
       if (order.status === OrderStatus.PENDING_PAYMENT) {
         await releaseReservedStock(order.id, stockItems, tx);
       } else {
-        // CONFIRMED: release allocated stock back to available
-        for (const item of stockItems) {
-          await tx.$queryRaw`
-            SELECT id FROM product_variants WHERE id = ${item.variantId} FOR UPDATE
+        // CONFIRMED: release allocated stock back to available (clamped & deterministically locked)
+        const sortedItems = [...stockItems].sort((a, b) =>
+          a.variantId.localeCompare(b.variantId)
+        );
+        for (const item of sortedItems) {
+          const [variant] = await tx.$queryRaw<
+            { id: string; allocated_quantity: number }[]
+          >`
+            SELECT id, allocated_quantity FROM product_variants WHERE id = ${item.variantId} FOR UPDATE
           `;
+          if (!variant) continue;
+          const releaseQty = Math.min(
+            Math.max(0, variant.allocated_quantity),
+            item.quantity
+          );
+          if (releaseQty <= 0) continue;
           await tx.productVariant.update({
             where: { id: item.variantId },
             data: {
-              allocatedQuantity: { decrement: item.quantity },
-              availableQuantity: { increment: item.quantity },
+              allocatedQuantity: { decrement: releaseQty },
+              availableQuantity: { increment: releaseQty },
             },
           });
         }
