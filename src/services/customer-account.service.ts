@@ -86,7 +86,10 @@ export function formatSerializedAddress(addr: {
  * Resolve the Customer record owned by an authenticated User.
  * Links unlinked guest Customer records matched by phone/email or creates one if needed.
  */
-export async function resolveOrCreateCustomerForUser(userId: string) {
+export async function resolveOrCreateCustomerForUser(
+  userId: string,
+  fallbackPhone?: string
+) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { id: true, name: true, email: true, phone: true, isActive: true },
@@ -100,7 +103,9 @@ export async function resolveOrCreateCustomerForUser(userId: string) {
   });
   if (customer) return customer;
 
-  const cleanPhone = user.phone ? normalizeMobileNumber(user.phone) : "";
+  const cleanPhone =
+    (user.phone ? normalizeMobileNumber(user.phone) : "") ||
+    (fallbackPhone ? normalizeMobileNumber(fallbackPhone) : "");
   const normalizedEmail = user.email.toLowerCase().trim();
 
   customer = await prisma.customer.findFirst({
@@ -341,7 +346,7 @@ export async function updateCustomerProfile(
     throw new AuthenticationError("Account not found.");
   }
 
-  const customer = await resolveOrCreateCustomerForUser(userId);
+  const customer = await resolveOrCreateCustomerForUser(userId, mobileNumber);
 
   const [dupUserEmail, dupUserPhone, dupCustEmail, dupCustPhone] = await Promise.all([
     prisma.user.findFirst({
