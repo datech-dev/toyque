@@ -44,6 +44,7 @@ export const productSearchSchema = z.object({
   search: z.string().optional(),
   categoryId: z.string().optional(),
   targetAgeGroup: z.string().optional(),
+  status: z.enum(["all", "ACTIVE", "DRAFT", "PENDING_APPROVAL", "INACTIVE", "ARCHIVED"]).default("all"),
   stockStatus: z.enum(["all", "in_stock", "low_stock", "out_of_stock"]).default("all"),
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(100).default(20),

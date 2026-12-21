@@ -57,6 +57,7 @@ export function ProductCatalogToolbar({
     };
   }, []);
   const currentCategory = searchParams.get("categoryId") || "";
+  const currentStatus = searchParams.get("status") || "all";
   const currentStockStatus = searchParams.get("stockStatus") || "all";
   const currentSort = searchParams.get("sortBy") || "createdAt";
   const currentSortOrder = searchParams.get("sortOrder") || "desc";
@@ -104,6 +105,7 @@ export function ProductCatalogToolbar({
   const hasActiveFilters =
     Boolean(currentSearch) ||
     Boolean(currentCategory) ||
+    currentStatus !== "all" ||
     currentStockStatus !== "all" ||
     combinedSort !== "createdAt_desc";
 
@@ -174,6 +176,23 @@ export function ProductCatalogToolbar({
 
         {/* Filter Controls Row */}
         <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+          {/* Product Status Filter */}
+          <div className="relative">
+            <select
+              value={currentStatus}
+              onChange={(e) => updateFilters({ status: e.target.value })}
+              className="text-xs font-medium bg-[#FAF8F5] border border-[#EAE4DC] rounded-xl py-2 px-3 pr-7 text-[#202321] hover:bg-[#F3EBD8]/40 focus:outline-none focus:ring-1 focus:ring-[#B38B45] cursor-pointer appearance-none transition-colors"
+            >
+              <option value="all">All Status</option>
+              <option value="ACTIVE">Active</option>
+              <option value="DRAFT">Draft</option>
+              <option value="PENDING_APPROVAL">Pending Approval</option>
+              <option value="INACTIVE">Inactive</option>
+              <option value="ARCHIVED">Archived</option>
+            </select>
+            <SlidersHorizontal className="w-3 h-3 text-[#888] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+
           {/* Stock Status Filter */}
           <div className="relative">
             <select

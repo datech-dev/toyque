@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
+import { PimProductStatus, Prisma } from "@prisma/client";
 import {
   ProductCreateInput,
   ProductUpdateInput,
@@ -45,20 +45,37 @@ export async function createCategory(name: string, description?: string) {
   });
 }
 
-export async function getProducts(query: Partial<ProductSearchInput> = {}) {
+export async function getProducts(
+  query: Partial<ProductSearchInput> & { includeNonActive?: boolean } = {}
+) {
   const {
     search,
     categoryId,
     targetAgeGroup,
+    status = "all",
     stockStatus = "all",
+    includeNonActive = false,
     page = 1,
     pageSize = 20,
     sortBy = "createdAt",
     sortOrder = "desc",
   } = query;
 
+  const baseVisibilityWhere: Prisma.ProductWhereInput =
+    status && status !== "all"
+      ? {
+          status: status as PimProductStatus,
+          ...(status === "ARCHIVED" ? {} : { deletedAt: null }),
+        }
+      : includeNonActive
+        ? {
+            deletedAt: null,
+            status: { not: PimProductStatus.ARCHIVED },
+          }
+        : ACTIVE_MASTER_PRODUCT_WHERE;
+
   const where: Prisma.ProductWhereInput = {
-    ...ACTIVE_MASTER_PRODUCT_WHERE,
+    ...baseVisibilityWhere,
     ...(categoryId ? { categoryId } : {}),
     ...(targetAgeGroup ? { targetAgeGroup: { contains: targetAgeGroup, mode: "insensitive" } } : {}),
   };

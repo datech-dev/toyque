@@ -15,6 +15,7 @@ export interface ProductWithDetails {
   id: string;
   name: string;
   slug: string;
+  status?: string;
   targetAgeGroup?: string | null;
   material?: string | null;
   category: { id: string; name: string };
@@ -281,9 +282,24 @@ export function ProductGrid({
                           >
                             {product.name}
                           </Link>
-                          <span className="text-[11px] text-[#888] font-mono truncate block">
-                            ID: {product.id.slice(-6).toUpperCase()}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-[#888] font-mono truncate block">
+                              ID: {product.id.slice(-6).toUpperCase()}
+                            </span>
+                            {product.status && product.status !== "ACTIVE" && (
+                              <span
+                                className={`inline-block text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${
+                                  product.status === "DRAFT"
+                                    ? "bg-amber-50 text-amber-700 border-amber-200"
+                                    : product.status === "PENDING_APPROVAL"
+                                      ? "bg-blue-50 text-blue-700 border-blue-200"
+                                      : "bg-stone-100 text-stone-600 border-stone-200"
+                                }`}
+                              >
+                                {product.status.replace(/_/g, " ")}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -460,7 +476,20 @@ export function ProductGrid({
                 )}
 
                 {/* Single Compact Stock Badge Top-Right */}
-                <div className="absolute top-2 right-2 pointer-events-none">
+                <div className="absolute top-2 right-2 pointer-events-none flex flex-col items-end gap-1">
+                  {product.status && product.status !== "ACTIVE" && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider shadow-2xs ${
+                        product.status === "DRAFT"
+                          ? "bg-amber-500 text-white"
+                          : product.status === "PENDING_APPROVAL"
+                            ? "bg-blue-600 text-white"
+                            : "bg-stone-600 text-white"
+                      }`}
+                    >
+                      {product.status.replace(/_/g, " ")}
+                    </span>
+                  )}
                   {totalStock === 0 ? (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-600 text-white shadow-2xs">
                       Out of stock

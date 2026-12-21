@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { PERMISSIONS, hasPermission, PermissionCode } from "@/lib/permissions";
-import { UserRole } from "@prisma/client";
+import { PimProductStatus, UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getProducts, getCategories } from "@/services/product.service";
 import { ProductGrid, ProductWithDetails } from "@/components/products/product-grid";
@@ -16,6 +16,7 @@ interface ProductsPageProps {
     search?: string;
     categoryId?: string;
     targetAgeGroup?: string;
+    status?: "all" | "ACTIVE" | "DRAFT" | "PENDING_APPROVAL" | "INACTIVE" | "ARCHIVED";
     stockStatus?: "all" | "in_stock" | "low_stock" | "out_of_stock";
     sortBy?: "name" | "createdAt";
     sortOrder?: "asc" | "desc";
@@ -44,14 +45,21 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
       search: params.search,
       categoryId: params.categoryId,
       targetAgeGroup: params.targetAgeGroup,
+      status: params.status || "all",
       stockStatus: params.stockStatus || "all",
+      includeNonActive: true,
       sortBy: params.sortBy || "createdAt",
       sortOrder: params.sortOrder || "desc",
       page,
       pageSize,
     }),
     getCategories(),
-    prisma.product.count({ where: { isActive: true } }),
+    prisma.product.count({
+      where: {
+        deletedAt: null,
+        status: { not: PimProductStatus.ARCHIVED },
+      },
+    }),
   ]);
 
   // Helper to construct pagination URLs while preserving current filters
@@ -60,6 +68,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     if (params.search) q.set("search", params.search);
     if (params.categoryId) q.set("categoryId", params.categoryId);
     if (params.targetAgeGroup) q.set("targetAgeGroup", params.targetAgeGroup);
+    if (params.status && params.status !== "all") q.set("status", params.status);
     if (params.stockStatus && params.stockStatus !== "all") q.set("stockStatus", params.stockStatus);
     if (params.sortBy) q.set("sortBy", params.sortBy);
     if (params.sortOrder) q.set("sortOrder", params.sortOrder);
