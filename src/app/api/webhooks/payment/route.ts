@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import {
   processPaymentWebhook,
   verifyWebhookSignature,
 } from "@/services/payment.service";
-import { hydrateMagicOrderFromRazorpay } from "@/services/magic-checkout.service";
 
 /**
  * Payment Gateway Webhook Endpoint (Razorpay / Cashfree / PhonePe)
@@ -69,20 +67,6 @@ export async function POST(request: NextRequest) {
         { error: "Missing orderNumber in webhook payload" },
         { status: 400 }
       );
-    }
-
-    // If Razorpay Magic Checkout webhook includes an order_id, hydrate address/coupon/shipping first
-    const razorpayOrderId = String(
-      paymentEntity?.order_id || payload?.payload?.order?.entity?.id || ""
-    ).trim();
-    if (provider === "RAZORPAY" && razorpayOrderId) {
-      const orderRecord = await prisma.order.findUnique({
-        where: { orderNumber },
-        select: { id: true },
-      });
-      if (orderRecord) {
-        await hydrateMagicOrderFromRazorpay(orderRecord.id, razorpayOrderId);
-      }
     }
 
     const result = await processPaymentWebhook({
