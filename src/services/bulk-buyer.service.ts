@@ -371,7 +371,8 @@ export async function getBulkWhatsAppNumber(): Promise<string> {
   });
 
   const raw = setting?.value?.replace(/\D/g, "") || "";
-  if (raw.length >= 10) {
+  const isPlaceholder = raw.length === 0 || /^(91)?0+$/.test(raw);
+  if (!isPlaceholder && raw.length >= 10) {
     return raw.length === 10 ? `91${raw}` : raw;
   }
   return "917338877619";
