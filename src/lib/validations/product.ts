@@ -9,8 +9,6 @@ export const productVariantSchema = z.object({
   packCount: z.coerce.number().int().positive().default(1),
   costPrice: z.coerce.number().min(0, "Cost price must be non-negative").default(0),
   sellingPrice: z.coerce.number().min(0, "Selling price must be non-negative").default(0),
-  bulkPrice: z.coerce.number().min(0, "Bulk price must be non-negative").optional().nullable(),
-  bulkMoq: z.coerce.number().int().positive("MOQ must be at least 1").default(10),
   mrp: z.coerce.number().min(0).optional().nullable(),
   barcode: z.string().optional().nullable(),
   availableQuantity: z.coerce.number().int().min(0).default(0),

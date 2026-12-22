@@ -50,6 +50,7 @@ export const authConfig: NextAuthConfig = {
         "/inbox",
         "/customers",
         "/products",
+        "/bulk-catalog",
         "/orders",
         "/inventory",
         "/barcode-labels",

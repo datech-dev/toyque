@@ -208,8 +208,6 @@ export function ProductForm({
       packCount: 1,
       costPrice: 100,
       sellingPrice: 199,
-      bulkPrice: null,
-      bulkMoq: 10,
       mrp: 299,
       barcode: nextSku,
       availableQuantity: 10,

@@ -11,19 +11,18 @@ import {
   Trash2,
   Check,
   ShieldCheck,
-  Sparkles,
   ShoppingBag,
   X,
+  Clock,
 } from "lucide-react";
 import type {
-  BulkCatalogProduct,
+  BulkCatalogItem,
   BulkCatalogCategory,
-  BulkCatalogVariant,
 } from "@/services/bulk-buyer.service";
 import { formatCurrency } from "@/lib/utils";
 
 interface BulkCatalogClientProps {
-  products: BulkCatalogProduct[];
+  products: BulkCatalogItem[];
   categories: BulkCatalogCategory[];
   whatsappNumber: string;
   customerName: string | null;
@@ -31,13 +30,11 @@ interface BulkCatalogClientProps {
 }
 
 interface QuoteItem {
-  productId: string;
-  productName: string;
-  variantId: string;
-  variantName: string;
-  sku: string;
-  bulkPrice: string | null;
-  sellingPrice: string;
+  id: string;
+  code: string | null;
+  name: string;
+  packSize: string | null;
+  bulkPrice: string;
   moq: number;
   qty: number;
 }
@@ -51,9 +48,7 @@ export function BulkCatalogClient({
 }: BulkCatalogClientProps) {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [inStockOnly, setInStockOnly] = useState(false);
-  const [bulkPricedOnly, setBulkPricedOnly] = useState(false);
-  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [availableOnly, setAvailableOnly] = useState(false);
   const [quoteItems, setQuoteItems] = useState<Record<string, QuoteItem>>({});
   const [isTrayOpen, setIsTrayOpen] = useState(false);
   const [eventNote, setEventNote] = useState("");
@@ -61,135 +56,115 @@ export function BulkCatalogClient({
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
-      if (selectedCategory !== "all" && p.categorySlug !== selectedCategory) {
+      if (selectedCategory !== "all" && p.category !== selectedCategory) {
         return false;
       }
-      if (inStockOnly && !p.variants.some((v) => v.availableQuantity > 0)) {
-        return false;
-      }
-      if (bulkPricedOnly && !p.variants.some((v) => v.bulkPrice !== null)) {
+      if (availableOnly && !p.isAvailable) {
         return false;
       }
       if (!q) return true;
-      const inProduct =
+      return (
         p.name.toLowerCase().includes(q) ||
-        p.categoryName.toLowerCase().includes(q) ||
-        (p.targetAgeGroup && p.targetAgeGroup.toLowerCase().includes(q));
-      const inVariants = p.variants.some(
-        (v) =>
-          v.sku.toLowerCase().includes(q) ||
-          v.variantName.toLowerCase().includes(q) ||
-          (v.color && v.color.toLowerCase().includes(q))
+        p.category.toLowerCase().includes(q) ||
+        (p.code && p.code.toLowerCase().includes(q)) ||
+        (p.targetAgeGroup && p.targetAgeGroup.toLowerCase().includes(q)) ||
+        (p.description && p.description.toLowerCase().includes(q))
       );
-      return inProduct || inVariants;
     });
-  }, [products, search, selectedCategory, inStockOnly, bulkPricedOnly]);
+  }, [products, search, selectedCategory, availableOnly]);
 
   const quoteList = useMemo(() => Object.values(quoteItems), [quoteItems]);
   const totalQuoteUnits = useMemo(
     () => quoteList.reduce((sum, item) => sum + item.qty, 0),
     [quoteList]
   );
-  const estimatedQuoteTotal = useMemo(() => {
-    return quoteList.reduce((sum, item) => {
-      if (item.bulkPrice === null) return sum;
-      return sum + Number(item.bulkPrice) * item.qty;
-    }, 0);
-  }, [quoteList]);
-  const hasUnpricedItems = useMemo(
-    () => quoteList.some((item) => item.bulkPrice === null),
+  const estimatedQuoteTotal = useMemo(
+    () =>
+      quoteList.reduce(
+        (sum, item) => sum + Number(item.bulkPrice) * item.qty,
+        0
+      ),
     [quoteList]
   );
 
-  function getActiveVariant(product: BulkCatalogProduct): BulkCatalogVariant {
-    const chosenId = selectedVariants[product.id];
-    return product.variants.find((v) => v.id === chosenId) || product.variants[0];
-  }
-
-  function addToQuote(product: BulkCatalogProduct, variant: BulkCatalogVariant) {
+  function addToQuote(item: BulkCatalogItem) {
     setQuoteItems((prev) => {
-      const existing = prev[variant.id];
-      const nextQty = existing ? existing.qty + variant.bulkMoq : variant.bulkMoq;
+      const existing = prev[item.id];
+      const nextQty = existing ? existing.qty + item.moq : item.moq;
       return {
         ...prev,
-        [variant.id]: {
-          productId: product.id,
-          productName: product.name,
-          variantId: variant.id,
-          variantName: variant.variantName,
-          sku: variant.sku,
-          bulkPrice: variant.bulkPrice,
-          sellingPrice: variant.sellingPrice,
-          moq: variant.bulkMoq,
+        [item.id]: {
+          id: item.id,
+          code: item.code,
+          name: item.name,
+          packSize: item.packSize,
+          bulkPrice: item.bulkPrice,
+          moq: item.moq,
           qty: nextQty,
         },
       };
     });
   }
 
-  function updateQuoteQty(variantId: string, nextQty: number) {
+  function updateQuoteQty(id: string, nextQty: number) {
     setQuoteItems((prev) => {
-      const item = prev[variantId];
-      if (!item) return prev;
+      const existing = prev[id];
+      if (!existing) return prev;
       if (nextQty <= 0) {
         const copy = { ...prev };
-        delete copy[variantId];
+        delete copy[id];
         return copy;
       }
       return {
         ...prev,
-        [variantId]: { ...item, qty: nextQty },
+        [id]: { ...existing, qty: nextQty },
       };
     });
   }
 
-  function removeQuoteItem(variantId: string) {
+  function removeQuoteItem(id: string) {
     setQuoteItems((prev) => {
       const copy = { ...prev };
-      delete copy[variantId];
+      delete copy[id];
       return copy;
     });
   }
 
-  function buildSingleItemWhatsAppUrl(product: BulkCatalogProduct, variant: BulkCatalogVariant) {
-    const priceLine =
-      variant.bulkPrice !== null
-        ? `Bulk Price: ₹${variant.bulkPrice}/pc`
-        : `Regular Price: ₹${variant.sellingPrice}/pc (Please share bulk quote)`;
+  function buildSingleItemWhatsAppUrl(item: BulkCatalogItem) {
     const lines = [
       `Hi, I'm interested in a bulk / return gift order.`,
       customerName ? `Account: ${customerName}` : null,
       ``,
-      `Product: ${product.name}`,
-      `Variant: ${variant.variantName}`,
-      `SKU: ${variant.sku}`,
-      `MOQ / Qty Needed: ${variant.bulkMoq}+ pcs`,
-      priceLine,
-      `Available Stock: ${variant.availableQuantity} pcs`,
+      `Product: ${item.name}`,
+      item.code ? `Code: ${item.code}` : null,
+      item.packSize ? `Pack: ${item.packSize}` : null,
+      `MOQ / Qty Needed: ${item.moq}+ pcs`,
+      `Bulk Price: ₹${item.bulkPrice}/pc`,
+      `Lead Time: ${item.leadTimeLabel || `${item.leadTimeDays} days`}`,
     ].filter(Boolean);
-    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
+    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+      lines.join("\n")
+    )}`;
   }
 
   function buildBulkQuoteWhatsAppUrl() {
-    const lines: string[] = [
+    const lines = [
       `Hi! I'd like to request a bulk / return gift quote:`,
       customerName ? `Account: ${customerName}` : "",
-      eventNote.trim() ? `Note / Event Date: ${eventNote.trim()}` : "",
+      eventNote.trim() ? `Event / Delivery Note: ${eventNote.trim()}` : "",
       "",
       ...quoteList.map((item, idx) => {
-        const priceInfo =
-          item.bulkPrice !== null
-            ? `₹${item.bulkPrice}/pc (Est. ₹${(Number(item.bulkPrice) * item.qty).toFixed(2)})`
-            : `Quote requested`;
-        return `${idx + 1}. ${item.productName} (${item.variantName}) | SKU: ${item.sku} | Qty: ${item.qty} | ${priceInfo}`;
+        const lineTotal = (Number(item.bulkPrice) * item.qty).toFixed(2);
+        const codePart = item.code ? ` | Code: ${item.code}` : "";
+        return `${idx + 1}. ${item.name}${codePart} | Qty: ${item.qty} | ₹${item.bulkPrice}/pc (Est. ₹${lineTotal})`;
       }),
       "",
       `Total Items: ${quoteList.length} | Total Units: ${totalQuoteUnits}`,
-      hasUnpricedItems
-        ? `Estimated Total (priced items only): ₹${estimatedQuoteTotal.toFixed(2)}`
-        : `Estimated Total: ₹${estimatedQuoteTotal.toFixed(2)}`,
-    ].filter((line) => line !== "");
-    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
+      `Estimated Total: ₹${estimatedQuoteTotal.toFixed(2)}`,
+    ].filter((l) => l !== "");
+    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+      lines.join("\n")
+    )}`;
   }
 
   return (
@@ -210,10 +185,10 @@ export function BulkCatalogClient({
                 )}
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                Wholesale &amp; Return Gift Catalogue
+                Return Gifts &amp; Wholesale Catalogue
               </h1>
               <p className="text-sm text-white/80 mt-1.5 max-w-2xl">
-                Exclusive bulk pricing, minimum order quantities (MOQ), and live warehouse stock for approved return gift partners. Add items to your quote list and send directly on WhatsApp.
+                Curated bulk-only pricing with MOQ and dispatch lead times for approved return gift partners. Add items to your quote list and send directly on WhatsApp.
               </p>
             </div>
 
@@ -249,7 +224,7 @@ export function BulkCatalogClient({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by product name, SKU, color, or category..."
+              placeholder="Search by product name, code, category, or age group..."
               className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-[#E2E5F0] bg-[#EDF3FF]/25 text-[#1E2251] placeholder:text-[#4A4F78]/70 focus:outline-none focus:ring-2 focus:ring-[#FFC93C]"
             />
           </div>
@@ -258,25 +233,15 @@ export function BulkCatalogClient({
             <label className="inline-flex items-center gap-2 cursor-pointer px-3 py-2 rounded-xl border border-[#E2E5F0] bg-[#EDF3FF]/25 hover:bg-[#EDF3FF]/50 transition-colors">
               <input
                 type="checkbox"
-                checked={inStockOnly}
-                onChange={(e) => setInStockOnly(e.target.checked)}
+                checked={availableOnly}
+                onChange={(e) => setAvailableOnly(e.target.checked)}
                 className="rounded border-[#E2E5F0] text-[#1E2251] focus:ring-[#FFC93C]"
               />
-              <span>In Stock Only</span>
-            </label>
-
-            <label className="inline-flex items-center gap-2 cursor-pointer px-3 py-2 rounded-xl border border-[#E2E5F0] bg-[#EDF3FF]/25 hover:bg-[#EDF3FF]/50 transition-colors">
-              <input
-                type="checkbox"
-                checked={bulkPricedOnly}
-                onChange={(e) => setBulkPricedOnly(e.target.checked)}
-                className="rounded border-[#E2E5F0] text-[#1E2251] focus:ring-[#FFC93C]"
-              />
-              <span>Bulk Priced Only</span>
+              <span>Available Only</span>
             </label>
 
             <span className="text-[#4A4F78] px-2">
-              {filteredProducts.length} product{filteredProducts.length === 1 ? "" : "s"}
+              {filteredProducts.length} item{filteredProducts.length === 1 ? "" : "s"}
             </span>
           </div>
         </div>
@@ -297,11 +262,11 @@ export function BulkCatalogClient({
             </button>
             {categories.map((cat) => (
               <button
-                key={cat.id}
+                key={cat.name}
                 type="button"
-                onClick={() => setSelectedCategory(cat.slug)}
+                onClick={() => setSelectedCategory(cat.name)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-colors ${
-                  selectedCategory === cat.slug
+                  selectedCategory === cat.name
                     ? "bg-[#1E2251] text-white border-[#1E2251]"
                     : "bg-white text-[#1E2251] border-[#E2E5F0] hover:bg-[#EDF3FF]"
                 }`}
@@ -317,49 +282,57 @@ export function BulkCatalogClient({
           <div className="bg-white rounded-2xl border border-[#E2E5F0] p-12 text-center shadow-xs">
             <Package className="w-10 h-10 text-[#4A4F78]/60 mx-auto mb-3" />
             <h2 className="text-base font-extrabold text-[#1E2251]">
-              No matching products found
+              {products.length === 0
+                ? "Bulk catalogue is being updated"
+                : "No matching items found"}
             </h2>
-            <p className="text-xs text-[#4A4F78] mt-1">
-              Try adjusting your search or clearing the category and stock filters.
+            <p className="text-xs text-[#4A4F78] mt-1 max-w-md mx-auto">
+              {products.length === 0
+                ? "New return gift items are added regularly. Reach out on WhatsApp for our latest wholesale price list."
+                : "Try adjusting your search or clearing the category filter."}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearch("");
-                setSelectedCategory("all");
-                setInStockOnly(false);
-                setBulkPricedOnly(false);
-              }}
-              className="mt-4 px-4 py-2 text-xs font-bold rounded-xl bg-[#FFC93C] text-[#1E2251] hover:bg-[#F5B400] transition-colors"
-            >
-              Reset Filters
-            </button>
+            {products.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setSelectedCategory("all");
+                  setAvailableOnly(false);
+                }}
+                className="mt-4 px-4 py-2 text-xs font-bold rounded-xl bg-[#FFC93C] text-[#1E2251] hover:bg-[#F5B400] transition-colors"
+              >
+                Reset Filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {filteredProducts.map((product) => {
-              const activeVariant = getActiveVariant(product);
-              const inQuote = quoteItems[activeVariant.id];
-              const hasBulkPrice = activeVariant.bulkPrice !== null;
-              const bulkNum = hasBulkPrice ? Number(activeVariant.bulkPrice) : null;
-              const sellingNum = Number(activeVariant.sellingPrice);
+            {filteredProducts.map((item) => {
+              const inQuote = quoteItems[item.id];
+              const bulkNum = Number(item.bulkPrice);
+              const mrpNum = item.mrp ? Number(item.mrp) : null;
               const savingsPct =
-                bulkNum !== null && sellingNum > bulkNum
-                  ? Math.round(((sellingNum - bulkNum) / sellingNum) * 100)
+                mrpNum && mrpNum > bulkNum
+                  ? Math.round(((mrpNum - bulkNum) / mrpNum) * 100)
                   : 0;
+              const leadLabel =
+                item.leadTimeLabel ||
+                (item.leadTimeDays > 0
+                  ? `Ships in ${item.leadTimeDays} days`
+                  : "Ready to dispatch");
 
               return (
                 <div
-                  key={product.id}
+                  key={item.id}
                   className="bg-white rounded-2xl border border-[#E2E5F0] overflow-hidden shadow-xs hover:border-[#1E2251]/40 transition-colors flex flex-col"
                 >
                   {/* Image */}
                   <div className="relative aspect-square bg-[#EDF3FF]/40 overflow-hidden">
-                    {product.imageUrl ? (
+                    {item.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={product.imageUrl}
-                        alt={product.name}
+                        src={item.imageUrl}
+                        alt={item.name}
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -368,96 +341,73 @@ export function BulkCatalogClient({
                       </div>
                     )}
 
-                    {/* Stock badge */}
                     <span
-                      className={`absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold shadow-xs ${
-                        activeVariant.availableQuantity > 0
+                      className={`absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-xs ${
+                        item.isAvailable
                           ? "bg-emerald-600 text-white"
                           : "bg-slate-700 text-white"
                       }`}
                     >
-                      {activeVariant.availableQuantity > 0
-                        ? `${activeVariant.availableQuantity} in stock`
-                        : "Made to order"}
+                      {item.isAvailable ? "Available" : "Temporarily Unavailable"}
                     </span>
 
                     {savingsPct > 0 && (
                       <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FFC93C] text-[#1E2251] shadow-xs">
-                        {savingsPct}% off retail
+                        {savingsPct}% off MRP
                       </span>
                     )}
                   </div>
 
                   {/* Body */}
-                  <div className="p-4 flex-1 flex flex-col gap-3">
+                  <div className="p-4 flex-1 flex flex-col gap-2.5">
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#4A4F78]">
-                        {product.categoryName}
-                        {product.targetAgeGroup ? ` · ${product.targetAgeGroup}` : ""}
+                        {item.category}
+                        {item.targetAgeGroup ? ` · ${item.targetAgeGroup}` : ""}
                       </p>
                       <h2 className="text-sm font-extrabold text-[#1E2251] mt-0.5 line-clamp-2">
-                        {product.name}
+                        {item.name}
                       </h2>
+                      {item.description && (
+                        <p className="text-[11px] text-[#4A4F78] mt-1 line-clamp-2">
+                          {item.description}
+                        </p>
+                      )}
                     </div>
 
-                    {/* Variant Picker */}
-                    {product.variants.length > 1 ? (
-                      <select
-                        value={activeVariant.id}
-                        onChange={(e) =>
-                          setSelectedVariants((prev) => ({
-                            ...prev,
-                            [product.id]: e.target.value,
-                          }))
-                        }
-                        aria-label={`Select variant for ${product.name}`}
-                        className="w-full text-xs font-medium rounded-lg border border-[#E2E5F0] bg-[#EDF3FF]/30 px-2.5 py-1.5 text-[#1E2251] focus:outline-none focus:ring-2 focus:ring-[#FFC93C]"
-                      >
-                        {product.variants.map((v) => (
-                          <option key={v.id} value={v.id}>
-                            {v.variantName} ({v.availableQuantity} qty)
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <p className="text-xs text-[#4A4F78]">
-                        {activeVariant.variantName}
-                      </p>
-                    )}
-
-                    {/* SKU & MOQ */}
-                    <div className="flex items-center justify-between text-[11px] text-[#4A4F78] bg-[#EDF3FF]/35 px-2.5 py-1.5 rounded-lg border border-[#E2E5F0]/70">
-                      <span className="font-mono font-semibold text-[#1E2251] truncate mr-2">
-                        {activeVariant.sku}
-                      </span>
-                      <span className="whitespace-nowrap font-bold text-[#1E2251]">
-                        MOQ: {activeVariant.bulkMoq} pcs
-                      </span>
+                    {/* MOQ & Lead Time */}
+                    <div className="space-y-1.5 bg-[#EDF3FF]/35 px-2.5 py-2 rounded-lg border border-[#E2E5F0]/70 text-[11px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#1E2251]">
+                          MOQ: {item.moq} pcs
+                        </span>
+                        {item.code && (
+                          <span className="font-mono text-[#4A4F78] truncate">
+                            {item.code}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-[#4A4F78]">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-[#1E2251]" />
+                          {leadLabel}
+                        </span>
+                        {item.packSize && <span>{item.packSize}</span>}
+                      </div>
                     </div>
 
                     {/* Pricing */}
-                    <div className="mt-auto pt-1">
-                      {hasBulkPrice ? (
-                        <div className="flex items-baseline gap-2 flex-wrap">
-                          <span className="text-lg font-extrabold text-[#1E2251]">
-                            {formatCurrency(Number(activeVariant.bulkPrice))}
-                            <span className="text-[11px] font-semibold text-[#4A4F78]">
-                              {" "}/ pc
-                            </span>
-                          </span>
-                          <span className="text-xs text-[#4A4F78] line-through">
-                            {formatCurrency(sellingNum)}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
-                            <Sparkles className="w-3 h-3" /> Quote on request
-                          </span>
-                          <span className="text-[11px] text-[#4A4F78]">
-                            Retail: {formatCurrency(sellingNum)}
-                          </span>
-                        </div>
+                    <div className="mt-auto pt-1 flex items-baseline gap-2 flex-wrap">
+                      <span className="text-lg font-extrabold text-[#1E2251]">
+                        {formatCurrency(bulkNum)}
+                        <span className="text-[11px] font-semibold text-[#4A4F78]">
+                          {" "}/ pc
+                        </span>
+                      </span>
+                      {mrpNum && mrpNum > bulkNum && (
+                        <span className="text-xs text-[#4A4F78] line-through">
+                          MRP {formatCurrency(mrpNum)}
+                        </span>
                       )}
                     </div>
 
@@ -469,10 +419,8 @@ export function BulkCatalogClient({
                             type="button"
                             onClick={() =>
                               updateQuoteQty(
-                                activeVariant.id,
-                                inQuote.qty - activeVariant.bulkMoq < activeVariant.bulkMoq
-                                  ? 0
-                                  : inQuote.qty - 1
+                                item.id,
+                                inQuote.qty <= item.moq ? 0 : inQuote.qty - 1
                               )
                             }
                             aria-label="Decrease quantity"
@@ -485,7 +433,7 @@ export function BulkCatalogClient({
                           </span>
                           <button
                             type="button"
-                            onClick={() => updateQuoteQty(activeVariant.id, inQuote.qty + 1)}
+                            onClick={() => updateQuoteQty(item.id, inQuote.qty + 1)}
                             aria-label="Increase quantity"
                             className="w-7 h-7 rounded-lg hover:bg-white/15 flex items-center justify-center"
                           >
@@ -495,16 +443,17 @@ export function BulkCatalogClient({
                       ) : (
                         <button
                           type="button"
-                          onClick={() => addToQuote(product, activeVariant)}
-                          className="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-[#FFC93C] hover:bg-[#F5B400] text-[#1E2251] transition-colors inline-flex items-center justify-center gap-1.5 shadow-xs"
+                          onClick={() => addToQuote(item)}
+                          disabled={!item.isAvailable}
+                          className="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-[#FFC93C] hover:bg-[#F5B400] disabled:bg-slate-200 disabled:text-slate-500 text-[#1E2251] transition-colors inline-flex items-center justify-center gap-1.5 shadow-xs"
                         >
                           <Plus className="w-3.5 h-3.5" />
-                          <span>Add to Quote</span>
+                          <span>{item.isAvailable ? "Add to Quote" : "Unavailable"}</span>
                         </button>
                       )}
 
                       <a
-                        href={buildSingleItemWhatsAppUrl(product, activeVariant)}
+                        href={buildSingleItemWhatsAppUrl(item)}
                         target="_blank"
                         rel="noopener noreferrer"
                         title="Ask about this item on WhatsApp"
@@ -538,9 +487,7 @@ export function BulkCatalogClient({
                   {quoteList.length} item{quoteList.length === 1 ? "" : "s"} · {totalQuoteUnits} pcs selected
                 </p>
                 <p className="text-[11px] text-white/75">
-                  {estimatedQuoteTotal > 0
-                    ? `Est. ${formatCurrency(estimatedQuoteTotal)}${hasUnpricedItems ? " (+ quoted items)" : ""}`
-                    : "Tap to review & request quote"}
+                  Est. {formatCurrency(estimatedQuoteTotal)} · Tap to review
                 </p>
               </div>
             </button>
@@ -593,20 +540,17 @@ export function BulkCatalogClient({
             <div className="p-5 overflow-y-auto space-y-3 flex-1">
               {quoteList.map((item) => (
                 <div
-                  key={item.variantId}
+                  key={item.id}
                   className="p-3 rounded-xl border border-[#E2E5F0] bg-[#EDF3FF]/20 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-extrabold text-[#1E2251] truncate">
-                      {item.productName}
+                      {item.name}
                     </p>
-                    <p className="text-[11px] text-[#4A4F78] truncate">
-                      {item.variantName} · <span className="font-mono">{item.sku}</span>
-                    </p>
-                    <p className="text-[11px] font-bold text-[#1E2251] mt-1">
-                      {item.bulkPrice !== null
-                        ? `${formatCurrency(Number(item.bulkPrice))} / pc`
-                        : "Quote on request"}
+                    <p className="text-[11px] text-[#4A4F78]">
+                      {formatCurrency(Number(item.bulkPrice))} / pc
+                      {item.code ? ` · ${item.code}` : ""}
+                      {` · MOQ ${item.moq}`}
                     </p>
                   </div>
 
@@ -616,15 +560,15 @@ export function BulkCatalogClient({
                       min={1}
                       value={item.qty}
                       onChange={(e) =>
-                        updateQuoteQty(item.variantId, Math.max(1, Number(e.target.value) || 1))
+                        updateQuoteQty(item.id, Math.max(1, Number(e.target.value) || 1))
                       }
-                      aria-label={`Quantity for ${item.productName}`}
+                      aria-label={`Quantity for ${item.name}`}
                       className="w-16 text-xs font-bold text-center rounded-lg border border-[#E2E5F0] bg-white py-1.5 px-1 text-[#1E2251]"
                     />
                     <button
                       type="button"
-                      onClick={() => removeQuoteItem(item.variantId)}
-                      aria-label={`Remove ${item.productName}`}
+                      onClick={() => removeQuoteItem(item.id)}
+                      aria-label={`Remove ${item.name}`}
                       className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -653,7 +597,7 @@ export function BulkCatalogClient({
                   Total ({totalQuoteUnits} pcs)
                 </span>
                 <span className="text-base font-extrabold text-[#1E2251]">
-                  {estimatedQuoteTotal > 0 ? formatCurrency(estimatedQuoteTotal) : "To be quoted"}
+                  {formatCurrency(estimatedQuoteTotal)}
                 </span>
               </div>
 

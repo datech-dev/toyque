@@ -20,6 +20,7 @@ import {
   Tag,
   Store,
   MessageSquare,
+  Boxes,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -30,6 +31,7 @@ const navItems = [
   { href: "/inbox", label: "Inbox", icon: MessageSquare },
   { href: "/pos", label: "Point of Sale (POS)", icon: Store },
   { href: "/products", label: "Products & Catalog", icon: Package },
+  { href: "/bulk-catalog", label: "Bulk Catalog", icon: Boxes },
   { href: "/barcode-labels", label: "Barcode Labels", icon: Tag },
   { href: "/inventory", label: "Inventory & Stock", icon: Warehouse },
   { href: "/scan-to-pack", label: "Scan to Pack", icon: Barcode },
