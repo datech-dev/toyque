@@ -5,6 +5,7 @@ import { whatsAppAdapter } from "@/lib/messaging/whatsapp";
 import { sendTransactionalEmail, buildOrderEmailContent } from "@/lib/messaging/email";
 import { sendTransactionalSms, buildOrderSmsText } from "@/lib/messaging/sms";
 import { executePimImportBundles } from "@/services/pim-import.service";
+import { createDelhiveryShipment } from "@/services/delhivery.service";
 
 export interface ClaimedOutboxJob {
   id: string;
@@ -202,6 +203,32 @@ export async function processOutboxJob(job: ClaimedOutboxJob): Promise<{ success
           const res = await sendTransactionalSms({ phone, message });
           if (!res.success) {
             throw new Error(res.error || "Order SMS delivery failed");
+          }
+        }
+        break;
+      }
+
+      case OutboxJobType.DELHIVERY_CREATE_SHIPMENT: {
+        const targetOrderId = job.payload?.orderId || job.order_id;
+        if (targetOrderId) {
+          const res = await createDelhiveryShipment(targetOrderId);
+          if (res.skipped) {
+            await prisma.outboxJob.update({
+              where: { id: job.id },
+              data: {
+                status: OutboxJobStatus.CANCELLED,
+                lastError: res.error || "DELHIVERY_DISABLED",
+                processedAt: new Date(),
+              },
+            });
+            return {
+              success: true,
+              status: OutboxJobStatus.CANCELLED,
+              error: res.error || "DELHIVERY_DISABLED",
+            };
+          }
+          if (!res.success) {
+            throw new Error(res.error || "Delhivery shipment creation failed");
           }
         }
         break;

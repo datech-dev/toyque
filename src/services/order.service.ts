@@ -190,6 +190,15 @@ export async function createOrder(input: CreateOrderInput) {
           payload: { orderNumber: order.orderNumber, phone: shippingAddress.phone },
         },
       });
+
+      // Automatically manifest shipment in Delhivery (processed asynchronously by outbox worker)
+      await tx.outboxJob.create({
+        data: {
+          jobType: OutboxJobType.DELHIVERY_CREATE_SHIPMENT,
+          orderId: order.id,
+          payload: { orderId: order.id, orderNumber: order.orderNumber },
+        },
+      });
     } else {
       // 15-minute soft hold for online checkout
       await reserveStock(reservationItems, order.id, tx);

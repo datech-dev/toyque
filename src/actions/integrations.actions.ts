@@ -13,6 +13,7 @@ import {
   syncMeeshoOrders,
   testMeeshoConnection,
 } from "@/services/meesho.service";
+import { testDelhiveryConnection } from "@/services/delhivery.service";
 import type { MarketplaceSyncSummary } from "@/services/marketplace.service";
 
 export interface ConnectionTestResponse {
@@ -27,7 +28,7 @@ export interface ConnectionTestResponse {
  * Keeps secrets strictly server-side and returns exact provider diagnostics.
  */
 export async function testChannelConnectionAction(
-  channel: "whatsapp" | "instagram" | "amazon" | "meesho",
+  channel: "whatsapp" | "instagram" | "amazon" | "meesho" | "delhivery",
   overrideSettings?: Record<string, string>
 ): Promise<ConnectionTestResponse> {
   const session = await auth();
@@ -128,6 +129,19 @@ export async function testChannelConnectionAction(
       clientId: overrideSettings?.amazon_lwa_client_id,
       clientSecret: overrideSettings?.amazon_lwa_client_secret,
       refreshToken: overrideSettings?.amazon_lwa_refresh_token,
+    });
+  }
+
+  if (channel === "delhivery") {
+    return testDelhiveryConnection({
+      env:
+        overrideSettings?.delhivery_env === "production"
+          ? "production"
+          : overrideSettings?.delhivery_env === "staging"
+            ? "staging"
+            : undefined,
+      apiToken: overrideSettings?.delhivery_api_token,
+      pickupLocation: overrideSettings?.delhivery_pickup_location,
     });
   }
 

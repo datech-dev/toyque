@@ -6,6 +6,11 @@ import { revalidatePath } from "next/cache";
 import { OrderChannel, UserRole } from "@prisma/client";
 import { pushAmazonShipmentTracking } from "@/services/amazon.service";
 import { pushMeeshoDispatch } from "@/services/meesho.service";
+import {
+  createDelhiveryShipment,
+  generateDelhiveryShippingLabel,
+  syncDelhiveryTrackingStatus,
+} from "@/services/delhivery.service";
 
 /**
  * Auto-generate standard tracking URLs for major Indian couriers if not provided
@@ -160,4 +165,65 @@ export async function updateShippingLabelAction(orderId: string, shippingLabelUr
       error: "Failed to update shipping label URL.",
     };
   }
+}
+
+/**
+ * Manually trigger or retry Delhivery shipment creation + label generation from dashboard.
+ */
+export async function createDelhiveryShipmentAction(orderId: string) {
+  const session = await auth();
+  const user = session?.user as { id?: string; role?: UserRole } | undefined;
+  const role = user?.role;
+
+  if (!session?.user || (role !== UserRole.OWNER && role !== UserRole.ADMIN && role !== UserRole.STAFF)) {
+    return { success: false, error: "Unauthorized. Staff privileges required." };
+  }
+
+  const res = await createDelhiveryShipment(orderId);
+  if (res.success) {
+    revalidatePath(`/orders/${orderId}`);
+    revalidatePath("/orders");
+    revalidatePath("/track-order");
+  }
+  return res;
+}
+
+/**
+ * Fetch/regenerate the official 4x6 Delhivery shipping label PDF.
+ */
+export async function generateDelhiveryLabelAction(orderId: string) {
+  const session = await auth();
+  const user = session?.user as { id?: string; role?: UserRole } | undefined;
+  const role = user?.role;
+
+  if (!session?.user || (role !== UserRole.OWNER && role !== UserRole.ADMIN && role !== UserRole.STAFF)) {
+    return { success: false, error: "Unauthorized. Staff privileges required." };
+  }
+
+  const res = await generateDelhiveryShippingLabel(orderId);
+  if (res.success) {
+    revalidatePath(`/orders/${orderId}`);
+  }
+  return res;
+}
+
+/**
+ * Pull live tracking events from Delhivery and sync order status in DB.
+ */
+export async function refreshDelhiveryTrackingAction(orderId: string) {
+  const session = await auth();
+  const user = session?.user as { id?: string; role?: UserRole } | undefined;
+  const role = user?.role;
+
+  if (!session?.user || (role !== UserRole.OWNER && role !== UserRole.ADMIN && role !== UserRole.STAFF)) {
+    return { success: false, error: "Unauthorized. Staff privileges required." };
+  }
+
+  const res = await syncDelhiveryTrackingStatus(orderId);
+  if (res.success) {
+    revalidatePath(`/orders/${orderId}`);
+    revalidatePath("/orders");
+    revalidatePath("/track-order");
+  }
+  return res;
 }

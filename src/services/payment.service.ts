@@ -332,6 +332,15 @@ export async function processPaymentWebhook(params: {
         },
       });
 
+      // Automatically manifest shipment in Delhivery (processed asynchronously by outbox worker)
+      await tx.outboxJob.create({
+        data: {
+          jobType: OutboxJobType.DELHIVERY_CREATE_SHIPMENT,
+          orderId: order.id,
+          payload: { orderId: order.id, orderNumber: order.orderNumber },
+        },
+      });
+
       if (order.customer?.email) {
         await tx.outboxJob.create({
           data: {

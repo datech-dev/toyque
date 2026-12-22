@@ -8,6 +8,7 @@ import { getInstagramAccountMetrics } from "./instagram.service";
 import { buildProductSearchWhere, scoreProductSearchMatch } from "@/lib/storefront-search";
 import { validateCouponCode } from "./coupon.service";
 import { createPaymentIntent } from "./payment.service";
+import { trackDelhiveryShipment } from "./delhivery.service";
 import type { ValidatedStorefrontOrderInput } from "@/lib/validations/storefront";
 
 export interface StorefrontFilterParams {
@@ -273,7 +274,68 @@ export async function trackOrderDualKey(orderNumber: string, fullPhone: string) 
     );
   }
 
-  return order;
+  let liveTracking: Awaited<ReturnType<typeof trackDelhiveryShipment>> = null;
+  if (
+    order.trackingNumber &&
+    order.courierName?.toLowerCase().includes("delhivery")
+  ) {
+    try {
+      liveTracking = await trackDelhiveryShipment({
+        waybill: order.trackingNumber,
+        orderNumber: order.orderNumber,
+      });
+    } catch (err) {
+      console.warn("[STOREFRONT TRACKING] Delhivery live fetch failed:", err);
+    }
+  }
+
+  const timeline =
+    liveTracking && liveTracking.scans.length > 0
+      ? liveTracking.scans.map((scan) => ({
+          status: scan.status,
+          notes: [scan.location, scan.instructions].filter(Boolean).join(" • "),
+          location: scan.location,
+          timestamp: scan.timestamp,
+        }))
+      : [
+          {
+            status: "Order Placed",
+            notes: "Your order has been received by Toyque.",
+            timestamp: order.createdAt.toISOString(),
+          },
+          ...(order.dispatchedAt
+            ? [
+                {
+                  status: "Dispatched",
+                  notes: order.courierName
+                    ? `Handed over to ${order.courierName}${order.trackingNumber ? ` (AWB: ${order.trackingNumber})` : ""}`
+                    : "Your package is on its way.",
+                  timestamp: order.dispatchedAt.toISOString(),
+                },
+              ]
+            : []),
+          ...(order.deliveredAt
+            ? [
+                {
+                  status: "Delivered",
+                  notes: "Package delivered successfully.",
+                  timestamp: order.deliveredAt.toISOString(),
+                },
+              ]
+            : []),
+        ].reverse();
+
+  return {
+    ...order,
+    expectedDeliveryDate: liveTracking?.expectedDeliveryDate || null,
+    liveTracking,
+    timeline,
+    items: order.items.map((item) => ({
+      quantity: item.quantity,
+      description: `${item.variant.product.name} — ${item.variant.variantName}`,
+      variant: item.variant,
+    })),
+  };
 }
 
 export async function getStorefrontCategories() {

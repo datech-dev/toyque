@@ -1,8 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Truck, ExternalLink, Printer, Edit3, CheckCircle2, Copy, FileText, Upload, AlertCircle, X } from "lucide-react";
-import { updateOrderTrackingAction, updateShippingLabelAction } from "@/actions/fulfillment.actions";
+import { Truck, ExternalLink, Printer, Edit3, Copy, FileText, Upload, AlertCircle, X, RefreshCw, Sparkles } from "lucide-react";
+import {
+  updateOrderTrackingAction,
+  updateShippingLabelAction,
+  createDelhiveryShipmentAction,
+  generateDelhiveryLabelAction,
+  refreshDelhiveryTrackingAction,
+} from "@/actions/fulfillment.actions";
 import { toast } from "sonner";
 import Link from "next/link";
 
@@ -35,6 +41,79 @@ export function OrderFulfillmentManager({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLabelModalOpen, setIsLabelModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDelhiveryBusy, setIsDelhiveryBusy] = useState<string | null>(null);
+  const [liveScans, setLiveScans] = useState<
+    { status: string; location: string; timestamp: string; instructions: string }[]
+  >([]);
+  const [liveSummary, setLiveSummary] = useState<{
+    currentStatus: string;
+    location: string;
+    edd: string | null;
+  } | null>(null);
+
+  const handleCreateDelhiveryShipment = async () => {
+    setIsDelhiveryBusy("create");
+    try {
+      const res = await createDelhiveryShipmentAction(orderId);
+      if (!res.success) {
+        throw new Error(res.error || "Failed to create Delhivery shipment.");
+      }
+      setCourierName("Delhivery");
+      if (res.waybill) setTrackingNumber(res.waybill);
+      if (res.trackingUrl) setTrackingUrl(res.trackingUrl);
+      if (res.shippingLabelUrl) setShippingLabelUrl(res.shippingLabelUrl);
+      toast.success(
+        res.alreadyExists
+          ? `Already manifested on Delhivery (AWB: ${res.waybill})`
+          : `Delhivery shipment created! AWB: ${res.waybill}`
+      );
+    } catch (err: any) {
+      toast.error(err.message || "Failed to create Delhivery shipment.");
+    } finally {
+      setIsDelhiveryBusy(null);
+    }
+  };
+
+  const handleGenerateDelhiveryLabel = async () => {
+    setIsDelhiveryBusy("label");
+    try {
+      const res = await generateDelhiveryLabelAction(orderId);
+      if (!res.success) {
+        throw new Error(res.error || "Failed to generate Delhivery label.");
+      }
+      if (res.shippingLabelUrl) setShippingLabelUrl(res.shippingLabelUrl);
+      toast.success("Delhivery 4×6 shipping label generated!");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to generate Delhivery label.");
+    } finally {
+      setIsDelhiveryBusy(null);
+    }
+  };
+
+  const handleRefreshDelhiveryTracking = async () => {
+    setIsDelhiveryBusy("track");
+    try {
+      const res = await refreshDelhiveryTrackingAction(orderId);
+      if (!res.success || !res.tracking) {
+        throw new Error(res.error || "No live tracking updates from Delhivery yet.");
+      }
+      setLiveSummary({
+        currentStatus: res.tracking.currentStatus,
+        location: res.tracking.statusLocation,
+        edd: res.tracking.expectedDeliveryDate,
+      });
+      setLiveScans(res.tracking.scans || []);
+      toast.success(
+        res.statusUpdated
+          ? "Live tracking synced and order status updated!"
+          : `Live status: ${res.tracking.currentStatus || "Updated"}`
+      );
+    } catch (err: any) {
+      toast.error(err.message || "Failed to refresh live tracking.");
+    } finally {
+      setIsDelhiveryBusy(null);
+    }
+  };
 
   // Edit form states
   const [formCourier, setFormCourier] = useState(courierName);
@@ -174,7 +253,7 @@ export function OrderFulfillmentManager({
           <span>{courierName ? "Edit Courier / AWB" : "Assign Courier & AWB"}</span>
         </button>
 
-        <Link
+          <Link
           href={`/orders/${orderId}/label`}
           target="_blank"
           className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[#460329] bg-[#460329] text-white hover:bg-[#32021d] transition-colors shadow-2xs"
@@ -183,6 +262,97 @@ export function OrderFulfillmentManager({
           <span>Print Internal Label</span>
         </Link>
       </div>
+
+      {/* Delhivery Automation Actions */}
+      <div className="flex flex-wrap gap-2">
+        {!trackingNumber ? (
+          <button
+            type="button"
+            onClick={handleCreateDelhiveryShipment}
+            disabled={isDelhiveryBusy !== null}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+          >
+            <Sparkles className={`w-3.5 h-3.5 ${isDelhiveryBusy === "create" ? "animate-pulse" : ""}`} />
+            <span>
+              {isDelhiveryBusy === "create"
+                ? "Creating Delhivery Order..."
+                : "Create Delhivery Shipment"}
+            </span>
+          </button>
+        ) : (
+          courierName.toLowerCase().includes("delhivery") && (
+            <>
+              <button
+                type="button"
+                onClick={handleGenerateDelhiveryLabel}
+                disabled={isDelhiveryBusy !== null}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100 disabled:opacity-50"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>
+                  {isDelhiveryBusy === "label"
+                    ? "Generating Label..."
+                    : "Fetch Delhivery Label"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={handleRefreshDelhiveryTracking}
+                disabled={isDelhiveryBusy !== null}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#EAE4DC] bg-white text-slate-700 hover:bg-[#FAF8F5] disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isDelhiveryBusy === "track" ? "animate-spin" : ""}`} />
+                <span>
+                  {isDelhiveryBusy === "track"
+                    ? "Refreshing..."
+                    : "Refresh Live Tracking"}
+                </span>
+              </button>
+            </>
+          )
+        )}
+      </div>
+
+      {/* Live Delhivery Scan History */}
+      {liveSummary && (
+        <div className="p-3 rounded-xl bg-sky-50/60 border border-sky-200 space-y-2 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-sky-900">
+              Delhivery Live: {liveSummary.currentStatus || "In Transit"}
+            </span>
+            {liveSummary.edd && (
+              <span className="text-[11px] text-sky-700">
+                EDD: {new Date(liveSummary.edd).toLocaleDateString("en-IN")}
+              </span>
+            )}
+          </div>
+          {liveSummary.location && (
+            <p className="text-[11px] text-sky-800">Location: {liveSummary.location}</p>
+          )}
+          {liveScans.length > 0 && (
+            <div className="pt-2 border-t border-sky-200/70 space-y-1.5 max-h-48 overflow-y-auto">
+              {liveScans.slice(0, 8).map((scan, idx) => (
+                <div key={idx} className="flex justify-between gap-2 text-[11px]">
+                  <div>
+                    <span className="font-medium text-slate-900">{scan.status}</span>
+                    {scan.location && <span className="text-slate-600"> • {scan.location}</span>}
+                  </div>
+                  {scan.timestamp && (
+                    <span className="text-slate-500 shrink-0 font-mono text-[10px]">
+                      {new Date(scan.timestamp).toLocaleString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Official Courier Label Section */}
       <div className="pt-2 border-t border-[#EAE4DC] flex items-center justify-between text-xs">

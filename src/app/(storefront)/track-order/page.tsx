@@ -199,12 +199,75 @@ export default function TrackOrderPage() {
               </div>
             )}
 
+            {/* Order & Shipment Milestone Stepper */}
+            {(() => {
+              const s = String(result.status || "").toUpperCase();
+              const liveStatus = String(result.liveTracking?.currentStatus || "").toLowerCase();
+              const isDelivered = s === "DELIVERED" || liveStatus.includes("delivered");
+              const isOutForDelivery = !isDelivered && liveStatus.includes("out for delivery");
+              const isDispatched =
+                isDelivered ||
+                isOutForDelivery ||
+                s === "DISPATCHED" ||
+                liveStatus.includes("in transit") ||
+                liveStatus.includes("dispatched") ||
+                Boolean(result.dispatchedAt);
+              const isPacked = isDispatched || s === "PACKED";
+              const isConfirmed = isPacked || s === "CONFIRMED" || s !== "CANCELLED";
+
+              const steps = [
+                { label: "Confirmed", done: isConfirmed },
+                { label: "Packed", done: isPacked },
+                { label: "In Transit", done: isDispatched },
+                { label: "Out for Delivery", done: isOutForDelivery || isDelivered },
+                { label: "Delivered", done: isDelivered },
+              ];
+
+              return (
+                <div className="pt-2">
+                  <div className="grid grid-cols-5 gap-2 text-center">
+                    {steps.map((step, idx) => (
+                      <div key={step.label} className="flex flex-col items-center gap-1.5">
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold border ${
+                            step.done
+                              ? "bg-[#1F2421] text-white border-[#1F2421]"
+                              : "bg-[#FAF8F5] text-[#6B7280] border-[#EAE4DC]"
+                          }`}
+                        >
+                          {step.done ? "✓" : idx + 1}
+                        </div>
+                        <span
+                          className={`text-[10px] leading-tight font-medium ${
+                            step.done ? "text-[#1F2421]" : "text-[#6B7280]"
+                          }`}
+                        >
+                          {step.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {result.liveTracking?.statusLocation && (
+                    <p className="text-[11px] text-[#6B7280] text-center mt-3">
+                      Latest location:{" "}
+                      <span className="font-semibold text-[#1F2421]">
+                        {result.liveTracking.statusLocation}
+                      </span>
+                      {result.liveTracking.currentStatus && (
+                        <> — {result.liveTracking.currentStatus}</>
+                      )}
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
+
             {/* Expected Delivery */}
             {result.expectedDeliveryDate && (
               <div className="p-4 bg-[#F8F4EE] rounded-lg border border-[#EAE4DC] flex items-center gap-3 text-xs text-[#1F2421]">
                 <Clock className="w-5 h-5 text-[#9A6B00] flex-shrink-0" />
                 <div>
-                  <span className="font-semibold">Estimated Completion / Delivery: </span>
+                  <span className="font-semibold">Estimated Delivery: </span>
                   <span>{new Date(result.expectedDeliveryDate).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span>
                 </div>
               </div>
@@ -213,29 +276,31 @@ export default function TrackOrderPage() {
             {/* Timeline */}
             <div>
               <h4 className="text-xs font-semibold text-[#1F2421] uppercase tracking-wider mb-4">
-                Production & Delivery Progression
+                Shipment &amp; Delivery Updates
               </h4>
               <div className="space-y-4">
                 {result.timeline?.length > 0 ? (
                   result.timeline.map((step: any, idx: number) => (
                     <div key={idx} className="flex gap-3 text-xs">
                       <div className="flex flex-col items-center">
-                        <div className="w-6 h-6 rounded-full bg-[#1F2421] text-white flex items-center justify-center text-[10px]">
-                          ✓
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] ${idx === 0 ? "bg-[#1F2421] text-white" : "bg-[#F8F4EE] text-[#9A6B00] border border-[#EAE4DC]"}`}>
+                          {idx === 0 ? "✓" : "•"}
                         </div>
-                        {idx < result.timeline.length - 1 && <div className="w-px h-8 bg-[#EAE4DC]/30 my-1" />}
+                        {idx < result.timeline.length - 1 && <div className="w-px h-8 bg-[#EAE4DC] my-1" />}
                       </div>
                       <div className="flex-1 pb-2">
                         <span className="font-semibold text-[#1F2421]">{step.status}</span>
                         {step.notes && <p className="text-[#6B7280] mt-0.5">{step.notes}</p>}
-                        <span className="text-[10px] text-[#6B7280]/80 block mt-1">
-                          {new Date(step.timestamp).toLocaleString("en-IN")}
-                        </span>
+                        {step.timestamp && (
+                          <span className="text-[10px] text-[#6B7280]/80 block mt-1">
+                            {new Date(step.timestamp).toLocaleString("en-IN")}
+                          </span>
+                        )}
                       </div>
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-[#6B7280]">Order confirmed and queued in production queue.</p>
+                  <p className="text-xs text-[#6B7280]">Order confirmed and being prepared for dispatch.</p>
                 )}
               </div>
             </div>
@@ -248,8 +313,12 @@ export default function TrackOrderPage() {
               <div className="divide-y divide-[#EAE4DC] text-xs">
                 {result.items.map((i: any, idx: number) => (
                   <div key={idx} className="py-2 flex justify-between">
-                    <span className="text-[#1F2421]">{i.description} (x{i.quantity})</span>
-                    <span className="font-medium text-[#9A6B00]">{formatCurrency(i.price)}</span>
+                    <span className="text-[#1F2421]">
+                      {i.description || `${i.variant?.product?.name || "Item"} (${i.variant?.variantName || ""})`} (×{i.quantity})
+                    </span>
+                    {typeof i.price === "number" && (
+                      <span className="font-medium text-[#9A6B00]">{formatCurrency(i.price)}</span>
+                    )}
                   </div>
                 ))}
               </div>

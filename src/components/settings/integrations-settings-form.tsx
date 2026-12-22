@@ -19,6 +19,7 @@ import {
   AlertCircle,
   ShoppingBag,
   Store,
+  Truck,
 } from "lucide-react";
 
 interface IntegrationsSettingsFormProps {
@@ -26,7 +27,7 @@ interface IntegrationsSettingsFormProps {
   originUrl?: string;
 }
 
-type ChannelKey = "whatsapp" | "instagram" | "amazon" | "meesho";
+type ChannelKey = "whatsapp" | "instagram" | "amazon" | "meesho" | "delhivery";
 
 export function IntegrationsSettingsForm({
   initialSettings,
@@ -54,6 +55,11 @@ export function IntegrationsSettingsForm({
   const instagramWebhookUrl = `${baseUrl}/api/webhooks/instagram`;
   const amazonWebhookUrl = `${baseUrl}/api/webhooks/amazon`;
   const meeshoWebhookUrl = `${baseUrl}/api/webhooks/meesho`;
+  const delhiveryWebhookUrl = `${baseUrl}/api/webhooks/delhivery`;
+
+  const isDelhiveryConfigured = Boolean(
+    settings.delhivery_api_token && settings.delhivery_pickup_location
+  );
 
   const isWaConfigured = Boolean(
     settings.whatsapp_access_token && settings.whatsapp_phone_number_id
@@ -108,6 +114,13 @@ export function IntegrationsSettingsForm({
         amazon_lwa_client_id: "",
         amazon_lwa_client_secret: "",
         amazon_lwa_refresh_token: "",
+      }));
+    } else if (channel === "delhivery") {
+      setSettings((prev) => ({
+        ...prev,
+        delhivery_enabled: "false",
+        delhivery_api_token: "",
+        delhivery_webhook_secret: "",
       }));
     } else {
       setSettings((prev) => ({
@@ -920,6 +933,216 @@ export function IntegrationsSettingsForm({
               }
               className="w-full px-3 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] text-xs font-mono text-[#202321] focus:ring-1 focus:ring-[#B38B45] outline-none"
             />
+          </div>
+        </div>
+      </div>
+
+      {/* Delhivery Shipping API Card */}
+      <div className="bg-white p-5 rounded-2xl border border-[#EAE4DC] shadow-2xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EAE4DC] pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center font-bold shrink-0">
+              <Truck className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm font-bold text-[#202321]">
+                  Delhivery Shipping &amp; Tracking API
+                </h2>
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full uppercase font-semibold ${
+                    settings.delhivery_enabled === "true" && isDelhiveryConfigured
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      : "bg-neutral-100 text-neutral-600"
+                  }`}
+                >
+                  {settings.delhivery_enabled === "true" && isDelhiveryConfigured
+                    ? `Active (${settings.delhivery_env || "staging"})`
+                    : "Disconnected"}
+                </span>
+              </div>
+              <p className="text-xs text-[#777] mt-0.5">
+                Auto-manifest orders on confirmation, generate 4×6 shipping labels, and sync live shipment tracking.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => testConnection("delhivery")}
+              disabled={testingChannel === "delhivery"}
+              className="px-3 py-1.5 rounded-xl border border-[#EAE4DC] hover:bg-[#FAF4E7] text-xs font-medium text-[#202321] transition-colors flex items-center gap-1.5"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${
+                  testingChannel === "delhivery" ? "animate-spin" : ""
+                }`}
+              />
+              <span>
+                {testingChannel === "delhivery"
+                  ? "Verifying..."
+                  : "Test Live API"}
+              </span>
+            </button>
+            {isDelhiveryConfigured && (
+              <button
+                type="button"
+                onClick={() => handleDisconnect("delhivery")}
+                className="px-2.5 py-1.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-medium transition-colors"
+              >
+                Clear
+              </button>
+            )}
+            <label className="relative inline-flex items-center cursor-pointer ml-1">
+              <input
+                type="checkbox"
+                checked={settings.delhivery_enabled === "true"}
+                onChange={(e) =>
+                  handleChange(
+                    "delhivery_enabled",
+                    e.target.checked ? "true" : "false"
+                  )
+                }
+                className="sr-only peer"
+              />
+              <div className="w-9 h-5 bg-[#DDD] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+            </label>
+          </div>
+        </div>
+
+        {renderDiagnosticBanner("delhivery")}
+
+        <div className="p-3 bg-[#FAF8F5] rounded-xl border border-[#EAE4DC] space-y-1.5 text-xs">
+          <div className="flex items-center justify-between text-[#202321] font-semibold">
+            <span>Delhivery Webhook Callback URL:</span>
+            <button
+              type="button"
+              onClick={() => handleCopy(delhiveryWebhookUrl, "dlv_url")}
+              className="inline-flex items-center gap-1 text-[11px] text-[#B38B45] hover:text-[#8C6826] font-medium"
+            >
+              {copiedKey === "dlv_url" ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+              <span>{copiedKey === "dlv_url" ? "Copied" : "Copy URL"}</span>
+            </button>
+          </div>
+          <code className="block text-xs font-mono bg-white p-2 rounded-lg border border-[#EAE4DC] text-[#202321] break-all select-all">
+            {delhiveryWebhookUrl}
+          </code>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label className="block font-medium text-[#555] mb-1">
+              Environment
+            </label>
+            <select
+              value={settings.delhivery_env || "staging"}
+              onChange={(e) => handleChange("delhivery_env", e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] text-xs text-[#202321] focus:ring-1 focus:ring-[#B38B45] outline-none"
+            >
+              <option value="staging">Staging (staging-express.delhivery.com)</option>
+              <option value="production">Production (track.delhivery.com)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block font-medium text-[#555] mb-1">
+              Pickup Warehouse Name (Exact match from Delhivery One)
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Toyque Main Warehouse"
+              value={settings.delhivery_pickup_location || ""}
+              onChange={(e) =>
+                handleChange("delhivery_pickup_location", e.target.value)
+              }
+              className="w-full px-3 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] text-xs text-[#202321] focus:ring-1 focus:ring-[#B38B45] outline-none"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="block font-medium text-[#555] mb-1">
+              Delhivery API Token
+            </label>
+            <input
+              type="password"
+              placeholder="Paste token from Delhivery One → Settings → API Setup"
+              value={settings.delhivery_api_token || ""}
+              onChange={(e) =>
+                handleChange("delhivery_api_token", e.target.value)
+              }
+              className="w-full px-3 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] text-xs font-mono text-[#202321] focus:ring-1 focus:ring-[#B38B45] outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block font-medium text-[#555] mb-1">
+              Webhook Secret (Optional HMAC / Bearer Token)
+            </label>
+            <input
+              type="password"
+              placeholder="Shared secret for webhook validation"
+              value={settings.delhivery_webhook_secret || ""}
+              onChange={(e) =>
+                handleChange("delhivery_webhook_secret", e.target.value)
+              }
+              className="w-full px-3 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] text-xs font-mono text-[#202321] focus:ring-1 focus:ring-[#B38B45] outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-4 gap-2">
+            <div>
+              <label className="block font-medium text-[#555] mb-1">Wt (g)</label>
+              <input
+                type="number"
+                min={50}
+                value={settings.delhivery_default_weight_grams || "300"}
+                onChange={(e) =>
+                  handleChange("delhivery_default_weight_grams", e.target.value)
+                }
+                className="w-full px-2 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] text-xs font-mono text-[#202321]"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-[#555] mb-1">L (cm)</label>
+              <input
+                type="number"
+                min={1}
+                value={settings.delhivery_default_length_cm || "15"}
+                onChange={(e) =>
+                  handleChange("delhivery_default_length_cm", e.target.value)
+                }
+                className="w-full px-2 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] text-xs font-mono text-[#202321]"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-[#555] mb-1">W (cm)</label>
+              <input
+                type="number"
+                min={1}
+                value={settings.delhivery_default_width_cm || "12"}
+                onChange={(e) =>
+                  handleChange("delhivery_default_width_cm", e.target.value)
+                }
+                className="w-full px-2 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] text-xs font-mono text-[#202321]"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-[#555] mb-1">H (cm)</label>
+              <input
+                type="number"
+                min={1}
+                value={settings.delhivery_default_height_cm || "8"}
+                onChange={(e) =>
+                  handleChange("delhivery_default_height_cm", e.target.value)
+                }
+                className="w-full px-2 py-2 rounded-xl border border-[#EAE4DC] bg-[#FAF8F5] text-xs font-mono text-[#202321]"
+              />
+            </div>
           </div>
         </div>
       </div>
