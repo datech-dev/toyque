@@ -146,6 +146,8 @@ export interface PimProductSaveInput {
     barcode?: string | null;
     mrp?: number | null;
     sellingPrice: number;
+    bulkPrice?: number | null;
+    bulkMoq?: number;
     promotionalPrice?: number | null;
     costPrice: number;
     packagingCost?: number;
@@ -341,6 +343,8 @@ export async function upsertPimProduct(input: PimProductSaveInput, actorId: stri
         barcode: v.barcode?.trim() || sku,
         mrp: v.mrp ?? null,
         sellingPrice: v.sellingPrice,
+        bulkPrice: v.bulkPrice !== undefined && v.bulkPrice !== null && v.bulkPrice > 0 ? v.bulkPrice : null,
+        bulkMoq: v.bulkMoq && v.bulkMoq > 0 ? Math.floor(v.bulkMoq) : 10,
         promotionalPrice: v.promotionalPrice ?? null,
         costPrice: v.costPrice,
         packagingCost: v.packagingCost ?? 0,

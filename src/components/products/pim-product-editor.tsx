@@ -186,6 +186,8 @@ export function PimProductEditor({
           barcode: v.barcode || "",
           mrp: v.mrp ? Number(v.mrp) : 0,
           sellingPrice: Number(v.sellingPrice),
+          bulkPrice: v.bulkPrice ? Number(v.bulkPrice) : 0,
+          bulkMoq: v.bulkMoq ?? 10,
           promotionalPrice: v.promotionalPrice ? Number(v.promotionalPrice) : 0,
           costPrice: Number(v.costPrice),
           packagingCost: Number(v.packagingCost || 0),
@@ -207,6 +209,8 @@ export function PimProductEditor({
             barcode: "",
             mrp: 0,
             sellingPrice: 0,
+            bulkPrice: 0,
+            bulkMoq: 10,
             promotionalPrice: 0,
             costPrice: 0,
             packagingCost: 0,
@@ -483,6 +487,8 @@ export function PimProductEditor({
           ...v,
           mrp: v.mrp ? Number(v.mrp) : null,
           sellingPrice: Number(v.sellingPrice),
+          bulkPrice: v.bulkPrice && Number(v.bulkPrice) > 0 ? Number(v.bulkPrice) : null,
+          bulkMoq: v.bulkMoq && Number(v.bulkMoq) > 0 ? Math.floor(Number(v.bulkMoq)) : 10,
           promotionalPrice: v.promotionalPrice ? Number(v.promotionalPrice) : null,
           costPrice: Number(v.costPrice),
           packagingCost: Number(v.packagingCost || 0),
@@ -1240,6 +1246,8 @@ export function PimProductEditor({
                       barcode: "",
                       mrp: 0,
                       sellingPrice: 0,
+                      bulkPrice: 0,
+                      bulkMoq: 10,
                       promotionalPrice: 0,
                       costPrice: 0,
                       packagingCost: 0,
@@ -1590,6 +1598,48 @@ export function PimProductEditor({
                         />
                         <span className="text-[10px] text-slate-500 mt-0.5 block">
                           Optional sale price (leave 0 if none)
+                        </span>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-indigo-900 mb-1">
+                          Bulk / Wholesale Price (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={v.bulkPrice ?? 0}
+                          onChange={(e) => {
+                            const next = [...variants];
+                            next[idx].bulkPrice = Number(e.target.value);
+                            setVariants(next);
+                          }}
+                          placeholder="0"
+                          className="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50/40 text-xs font-mono"
+                        />
+                        <span className="text-[10px] text-slate-500 mt-0.5 block">
+                          Shown only to approved bulk buyers (0 = quote on request)
+                        </span>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-indigo-900 mb-1">
+                          Bulk MOQ (pcs)
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          value={v.bulkMoq ?? 10}
+                          onChange={(e) => {
+                            const next = [...variants];
+                            next[idx].bulkMoq = Math.max(1, Number(e.target.value) || 1);
+                            setVariants(next);
+                          }}
+                          placeholder="10"
+                          className="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50/40 text-xs font-mono"
+                        />
+                        <span className="text-[10px] text-slate-500 mt-0.5 block">
+                          Minimum order quantity per quote
                         </span>
                       </div>
 

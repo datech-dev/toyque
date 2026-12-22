@@ -44,6 +44,7 @@ export function CustomerForm({ initialData, isEditing = false }: CustomerFormPro
       transactionalOptIn: initialData?.transactionalOptIn ?? false,
       marketingOptIn: initialData?.marketingOptIn ?? false,
       vipCommunityJoined: initialData?.vipCommunityJoined ?? false,
+      isBulkBuyer: initialData?.isBulkBuyer ?? false,
       addresses: initialData?.addresses || [
         {
           recipientName: initialData?.fullName || "",
@@ -210,6 +211,22 @@ export function CustomerForm({ initialData, isEditing = false }: CustomerFormPro
               </p>
               <p className="text-[11px] text-muted-foreground">
                 Member of exclusive WhatsApp VIP group with early access to new toy drops and jewellery pieces.
+              </p>
+            </div>
+          </label>
+
+          <label className="flex items-start gap-3 cursor-pointer pt-2 border-t border-border/50">
+            <input
+              type="checkbox"
+              {...register("isBulkBuyer")}
+              className="mt-0.5 rounded border-border text-primary focus:ring-primary"
+            />
+            <div>
+              <p className="text-xs font-medium text-foreground flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" /> Approved Bulk Buyer (Return Gifts / Wholesale)
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                Grants this customer exclusive access to the private Bulk Buyers portal (`/bulk`) with wholesale pricing and MOQ catalog.
               </p>
             </div>
           </label>

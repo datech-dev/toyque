@@ -17,6 +17,7 @@ export const customerCreateSchema = z.object({
   transactionalOptIn: z.boolean().default(false),
   marketingOptIn: z.boolean().default(false),
   vipCommunityJoined: z.boolean().default(false),
+  isBulkBuyer: z.boolean().default(false),
   addresses: z.array(
     z.object({
       recipientName: z.string().trim().min(2, "Recipient name is required"),

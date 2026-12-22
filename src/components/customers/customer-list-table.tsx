@@ -21,6 +21,7 @@ interface CustomerWithDetails {
   transactionalOptIn: boolean;
   marketingOptIn: boolean;
   vipCommunityJoined: boolean;
+  isBulkBuyer?: boolean;
   totalOrders: number;
   lifetimeValue: unknown;
   addresses: {
@@ -157,7 +158,12 @@ export function CustomerListTable({ customers }: CustomerListTableProps) {
                           <Sparkles className="w-2.5 h-2.5" /> VIP
                         </span>
                       )}
-                      {!customer.transactionalOptIn && !customer.marketingOptIn && (
+                      {customer.isBulkBuyer && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
+                          Bulk Buyer
+                        </span>
+                      )}
+                      {!customer.transactionalOptIn && !customer.marketingOptIn && !customer.isBulkBuyer && (
                         <span className="text-muted-foreground/60">—</span>
                       )}
                     </div>

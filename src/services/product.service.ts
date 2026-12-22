@@ -201,6 +201,8 @@ export async function createProduct(data: ProductCreateInput, actorId?: string) 
         packCount: v.packCount || 1,
         costPrice: v.costPrice ?? 0,
         sellingPrice: v.sellingPrice ?? 0,
+        bulkPrice: v.bulkPrice !== undefined && v.bulkPrice !== null && v.bulkPrice > 0 ? v.bulkPrice : null,
+        bulkMoq: v.bulkMoq && v.bulkMoq > 0 ? v.bulkMoq : 10,
         mrp: v.mrp ?? null,
         barcode: barcodeVal,
         availableQuantity: v.availableQuantity || 0,

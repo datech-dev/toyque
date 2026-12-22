@@ -136,6 +136,7 @@ export default async function AccountPage({
   });
 
   const customerOrders = customerRecord?.orders ?? [];
+  const hasBulkAccess = isStaff || Boolean(customerRecord?.isBulkBuyer);
   const savedAddresses: SavedAddressRecord[] = (customerRecord?.addresses ?? []).map(
     (addr) => formatSerializedAddress(addr)
   );
@@ -324,6 +325,15 @@ export default async function AccountPage({
           </div>
 
           <div className="flex items-center gap-3">
+            {hasBulkAccess && (
+              <Link
+                href="/bulk"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-[#1E2251] bg-[#FFC93C] rounded-xl hover:bg-[#F5B400] transition-colors shadow-xs"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>Bulk Portal</span>
+              </Link>
+            )}
             {isStaff && (
               <Link
                 href="/dashboard"

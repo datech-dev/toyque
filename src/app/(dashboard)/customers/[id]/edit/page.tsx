@@ -29,6 +29,7 @@ export default async function EditCustomerPage({ params }: EditCustomerPageProps
     transactionalOptIn: customer.transactionalOptIn,
     marketingOptIn: customer.marketingOptIn,
     vipCommunityJoined: customer.vipCommunityJoined,
+    isBulkBuyer: customer.isBulkBuyer,
     addresses: customer.addresses.map((a) => ({
       recipientName: a.recipientName,
       phone: a.phone,

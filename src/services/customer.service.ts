@@ -89,7 +89,7 @@ export async function getCustomerById(id: string) {
 }
 
 export async function createCustomer(data: CustomerCreateInput, actorId: string) {
-  const { fullName, phone, email, whatsappNumber, transactionalOptIn, marketingOptIn, vipCommunityJoined, addresses } = data;
+  const { fullName, phone, email, whatsappNumber, transactionalOptIn, marketingOptIn, vipCommunityJoined, isBulkBuyer, addresses } = data;
 
   const existing = await prisma.customer.findUnique({
     where: { phone },
@@ -108,6 +108,7 @@ export async function createCustomer(data: CustomerCreateInput, actorId: string)
       transactionalOptIn: !!transactionalOptIn,
       marketingOptIn: !!marketingOptIn,
       vipCommunityJoined: !!vipCommunityJoined,
+      isBulkBuyer: !!isBulkBuyer,
       addresses: addresses && addresses.length > 0 ? {
         create: addresses.map((a, idx) => ({
           recipientName: a.recipientName,
@@ -161,6 +162,7 @@ export async function updateCustomer(id: string, data: CustomerUpdateInput, acto
       transactionalOptIn: data.transactionalOptIn,
       marketingOptIn: data.marketingOptIn,
       vipCommunityJoined: data.vipCommunityJoined,
+      isBulkBuyer: data.isBulkBuyer,
     },
   });
 
