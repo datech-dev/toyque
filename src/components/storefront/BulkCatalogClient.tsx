@@ -38,6 +38,14 @@ interface QuoteItem {
   qty: number;
 }
 
+const PRICE_PRESETS = [
+  { id: "all", label: "All Prices", min: "", max: "" },
+  { id: "under50", label: "Under ₹50", min: "", max: "50" },
+  { id: "50-100", label: "₹50 – ₹100", min: "50", max: "100" },
+  { id: "100-200", label: "₹100 – ₹200", min: "100", max: "200" },
+  { id: "200+", label: "₹200+", min: "200", max: "" },
+] as const;
+
 export function BulkCatalogClient({
   products,
   categories,
@@ -47,17 +55,28 @@ export function BulkCatalogClient({
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [availableOnly, setAvailableOnly] = useState(false);
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
   const [quoteItems, setQuoteItems] = useState<Record<string, QuoteItem>>({});
   const [isTrayOpen, setIsTrayOpen] = useState(false);
   const [eventNote, setEventNote] = useState("");
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const minNum = minPrice.trim() !== "" ? Number(minPrice) : null;
+    const maxNum = maxPrice.trim() !== "" ? Number(maxPrice) : null;
     return products.filter((p) => {
       if (selectedCategory !== "all" && p.category !== selectedCategory) {
         return false;
       }
       if (availableOnly && !p.isAvailable) {
+        return false;
+      }
+      const price = Number(p.bulkPrice);
+      if (minNum !== null && Number.isFinite(minNum) && price < minNum) {
+        return false;
+      }
+      if (maxNum !== null && Number.isFinite(maxNum) && price > maxNum) {
         return false;
       }
       if (!q) return true;
@@ -69,7 +88,7 @@ export function BulkCatalogClient({
         (p.description && p.description.toLowerCase().includes(q))
       );
     });
-  }, [products, search, selectedCategory, availableOnly]);
+  }, [products, search, selectedCategory, availableOnly, minPrice, maxPrice]);
 
   const quoteList = useMemo(() => Object.values(quoteItems), [quoteItems]);
   const totalQuoteUnits = useMemo(
@@ -241,6 +260,71 @@ export function BulkCatalogClient({
           </div>
         </div>
 
+        {/* Price Range Filter */}
+        <div className="bg-white rounded-2xl border border-[#E2E5F0] p-3.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5 md:pb-0">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#4A4F78] whitespace-nowrap mr-1">
+              Price / pc:
+            </span>
+            {PRICE_PRESETS.map((preset) => {
+              const active = minPrice === preset.min && maxPrice === preset.max;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    setMinPrice(preset.min);
+                    setMaxPrice(preset.max);
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap border transition-colors ${
+                    active
+                      ? "bg-[#FFC93C] text-[#1E2251] border-[#FFC93C]"
+                      : "bg-[#EDF3FF]/30 text-[#1E2251] border-[#E2E5F0] hover:bg-[#EDF3FF]"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2 text-xs shrink-0">
+            <input
+              type="number"
+              min="0"
+              inputMode="numeric"
+              value={minPrice}
+              onChange={(e) => setMinPrice(e.target.value)}
+              placeholder="Min ₹"
+              aria-label="Minimum price per piece"
+              className="w-20 px-2.5 py-1.5 rounded-lg border border-[#E2E5F0] bg-[#EDF3FF]/25 text-[#1E2251] font-medium focus:outline-none focus:ring-2 focus:ring-[#FFC93C]"
+            />
+            <span className="text-[#4A4F78]">–</span>
+            <input
+              type="number"
+              min="0"
+              inputMode="numeric"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+              placeholder="Max ₹"
+              aria-label="Maximum price per piece"
+              className="w-20 px-2.5 py-1.5 rounded-lg border border-[#E2E5F0] bg-[#EDF3FF]/25 text-[#1E2251] font-medium focus:outline-none focus:ring-2 focus:ring-[#FFC93C]"
+            />
+            {(minPrice !== "" || maxPrice !== "") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMinPrice("");
+                  setMaxPrice("");
+                }}
+                className="text-[11px] font-bold text-[#4A4F78] hover:text-[#1E2251] px-1.5"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Category Pills */}
         {categories.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -293,6 +377,8 @@ export function BulkCatalogClient({
                   setSearch("");
                   setSelectedCategory("all");
                   setAvailableOnly(false);
+                  setMinPrice("");
+                  setMaxPrice("");
                 }}
                 className="mt-4 px-4 py-2 text-xs font-bold rounded-xl bg-[#FFC93C] text-[#1E2251] hover:bg-[#F5B400] transition-colors"
               >
