@@ -45,9 +45,9 @@ describe("bulk-excel.service", () => {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Sheet1");
     ws.addRow(["code", "name", "bulk_price", "moq"]);
-    ws.addRow(["rg-100", "Valid Gift", 50, 20]);
-    ws.addRow(["RG-100", "Duplicate Code Gift", 60, 10]);
-    ws.addRow(["RG-101", "Bad Price Gift", "abc", 10]);
+    ws.addRow(["rg-100", "Valid Gift", 50, 25]);
+    ws.addRow(["RG-100", "Duplicate Code Gift", 60, 25]);
+    ws.addRow(["RG-101", "Bad Price Gift", "abc", 25]);
 
     const buf = Buffer.from(await wb.xlsx.writeBuffer());
     const parsed = await parseBulkExcelBuffer(buf);

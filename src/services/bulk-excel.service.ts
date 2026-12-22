@@ -224,7 +224,7 @@ export async function generateBulkTemplateWorkbook(): Promise<Buffer> {
     },
     {
       field: "moq",
-      details: "Minimum order quantity per quote (default: 10).",
+      details: "Minimum order quantity per quote (minimum & default: 25 pcs).",
     },
     {
       field: "supplier_name / supplier_cost",
@@ -341,11 +341,11 @@ export async function parseBulkExcelBuffer(buffer: Buffer): Promise<BulkParseRes
 
     const rawMoq = getVal("moq");
     const moqRes = parseOptionalNumber(rawMoq);
-    if (!moqRes.valid || (moqRes.value !== null && moqRes.value < 1)) {
+    if (!moqRes.valid || (moqRes.value !== null && moqRes.value < 25)) {
       errors.push({
         rowNumber,
         code,
-        message: `Invalid moq "${rawMoq}". Must be a positive whole number.`,
+        message: `Invalid moq "${rawMoq}". Minimum order quantity is 25 pcs.`,
       });
       return;
     }
@@ -399,7 +399,7 @@ export async function parseBulkExcelBuffer(buffer: Buffer): Promise<BulkParseRes
       name,
       category: getVal("category") || "Return Gifts",
       bulkPrice: priceRes.value,
-      moq: moqRes.value !== null ? Math.floor(moqRes.value) : 10,
+      moq: moqRes.value !== null ? Math.floor(moqRes.value) : 25,
       mrp: mrpRes.value !== null && mrpRes.value > 0 ? mrpRes.value : null,
       packSize: getVal("pack_size") || null,
       leadTimeDays: leadDaysRes.value !== null ? Math.floor(leadDaysRes.value) : 5,

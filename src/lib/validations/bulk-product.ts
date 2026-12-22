@@ -8,7 +8,7 @@ export const bulkProductSchema = z.object({
   imageUrl: z.string().trim().max(500).optional().nullable(),
   targetAgeGroup: z.string().trim().max(40).optional().nullable(),
   packSize: z.string().trim().max(60).optional().nullable(),
-  moq: z.coerce.number().int().min(1, "MOQ must be at least 1").default(10),
+  moq: z.coerce.number().int().min(25, "Minimum order quantity is 25 pcs").default(25),
   mrp: z.coerce.number().min(0, "MRP must be non-negative").optional().nullable(),
   bulkPrice: z.coerce.number().min(0, "Bulk price must be non-negative"),
   leadTimeDays: z.coerce.number().int().min(0, "Lead time cannot be negative").default(5),

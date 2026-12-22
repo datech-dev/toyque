@@ -79,7 +79,7 @@ function emptyForm(): FormState {
     imageUrl: "",
     targetAgeGroup: "",
     packSize: "",
-    moq: "10",
+    moq: "25",
     mrp: "",
     bulkPrice: "",
     leadTimeDays: "5",
@@ -222,7 +222,7 @@ export function BulkCatalogAdmin({
       imageUrl: form.imageUrl.trim() || null,
       targetAgeGroup: form.targetAgeGroup.trim() || null,
       packSize: form.packSize.trim() || null,
-      moq: Number(form.moq) || 10,
+      moq: Number(form.moq) || 25,
       mrp: form.mrp ? Number(form.mrp) : null,
       bulkPrice: Number(form.bulkPrice),
       leadTimeDays: Number(form.leadTimeDays) || 0,
@@ -274,21 +274,21 @@ export function BulkCatalogAdmin({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground font-heading">
-            Bulk &amp; Return Gift Catalog
+            Return Gifts Catalog
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Isolated supplier-sourced catalog for approved bulk buyers. Does not affect B2C warehouse stock, search, or POS.
+            Isolated supplier-sourced catalog for Return Gifts (MOQ 25+). Publicly visible in the menu without affecting B2C warehouse stock or POS.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/bulk"
+            href="/return-gifts"
             target="_blank"
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-border bg-background hover:bg-muted transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            Preview /bulk
+            View /return-gifts
           </Link>
           <button
             type="button"
@@ -613,11 +613,11 @@ export function BulkCatalogAdmin({
                 </div>
 
                 <div>
-                  <label className="block font-semibold mb-1">MOQ (Minimum Qty) *</label>
+                  <label className="block font-semibold mb-1">MOQ (Minimum 25 pcs) *</label>
                   <input
                     required
                     type="number"
-                    min="1"
+                    min="25"
                     value={form.moq}
                     onChange={(e) => setForm({ ...form, moq: e.target.value })}
                     className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono"
@@ -767,7 +767,7 @@ export function BulkCatalogAdmin({
                     onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
                     className="rounded border-border"
                   />
-                  <span>Visible on /bulk portal</span>
+                  <span>Visible on /return-gifts</span>
                 </label>
               </div>
 

@@ -7,6 +7,7 @@ export const DEFAULT_MAIN_MENU: MainMenuItem[] = [
   { label: "Shop All Toys", href: "/shop" },
   { label: "Kids' Toys", href: "/shop?category=kids-toys" },
   { label: "New Arrivals", href: "/shop?sort=newest" },
+  { label: "Return Gifts", href: "/return-gifts" },
   { label: "Our Story", href: "/#about" },
   { label: "Track Order", href: "/track-order" },
   { label: "Contact", href: "/contact" },
@@ -25,7 +26,21 @@ export function parseMainMenu(raw?: string | null): MainMenuItem[] {
         typeof item.href === "string" &&
         item.href.trim().length > 0
     );
-    return valid.length > 0 ? valid : DEFAULT_MAIN_MENU;
+    if (valid.length === 0) return DEFAULT_MAIN_MENU;
+
+    const hasReturnGifts = valid.some(
+      (item) => item.href === "/return-gifts" || item.href.startsWith("/return-gifts?")
+    );
+    if (!hasReturnGifts) {
+      const insertAt = Math.min(3, valid.length);
+      return [
+        ...valid.slice(0, insertAt),
+        { label: "Return Gifts", href: "/return-gifts" },
+        ...valid.slice(insertAt),
+      ];
+    }
+
+    return valid;
   } catch {
     return DEFAULT_MAIN_MENU;
   }

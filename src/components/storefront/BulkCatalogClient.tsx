@@ -26,7 +26,6 @@ interface BulkCatalogClientProps {
   categories: BulkCatalogCategory[];
   whatsappNumber: string;
   customerName: string | null;
-  isStaffPreview: boolean;
 }
 
 interface QuoteItem {
@@ -44,7 +43,6 @@ export function BulkCatalogClient({
   categories,
   whatsappNumber,
   customerName,
-  isStaffPreview,
 }: BulkCatalogClientProps) {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -88,9 +86,10 @@ export function BulkCatalogClient({
   );
 
   function addToQuote(item: BulkCatalogItem) {
+    const minQty = Math.max(25, item.moq);
     setQuoteItems((prev) => {
       const existing = prev[item.id];
-      const nextQty = existing ? existing.qty + item.moq : item.moq;
+      const nextQty = existing ? existing.qty + minQty : minQty;
       return {
         ...prev,
         [item.id]: {
@@ -99,7 +98,7 @@ export function BulkCatalogClient({
           name: item.name,
           packSize: item.packSize,
           bulkPrice: item.bulkPrice,
-          moq: item.moq,
+          moq: minQty,
           qty: nextQty,
         },
       };
@@ -131,15 +130,16 @@ export function BulkCatalogClient({
   }
 
   function buildSingleItemWhatsAppUrl(item: BulkCatalogItem) {
+    const minQty = Math.max(25, item.moq);
     const lines = [
-      `Hi, I'm interested in a bulk / return gift order.`,
-      customerName ? `Account: ${customerName}` : null,
+      `Hi, I'm interested in a Return Gifts order (MOQ 25+).`,
+      customerName ? `Name: ${customerName}` : null,
       ``,
       `Product: ${item.name}`,
       item.code ? `Code: ${item.code}` : null,
       item.packSize ? `Pack: ${item.packSize}` : null,
-      `MOQ / Qty Needed: ${item.moq}+ pcs`,
-      `Bulk Price: ₹${item.bulkPrice}/pc`,
+      `MOQ / Qty Needed: ${minQty}+ pcs`,
+      `Return Gift Price: ₹${item.bulkPrice}/pc`,
       `Lead Time: ${item.leadTimeLabel || `${item.leadTimeDays} days`}`,
     ].filter(Boolean);
     return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
@@ -149,8 +149,8 @@ export function BulkCatalogClient({
 
   function buildBulkQuoteWhatsAppUrl() {
     const lines = [
-      `Hi! I'd like to request a bulk / return gift quote:`,
-      customerName ? `Account: ${customerName}` : "",
+      `Hi! I'd like to request a Return Gifts quote (MOQ 25+):`,
+      customerName ? `Name: ${customerName}` : "",
       eventNote.trim() ? `Event / Delivery Note: ${eventNote.trim()}` : "",
       "",
       ...quoteList.map((item, idx) => {
@@ -176,32 +176,27 @@ export function BulkCatalogClient({
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#FFC93C] text-[#1E2251]">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Bulk Buyers Portal
+                  <ShieldCheck className="w-3.5 h-3.5" /> Return Gifts · MOQ 25+
                 </span>
-                {isStaffPreview && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-white border border-white/20">
-                    Staff Preview Mode
-                  </span>
-                )}
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                Return Gifts &amp; Wholesale Catalogue
+                Return Gifts Catalogue
               </h1>
               <p className="text-sm text-white/80 mt-1.5 max-w-2xl">
-                Curated bulk-only pricing with MOQ and dispatch lead times for approved return gift partners. Add items to your quote list and send directly on WhatsApp.
+                Curated birthday, school, and party return gifts with special wholesale pricing (minimum order quantity: <strong>25 pcs</strong>). Add items to your quote list and send directly on WhatsApp.
               </p>
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0">
               <Link
-                href="/account"
+                href="/shop"
                 className="px-4 py-2 text-xs font-bold rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors"
               >
-                My Account
+                Shop All Toys
               </Link>
               <a
                 href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                  `Hi! I'm an approved bulk buyer${customerName ? ` (${customerName})` : ""} and have a quick enquiry about return gifts.`
+                  `Hi! I'd like to enquire about Return Gifts (MOQ 25+).`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -283,7 +278,7 @@ export function BulkCatalogClient({
             <Package className="w-10 h-10 text-[#4A4F78]/60 mx-auto mb-3" />
             <h2 className="text-base font-extrabold text-[#1E2251]">
               {products.length === 0
-                ? "Bulk catalogue is being updated"
+                ? "Return Gifts catalogue is being updated"
                 : "No matching items found"}
             </h2>
             <p className="text-xs text-[#4A4F78] mt-1 max-w-md mx-auto">
@@ -379,7 +374,7 @@ export function BulkCatalogClient({
                     <div className="space-y-1.5 bg-[#EDF3FF]/35 px-2.5 py-2 rounded-lg border border-[#E2E5F0]/70 text-[11px]">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-[#1E2251]">
-                          MOQ: {item.moq} pcs
+                          MOQ: {Math.max(25, item.moq)} pcs
                         </span>
                         {item.code && (
                           <span className="font-mono text-[#4A4F78] truncate">
@@ -420,7 +415,7 @@ export function BulkCatalogClient({
                             onClick={() =>
                               updateQuoteQty(
                                 item.id,
-                                inQuote.qty <= item.moq ? 0 : inQuote.qty - 1
+                                inQuote.qty <= Math.max(25, item.moq) ? 0 : inQuote.qty - 1
                               )
                             }
                             aria-label="Decrease quantity"
@@ -521,10 +516,10 @@ export function BulkCatalogClient({
             <div className="px-5 py-4 border-b border-[#E2E5F0] flex items-center justify-between bg-[#EDF3FF]/40">
               <div>
                 <h2 className="text-base font-extrabold text-[#1E2251]">
-                  Bulk Quote Request
+                  Return Gifts Quote Request
                 </h2>
                 <p className="text-xs text-[#4A4F78]">
-                  Adjust quantities and send directly to our WhatsApp desk
+                  Minimum 25 pcs per item · Send directly to our WhatsApp desk
                 </p>
               </div>
               <button
@@ -557,10 +552,13 @@ export function BulkCatalogClient({
                   <div className="flex items-center gap-2 shrink-0">
                     <input
                       type="number"
-                      min={1}
+                      min={item.moq}
                       value={item.qty}
                       onChange={(e) =>
-                        updateQuoteQty(item.id, Math.max(1, Number(e.target.value) || 1))
+                        updateQuoteQty(
+                          item.id,
+                          Math.max(item.moq, Number(e.target.value) || item.moq)
+                        )
                       }
                       aria-label={`Quantity for ${item.name}`}
                       className="w-16 text-xs font-bold text-center rounded-lg border border-[#E2E5F0] bg-white py-1.5 px-1 text-[#1E2251]"
