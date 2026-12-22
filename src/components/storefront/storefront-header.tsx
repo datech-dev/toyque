@@ -495,6 +495,7 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
                   { label: "Bestsellers", href: "/shop?sort=popular" },
                   { label: "Gifts under ₹999", href: "/shop?maxPrice=999" },
                   { label: "New Arrivals", href: "/shop?sort=newest" },
+                  { label: "Return Gifts", href: "/return-gifts", badge: "MOQ 25+" },
                   { label: "Saved Favourites", href: "/account/wishlist" },
                   { label: "Track Order", href: "/track-order" },
                   { label: "Our Story", href: "/#about" },
@@ -506,7 +507,14 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center justify-between py-2.5 px-2 rounded-[10px] text-[15px] font-bold text-[#1e2251] hover:bg-[#edf3ff] transition-colors"
                   >
-                    <span>{link.label}</span>
+                    <span className="inline-flex items-center gap-2">
+                      <span>{link.label}</span>
+                      {"badge" in link && link.badge && (
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#ffc93c] text-[#1e2251]">
+                          {link.badge}
+                        </span>
+                      )}
+                    </span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#4a4f78]" />
                   </Link>
                 ))}
