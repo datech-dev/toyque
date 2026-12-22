@@ -17,7 +17,11 @@ import {
   CheckCircle2,
   XCircle,
   Copy,
+  FileSpreadsheet,
+  Images,
 } from "lucide-react";
+import { BulkExcelImportModal } from "@/components/bulk/BulkExcelImportModal";
+import { BulkPhotoUploadModal } from "@/components/bulk/BulkPhotoUploadModal";
 import {
   createBulkProductAction,
   updateBulkProductAction,
@@ -95,6 +99,8 @@ export function BulkCatalogAdmin({
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [excelOpen, setExcelOpen] = useState(false);
+  const [photosOpen, setPhotosOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
   const [copySearch, setCopySearch] = useState("");
   const [form, setForm] = useState<FormState>(emptyForm());
@@ -284,6 +290,22 @@ export function BulkCatalogAdmin({
             <ExternalLink className="w-3.5 h-3.5" />
             Preview /bulk
           </Link>
+          <button
+            type="button"
+            onClick={() => setExcelOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition-colors"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            Import Excel
+          </button>
+          <button
+            type="button"
+            onClick={() => setPhotosOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 transition-colors"
+          >
+            <Images className="w-3.5 h-3.5" />
+            Bulk Photos
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -772,6 +794,8 @@ export function BulkCatalogAdmin({
       )}
 
       {/* Copy from B2C Store Modal */}
+      {excelOpen && <BulkExcelImportModal onClose={() => setExcelOpen(false)} />}
+      {photosOpen && <BulkPhotoUploadModal onClose={() => setPhotosOpen(false)} />}
       {copyOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-card border border-border rounded-2xl shadow-xl w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden">

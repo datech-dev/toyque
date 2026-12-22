@@ -13,6 +13,7 @@ import {
   updateBulkProduct,
   deleteBulkProduct,
 } from "@/services/bulk-buyer.service";
+import { linkBulkProductPhotos } from "@/services/bulk-excel.service";
 
 export type ActionResponse<T = unknown> = {
   success: boolean;
@@ -82,6 +83,27 @@ export async function deleteBulkProductAction(id: string): Promise<ActionRespons
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Failed to delete bulk product";
+    return { success: false, error: message };
+  }
+}
+
+export async function linkBulkProductPhotosAction(
+  entries: Array<{ filename: string; url: string }>
+): Promise<
+  ActionResponse<{
+    matched: Array<{ code: string; name: string; filename: string; url: string }>;
+    unmatched: string[];
+  }>
+> {
+  try {
+    await requireAdmin();
+    const result = await linkBulkProductPhotos(entries);
+    revalidatePath("/bulk-catalog");
+    revalidatePath("/bulk");
+    return { success: true, data: result };
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to link uploaded photos";
     return { success: false, error: message };
   }
 }
