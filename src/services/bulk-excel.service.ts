@@ -243,6 +243,68 @@ export async function generateBulkTemplateWorkbook(): Promise<Buffer> {
 }
 
 /**
+ * Exports all Bulk Catalog items into a styled Excel (.xlsx) workbook
+ * matching the import template columns so it can be edited and re-imported.
+ */
+export async function generateBulkExportWorkbook(): Promise<Buffer> {
+  const rows = await prisma.bulkProduct.findMany({
+    orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
+  });
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "Toyque Bulk Portal";
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet("Bulk Products");
+  sheet.columns = BULK_EXCEL_COLUMNS.map((c) => ({
+    header: c.header,
+    key: c.key,
+    width: c.width,
+  }));
+
+  const headerRow = sheet.getRow(1);
+  headerRow.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
+  headerRow.fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FF1E2251" },
+  };
+  headerRow.alignment = { vertical: "middle", horizontal: "left" };
+  headerRow.height = 24;
+
+  for (const item of rows) {
+    sheet.addRow({
+      code: item.code ?? "",
+      name: item.name,
+      category: item.category,
+      bulk_price: Number(item.bulkPrice.toFixed(2)),
+      moq: item.moq,
+      mrp: item.mrp !== null ? Number(item.mrp.toFixed(2)) : "",
+      pack_size: item.packSize ?? "",
+      lead_time_days: item.leadTimeDays,
+      lead_time_label: item.leadTimeLabel ?? "",
+      target_age_group: item.targetAgeGroup ?? "",
+      description: item.description ?? "",
+      supplier_name: item.supplierName ?? "",
+      supplier_cost:
+        item.supplierCost !== null ? Number(item.supplierCost.toFixed(2)) : "",
+      is_available: item.isAvailable ? "TRUE" : "FALSE",
+      is_active: item.isActive ? "TRUE" : "FALSE",
+      image_url: item.imageUrl ?? "",
+    });
+  }
+
+  sheet.views = [{ state: "frozen", ySplit: 1 }];
+  sheet.autoFilter = {
+    from: { row: 1, column: 1 },
+    to: { row: Math.max(1, rows.length + 1), column: BULK_EXCEL_COLUMNS.length },
+  };
+
+  const arrayBuffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(arrayBuffer);
+}
+
+/**
  * Parses and validates a Bulk Catalog Excel (.xlsx) buffer.
  */
 export async function parseBulkExcelBuffer(buffer: Buffer): Promise<BulkParseResult> {

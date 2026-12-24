@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   XCircle,
   Copy,
+  Download,
   FileSpreadsheet,
   Images,
 } from "lucide-react";
@@ -290,6 +291,13 @@ export function BulkCatalogAdmin({
             <ExternalLink className="w-3.5 h-3.5" />
             View /return-gifts
           </Link>
+          <a
+            href="/api/bulk-catalog/export"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-border bg-background hover:bg-muted transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export Excel
+          </a>
           <button
             type="button"
             onClick={() => setExcelOpen(true)}
