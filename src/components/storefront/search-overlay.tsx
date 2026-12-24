@@ -139,9 +139,9 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                     className="flex items-center gap-4 py-3 hover:bg-[#F8F4EE] px-2 rounded-lg transition-colors group"
                   >
                     <div className="relative w-14 h-16 rounded overflow-hidden bg-[#F8F4EE] flex-shrink-0">
-                      {product.primaryImage ? (
+                      {product.imageUrl || product.primaryImage ? (
                         <Image
-                          src={product.primaryImage}
+                          src={product.imageUrl || product.primaryImage}
                           alt={product.name}
                           fill
                           className="object-cover"

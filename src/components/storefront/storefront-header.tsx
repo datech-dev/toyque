@@ -219,7 +219,7 @@ export function StorefrontHeader({ navLinks = DEFAULT_MAIN_MENU }: StorefrontHea
                         }`}
                       >
                         <img
-                          src={item.primaryImage || "/products/catalog/placeholder.webp"}
+                          src={item.imageUrl || item.primaryImage || "/products/catalog/placeholder.webp"}
                           alt={item.name}
                           className="w-11 h-11 rounded-[10px] object-cover border border-[#e2e5f0] shrink-0"
                         />
