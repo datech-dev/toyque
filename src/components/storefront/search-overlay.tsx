@@ -127,8 +127,8 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
             <div className="max-h-[60vh] overflow-y-auto p-4 sm:p-6 divide-y divide-[#EAE4DC]">
               {results.length === 0 && !loading ? (
                 <div className="py-12 text-center text-[#6B7280]">
-                  <p className="font-heading text-lg">No garments found matching &quot;{query}&quot;</p>
-                  <p className="text-xs mt-1">Try searching by fabric, silhouette, or collection.</p>
+                  <p className="font-heading text-lg">No toys or accessories found matching &quot;{query}&quot;</p>
+                  <p className="text-xs mt-1">Try searching for wooden toys, sensory puzzles, hair clips, or gift sets.</p>
                 </div>
               ) : (
                 results.map((product) => (

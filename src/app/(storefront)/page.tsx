@@ -8,8 +8,23 @@ import { AgeCarousel } from "@/components/storefront/age-carousel";
 import { ProductCarouselSection } from "@/components/storefront/product-carousel-section";
 import { CategoryCarousel } from "@/components/storefront/category-carousel";
 import { BrandStory } from "@/components/storefront/brand-story";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  buildFaqSchema,
+  buildOrganizationSchema,
+  buildPageMetadata,
+  buildWebSiteSchema,
+  SITE_CONFIG,
+  STOREFRONT_HOME_FAQS,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildPageMetadata({
+  title: SITE_CONFIG.defaultTitle,
+  description: SITE_CONFIG.defaultDescription,
+  path: "/",
+});
 
 function mapProductForCard(p: any) {
   const minVariant = p.variants?.[0];
@@ -58,6 +73,10 @@ export default async function StorefrontHomePage() {
 
   return (
     <>
+      <JsonLd data={buildOrganizationSchema()} />
+      <JsonLd data={buildWebSiteSchema()} />
+      <JsonLd data={buildFaqSchema(STOREFRONT_HOME_FAQS)} />
+
       {/* 1. HERO BANNER */}
       <HeroBanner />
 

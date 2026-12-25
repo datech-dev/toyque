@@ -1,14 +1,16 @@
 import type { MetadataRoute } from "next";
+import { SITE_CONFIG } from "@/lib/seo";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Toyque",
-    short_name: "Toyque",
-    description: "Safe, joyful children's wooden toys, sensory puzzles & playful gifts",
+    name: `${SITE_CONFIG.name} — Kids' Toys, Hair Accessories & Gifts`,
+    short_name: SITE_CONFIG.name,
+    description: SITE_CONFIG.defaultDescription,
     start_url: "/",
     display: "standalone",
     background_color: "#FDFBF7",
-    theme_color: "#1F2421",
+    theme_color: "#1e2251",
+    categories: ["shopping", "kids", "toys"],
     icons: [
       {
         src: "/icon-192.png",
@@ -28,4 +30,3 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
   };
 }
-

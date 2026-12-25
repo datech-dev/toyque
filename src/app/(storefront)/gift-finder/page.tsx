@@ -2,13 +2,16 @@ import Link from "next/link";
 import { getStorefrontProducts } from "@/services/storefront.service";
 import { ProductCard } from "@/components/storefront/product-card";
 import { Sparkles, Gift, ArrowRight } from "lucide-react";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Gift Finder | Toyque",
-  description: "Find the perfect age-appropriate toy or gift hamper by age group, budget, and play style.",
-};
+export const metadata = buildPageMetadata({
+  title: "Kids' Gift Finder by Age & Budget India",
+  description:
+    "Find the perfect birthday or festive gift for kids by age group (0-2, 3-5, 6-8, 9+ years), budget, and STEM play focus with pan-India delivery.",
+  path: "/gift-finder",
+});
 
 interface GiftFinderPageProps {
   searchParams: Promise<{

@@ -1,17 +1,63 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { getStorefrontProducts, getStorefrontCategories } from "@/services/storefront.service";
 import { CatalogSidebarFilters } from "@/components/storefront/catalog-sidebar-filters";
 import { ShopSortSelect } from "@/components/storefront/shop-sort-select";
 import { ShopProductGrid } from "@/components/storefront/shop-product-grid";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { buildBreadcrumbSchema, buildPageMetadata } from "@/lib/seo";
 import { ChevronRight, SlidersHorizontal } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Shop All Toys | Toyque",
-  description:
-    "Explore our collection of non-toxic wooden toys, sensory puzzles, and playful kids' gifts.",
-};
+export async function generateMetadata({ searchParams }: ShopPageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const searchQuery = (params.search || params.q || "").trim();
+
+  if (searchQuery) {
+    return buildPageMetadata({
+      title: `Search results for "${searchQuery}"`,
+      description: `Browse Toyque results for ${searchQuery} — safe, non-toxic kids' toys, puzzles, and accessories with pan-India delivery.`,
+      path: "/shop",
+      noIndex: true,
+    });
+  }
+
+  if (params.category) {
+    const label = params.category
+      .split("-")
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+    return buildPageMetadata({
+      title: `${label} Online India`,
+      description: `Shop ${label.toLowerCase()} at Toyque. Child-safe, non-toxic materials curated for curious young minds with pan-India shipping.`,
+      path: `/shop?category=${encodeURIComponent(params.category)}`,
+    });
+  }
+
+  if (params.age && params.age !== "All Ages") {
+    return buildPageMetadata({
+      title: `Best Toys for ${params.age} Online India`,
+      description: `Age-appropriate, safe wooden toys, sensory puzzles & educational gifts for ${params.age} at Toyque India.`,
+      path: `/shop?age=${encodeURIComponent(params.age)}`,
+    });
+  }
+
+  if (params.maxPrice === "999") {
+    return buildPageMetadata({
+      title: "Kids' Gifts Under ₹999 India",
+      description: "Thoughtful birthday gifts and party return gifts under ₹999 for kids. Safe, engaging, and delivered pan-India.",
+      path: "/shop?maxPrice=999",
+    });
+  }
+
+  return buildPageMetadata({
+    title: "Shop All Toys, Puzzles & Kids' Accessories India",
+    description:
+      "Explore non-toxic wooden toys, STEM & sensory puzzles, kids' hair accessories, jewellery, and gift sets online in India.",
+    path: "/shop",
+  });
+}
 
 interface ShopPageProps {
   searchParams: Promise<{
@@ -98,8 +144,17 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     maxPrice: params.maxPrice,
   });
 
+  const breadcrumbItems = [
+    { name: "Home", url: "/" },
+    { name: "Shop", url: "/shop" },
+    ...(activeCategory
+      ? [{ name: activeCategory.name, url: `/shop?category=${encodeURIComponent(activeCategory.slug)}` }]
+      : []),
+  ];
+
   return (
     <div className="bg-white min-h-screen py-6 sm:py-8">
+      <JsonLd data={buildBreadcrumbSchema(breadcrumbItems)} />
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Breadcrumbs & Title */}
         <div className="mb-6 pb-5 border-b border-[#e2e5f0]">

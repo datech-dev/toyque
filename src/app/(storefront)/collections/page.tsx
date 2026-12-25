@@ -1,14 +1,17 @@
 import Link from "next/link";
 import Image from "next/image";
 import { getStorefrontCategories } from "@/services/storefront.service";
-import { ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Categories & Collections | Toyque",
-  description: "Browse Children's Toys, Wooden Puzzles, and Sensory Play categories.",
-};
+export const metadata = buildPageMetadata({
+  title: "Toy Categories & Kids' Collections India",
+  description:
+    "Browse curated collections of wooden toys, Montessori & sensory puzzles, STEM kits, hair accessories, jewellery, and gift sets in India.",
+  path: "/collections",
+});
 
 export default async function CollectionsPage() {
   const categories = await getStorefrontCategories();

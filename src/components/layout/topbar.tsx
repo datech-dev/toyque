@@ -20,6 +20,7 @@ import {
   CreditCard,
   BarChart3,
   UserCog,
+  Activity,
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import Link from "next/link";
@@ -38,6 +39,7 @@ interface TopbarProps {
 
 const mobileDrawerItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/analytics", label: "Visitor Analytics & SEO", icon: Activity },
   { href: "/orders", label: "Orders", icon: ShoppingBag },
   { href: "/pos", label: "Point of Sale (POS)", icon: Store },
   { href: "/products", label: "Products & Catalog", icon: Package },

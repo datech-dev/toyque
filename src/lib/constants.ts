@@ -148,6 +148,7 @@ export const FILE_LIMITS = {
 // Navigation items for sidebar (Toyque Omnichannel Retail)
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: "LayoutDashboard", permission: null },
+  { href: "/analytics", label: "Visitor Analytics & SEO", icon: "Activity", permission: "reports.view" },
   { href: "/products", label: "Catalog", icon: "Package", permission: "products.view" },
   { href: "/inventory", label: "Inventory Hub", icon: "Warehouse", permission: "inventory.view" },
   { href: "/orders", label: "Orders", icon: "ShoppingBag", permission: "orders.view" },

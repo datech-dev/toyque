@@ -1328,3 +1328,158 @@ model BulkProduct {
   @@index([isActive, isAvailable])
   @@map("bulk_products")
 }
+
+// ============================================================
+// VISITOR ANALYTICS & SEARCH ATTRIBUTION (FIRST-PARTY)
+// ============================================================
+
+enum TrafficSourceType {
+  ORGANIC_SEARCH
+  PAID_SEARCH
+  SOCIAL
+  INSTAGRAM
+  WHATSAPP
+  EMAIL
+  REFERRAL
+  DIRECT
+}
+
+enum AnalyticsDeviceType {
+  MOBILE
+  TABLET
+  DESKTOP
+  OTHER
+}
+
+enum AnalyticsPageType {
+  HOME
+  SHOP
+  PRODUCT
+  COLLECTION
+  GIFT_FINDER
+  RETURN_GIFTS
+  CART
+  CHECKOUT
+  ABOUT
+  CONTACT
+  OTHER
+}
+
+enum SearchLogSource {
+  OVERLAY
+  SHOP_PAGE
+  REFERRER_ORGANIC
+  UTM_TERM
+}
+
+enum AnalyticsEventType {
+  PRODUCT_VIEW
+  ADD_TO_CART
+  BEGIN_CHECKOUT
+  PURCHASE
+  WISHLIST_ADD
+  OUTBOUND_WHATSAPP
+  RETURN_GIFT_QUOTE
+}
+
+model VisitorSession {
+  id               String              @id @default(cuid())
+  sessionId        String              @unique @map("session_id")
+  visitorId        String              @map("visitor_id")
+  landingPath      String              @map("landing_path")
+  referrer         String?
+  referrerHost     String?             @map("referrer_host")
+  source           TrafficSourceType   @default(DIRECT)
+  searchEngine     String?             @map("search_engine")
+  searchKeyword    String?             @map("search_keyword")
+  utmSource        String?             @map("utm_source")
+  utmMedium        String?             @map("utm_medium")
+  utmCampaign      String?             @map("utm_campaign")
+  utmTerm          String?             @map("utm_term")
+  utmContent       String?             @map("utm_content")
+  deviceType       AnalyticsDeviceType @default(DESKTOP) @map("device_type")
+  browser          String?
+  os               String?
+  country          String?
+  region           String?
+  city             String?
+  pageCount        Int                 @default(1) @map("page_count")
+  durationSeconds  Int                 @default(0) @map("duration_seconds")
+  isBounce         Boolean             @default(true) @map("is_bounce")
+  hasSearched      Boolean             @default(false) @map("has_searched")
+  hasViewedProduct Boolean             @default(false) @map("has_viewed_product")
+  hasAddedToCart   Boolean             @default(false) @map("has_added_to_cart")
+  hasPurchased     Boolean             @default(false) @map("has_purchased")
+  startedAt        DateTime            @default(now()) @map("started_at")
+  lastSeenAt       DateTime            @default(now()) @map("last_seen_at")
+
+  pageViews PageViewEvent[]
+  events    AnalyticsEvent[]
+
+  @@index([visitorId])
+  @@index([startedAt])
+  @@index([source, startedAt])
+  @@index([searchKeyword])
+  @@map("visitor_sessions")
+}
+
+model PageViewEvent {
+  id           String            @id @default(cuid())
+  sessionId    String            @map("session_id")
+  visitorId    String            @map("visitor_id")
+  path         String
+  pageTitle    String?           @map("page_title")
+  pageType     AnalyticsPageType @default(OTHER) @map("page_type")
+  productId    String?           @map("product_id")
+  productName  String?           @map("product_name")
+  categorySlug String?           @map("category_slug")
+  searchQuery  String?           @map("search_query")
+  referrer     String?
+  createdAt    DateTime          @default(now()) @map("created_at")
+
+  session VisitorSession @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([path, createdAt])
+  @@index([pageType, createdAt])
+  @@index([productId, createdAt])
+  @@index([createdAt])
+  @@map("page_view_events")
+}
+
+model SearchQueryLog {
+  id               String          @id @default(cuid())
+  sessionId        String?         @map("session_id")
+  visitorId        String?         @map("visitor_id")
+  query            String
+  rawQuery         String          @map("raw_query")
+  source           SearchLogSource @default(SHOP_PAGE)
+  resultsCount     Int?            @map("results_count")
+  clickedProductId String?         @map("clicked_product_id")
+  createdAt        DateTime        @default(now()) @map("created_at")
+
+  @@index([query, createdAt])
+  @@index([source, createdAt])
+  @@index([createdAt])
+  @@map("search_query_logs")
+}
+
+model AnalyticsEvent {
+  id           String             @id @default(cuid())
+  sessionId    String             @map("session_id")
+  visitorId    String             @map("visitor_id")
+  eventType    AnalyticsEventType @map("event_type")
+  path         String?
+  productId    String?            @map("product_id")
+  productName  String?            @map("product_name")
+  categorySlug String?            @map("category_slug")
+  metadata     Json?
+  createdAt    DateTime           @default(now()) @map("created_at")
+
+  session VisitorSession @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+
+  @@index([eventType, createdAt])
+  @@index([productId, createdAt])
+  @@index([sessionId])
+  @@map("analytics_events")
+}

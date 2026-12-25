@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { buildProductSearchWhere, scoreProductSearchMatch } from "@/lib/storefront-search";
+import { normalizeSearchQuery, isBotUserAgent } from "@/lib/analytics";
 import {
   checkPersistentRateLimit,
   getClientIp,
@@ -91,6 +92,24 @@ export async function GET(request: NextRequest) {
         availableQuantity: totalStock,
       };
     });
+
+    // Non-blocking search analytics log (including zero-result queries)
+    const userAgent = request.headers.get("user-agent") || "";
+    if (!isBotUserAgent(userAgent)) {
+      const normalized = normalizeSearchQuery(query);
+      if (normalized.length >= 2) {
+        prisma.searchQueryLog
+          .create({
+            data: {
+              query: normalized,
+              rawQuery: query.slice(0, 160),
+              source: "OVERLAY",
+              resultsCount: candidates.length,
+            },
+          })
+          .catch(() => {});
+      }
+    }
 
     return NextResponse.json({ results });
   } catch (error) {

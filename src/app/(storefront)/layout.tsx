@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import "@/app/storefront-reference.css";
 import { AnnouncementBar } from "@/components/storefront/announcement-bar";
 import { StorefrontHeader } from "@/components/storefront/storefront-header";
 import { StorefrontFooter } from "@/components/storefront/storefront-footer";
 import { FloatingActions } from "@/components/storefront/floating-actions";
 import { MotionProvider } from "@/components/storefront/motion-provider";
+import { AnalyticsTracker } from "@/components/storefront/analytics-tracker";
 import { getStorefrontConfig } from "@/services/storefront.service";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +38,11 @@ export default async function StorefrontLayout({
 
         {/* FLOATING ACTIONS: WHATSAPP PILL + SCROLL TO TOP */}
         <FloatingActions />
+
+        {/* FIRST-PARTY VISITOR & SEARCH ANALYTICS */}
+        <Suspense fallback={null}>
+          <AnalyticsTracker />
+        </Suspense>
       </div>
     </MotionProvider>
   );

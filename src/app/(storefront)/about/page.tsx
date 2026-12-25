@@ -1,11 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Sparkles, ShieldCheck, Heart, ArrowRight } from "lucide-react";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "About Toyque | Playful Elegance & Joyful Retail",
-  description: "Learn about Toyque's world of joyful children's wooden toys, sensory puzzles, and playful gifts designed for childhood wonder.",
-};
+export const metadata = buildPageMetadata({
+  title: "About Toyque | Child-Safe Toys & Joyful Gifting India",
+  description:
+    "Learn about Toyque's commitment to safe, non-toxic wooden toys, sensory puzzles, hair accessories, and playful gifts crafted for kids across India.",
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (

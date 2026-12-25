@@ -1,26 +1,61 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { Providers } from "@/components/providers";
 import { DevIndicatorRemover } from "@/components/layout/dev-indicator-remover";
+import { SITE_CONFIG, getAbsoluteUrl } from "@/lib/seo";
+
+const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+const bingVerification = process.env.NEXT_PUBLIC_BING_VERIFICATION;
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_CONFIG.url),
   title: {
-    default: "Toyque | Children's Toys & Playful Gifts",
-    template: "%s | Toyque",
+    default: SITE_CONFIG.defaultTitle,
+    template: SITE_CONFIG.titleTemplate,
   },
-  description:
-    "Discover Toyque — Safe, joyful children's wooden toys, sensory puzzles, and playful gifts designed for curious little hands.",
-  keywords: [
-    "Toyque",
-    "children's toys",
-    "kids toys",
-    "wooden toys",
-    "sensory toys",
-    "educational toys",
-    "kids gifts",
-  ],
+  description: SITE_CONFIG.defaultDescription,
+  keywords: [...SITE_CONFIG.keywords],
+  applicationName: SITE_CONFIG.name,
+  category: "Shopping",
+  alternates: {
+    canonical: SITE_CONFIG.url,
+  },
+  openGraph: {
+    type: "website",
+    locale: SITE_CONFIG.locale,
+    url: SITE_CONFIG.url,
+    siteName: SITE_CONFIG.name,
+    title: SITE_CONFIG.defaultTitle,
+    description: SITE_CONFIG.defaultDescription,
+    images: [
+      {
+        url: getAbsoluteUrl(SITE_CONFIG.defaultOgImage),
+        alt: "Toyque — Safe Wooden Toys, Sensory Puzzles & Kids' Gifts India",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_CONFIG.defaultTitle,
+    description: SITE_CONFIG.defaultDescription,
+    images: [getAbsoluteUrl(SITE_CONFIG.defaultOgImage)],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  verification: {
+    ...(googleVerification ? { google: googleVerification } : {}),
+    ...(bingVerification ? { other: { "msvalidate.01": bingVerification } } : {}),
+  },
   icons: {
     icon: [
       { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
@@ -44,6 +79,19 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Google tag (GTM-PRQHDG49 + GA4 G-XZB3771G38) */}
+        <script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-PRQHDG49"
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-XZB3771G38');`,
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -52,17 +100,6 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased font-sans">
-        {process.env.NEXT_PUBLIC_GA_ID && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_ID}`}
-              strategy="afterInteractive"
-            />
-            <Script id="ga4-init" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${process.env.NEXT_PUBLIC_GA_ID}');`}
-            </Script>
-          </>
-        )}
         <Providers>
           <DevIndicatorRemover />
           {children}

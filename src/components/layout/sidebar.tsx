@@ -21,12 +21,14 @@ import {
   Store,
   MessageSquare,
   Boxes,
+  Activity,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/analytics", label: "Visitor Analytics & SEO", icon: Activity },
   { href: "/orders", label: "Orders", icon: ShoppingBag },
   { href: "/inbox", label: "Inbox", icon: MessageSquare },
   { href: "/pos", label: "Point of Sale (POS)", icon: Store },

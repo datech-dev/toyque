@@ -47,6 +47,7 @@ export const authConfig: NextAuthConfig = {
       // Explicit list of internal operations routes requiring staff login
       const internalRoutePrefixes = [
         "/dashboard",
+        "/analytics",
         "/inbox",
         "/customers",
         "/products",

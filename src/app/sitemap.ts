@@ -1,54 +1,99 @@
 import { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
+import { SITE_CONFIG } from "@/lib/seo";
+
+export const dynamic = "force-dynamic";
+
+const AGE_SEGMENTS = ["0-2 Years", "3-5 Years", "6-8 Years", "9+ Years"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://toyque.com";
+  const baseUrl = SITE_CONFIG.url;
+  const now = new Date();
 
-  // Static core routes
   const routes: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "daily",
       priority: 1.0,
     },
     {
       url: `${baseUrl}/shop`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "daily",
       priority: 0.9,
     },
     {
       url: `${baseUrl}/collections`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "weekly",
-      priority: 0.8,
+      priority: 0.85,
     },
     {
       url: `${baseUrl}/gift-finder`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "weekly",
-      priority: 0.8,
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/return-gifts`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
     },
     {
       url: `${baseUrl}/about`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
       url: `${baseUrl}/contact`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
       url: `${baseUrl}/track-order`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "monthly",
-      priority: 0.6,
+      priority: 0.5,
+    },
+    {
+      url: `${baseUrl}/shipping-policy`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.4,
+    },
+    {
+      url: `${baseUrl}/returns-refunds`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.4,
+    },
+    {
+      url: `${baseUrl}/privacy-policy`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/terms`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.3,
     },
   ];
+
+  // Age-based landing segments (high-intent Indian parent queries)
+  for (const age of AGE_SEGMENTS) {
+    routes.push({
+      url: `${baseUrl}/shop?age=${encodeURIComponent(age)}`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    });
+  }
 
   // Dynamic Product routes
   try {
@@ -78,10 +123,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     for (const c of categories) {
       routes.push({
-        url: `${baseUrl}/shop?category=${c.slug}`,
+        url: `${baseUrl}/shop?category=${encodeURIComponent(c.slug)}`,
         lastModified: c.updatedAt,
         changeFrequency: "weekly",
-        priority: 0.8,
+        priority: 0.85,
       });
     }
   } catch {
@@ -90,4 +135,3 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return routes;
 }
-

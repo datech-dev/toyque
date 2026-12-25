@@ -6,6 +6,13 @@ import { ProductDetailView } from "@/components/storefront/product-detail-view";
 import { ProductReviewsSection } from "@/components/storefront/product-reviews-section";
 import { RecentlyViewedProducts } from "@/components/storefront/recently-viewed-products";
 import { ProductPimDetails } from "@/components/storefront/product-pim-details";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  buildBreadcrumbSchema,
+  buildFaqSchema,
+  getAbsoluteUrl,
+  SITE_CONFIG,
+} from "@/lib/seo";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -20,23 +27,59 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     const product = await getStorefrontProductById(id);
     const minVariant = product.variants[0];
     const primaryImg = product.images[0]?.imageUrl;
+    const priceText = minVariant ? `₹${Number(minVariant.sellingPrice).toFixed(0)}` : "";
+    const ageText = product.targetAgeGroup ? ` for ${product.targetAgeGroup}` : "";
+    const categoryText = product.category?.name || "Kids' Toys";
 
     const canonicalPath = `/product/${product.slug || product.id}`;
+    const canonicalUrl = getAbsoluteUrl(canonicalPath);
+    const rawDesc =
+      product.shortDescription ||
+      product.description ||
+      `Buy ${product.name}${ageText} online in India at Toyque. Safe, non-toxic ${categoryText.toLowerCase()} with pan-India delivery.`;
+    const description = rawDesc.length > 158 ? `${rawDesc.slice(0, 155).trim()}...` : rawDesc;
+    const title = `${product.name}${ageText ? ` (${product.targetAgeGroup})` : ""}`;
+    const ogImageUrl = primaryImg
+      ? primaryImg.startsWith("http")
+        ? primaryImg
+        : getAbsoluteUrl(primaryImg)
+      : getAbsoluteUrl(SITE_CONFIG.defaultOgImage);
+
     return {
-      title: `${product.name} | Toyque`,
-      description: product.description || `Safe, thoughtful ${product.name} from Toyque.`,
+      title,
+      description,
+      keywords: [
+        product.name,
+        categoryText,
+        ...(product.targetAgeGroup ? [`toys for ${product.targetAgeGroup}`] : []),
+        ...(product.material ? [`${product.material} toy`] : []),
+        "buy toys online India",
+        "safe non-toxic kids toys",
+        "Toyque",
+      ],
       alternates: {
-        canonical: canonicalPath,
+        canonical: canonicalUrl,
       },
       openGraph: {
-        title: `${product.name} | Toyque`,
-        description: product.description || undefined,
-        images: primaryImg ? [{ url: primaryImg }] : [],
+        title: `${title}${priceText ? ` — ${priceText}` : ""} | Toyque`,
+        description,
+        url: canonicalUrl,
+        siteName: SITE_CONFIG.name,
+        locale: SITE_CONFIG.locale,
+        type: "website",
+        images: [{ url: ogImageUrl, alt: product.name }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: `${title} | Toyque`,
+        description,
+        images: [ogImageUrl],
       },
     };
   } catch {
     return {
-      title: "Product Not Found | Toyque",
+      title: "Product Not Found",
+      robots: { index: false, follow: true },
     };
   }
 }
@@ -130,14 +173,26 @@ export default async function ProductPage({ params }: ProductPageProps) {
     })),
   };
 
-  // Structured Data (JSON-LD) for SEO
-  const jsonLd = {
+  const productUrl = getAbsoluteUrl(`/product/${rawProduct.slug || rawProduct.id}`);
+  const absoluteImages = product.images.length > 0
+    ? product.images.map((img: { url: string }) =>
+        img.url.startsWith("http") ? img.url : getAbsoluteUrl(img.url)
+      )
+    : [getAbsoluteUrl(product.primaryImage)];
+
+  // Structured Data (JSON-LD) for Rich Results on Google India
+  const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    image: product.primaryImage,
-    description: product.description,
+    image: absoluteImages,
+    description: product.description || rawProduct.shortDescription || product.name,
     sku: product.sku,
+    brand: {
+      "@type": "Brand",
+      name: SITE_CONFIG.name,
+    },
+    ...(product.category ? { category: product.category.name } : {}),
     ...(reviewSummary.count > 0
       ? {
           aggregateRating: {
@@ -149,22 +204,64 @@ export default async function ProductPage({ params }: ProductPageProps) {
       : {}),
     offers: {
       "@type": "Offer",
+      url: productUrl,
       price: product.price,
       priceCurrency: "INR",
-      availability: product.availableQuantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+      availability:
+        product.availableQuantity > 0
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
       seller: {
         "@type": "Organization",
-        name: "Toyque",
+        name: SITE_CONFIG.name,
+      },
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        shippingRate: {
+          "@type": "MonetaryAmount",
+          value: product.price >= shippingRules.freeThreshold ? 0 : shippingRules.standardCharge,
+          currency: "INR",
+        },
+        shippingDestination: {
+          "@type": "DefinedRegion",
+          addressCountry: "IN",
+        },
+      },
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "IN",
+        returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+        merchantReturnDays: 7,
       },
     },
   };
 
+  const breadcrumbJsonLd = buildBreadcrumbSchema([
+    { name: "Home", url: "/" },
+    { name: "Shop", url: "/shop" },
+    ...(product.category
+      ? [
+          {
+            name: product.category.name,
+            url: `/shop?category=${encodeURIComponent(product.category.slug)}`,
+          },
+        ]
+      : []),
+    { name: product.name, url: productUrl },
+  ]);
+
+  const faqItems = Array.isArray(rawProduct.faqs)
+    ? rawProduct.faqs
+        .filter((f: any) => f && f.question && f.answer)
+        .map((f: any) => ({ question: String(f.question), answer: String(f.answer) }))
+    : [];
+
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={productJsonLd} />
+      <JsonLd data={breadcrumbJsonLd} />
+      {faqItems.length > 0 && <JsonLd data={buildFaqSchema(faqItems)} />}
       <ProductDetailView
         product={product}
         relatedProducts={relatedProducts}
