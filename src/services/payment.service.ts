@@ -8,6 +8,7 @@ import {
   OutboxJobType,
 } from "@prisma/client";
 import { allocateReservedStock } from "./inventory.service";
+import { markOrderRedemptionsPaidInTx } from "./promotion-redemption.service";
 import { ConflictError, NotFoundError, ValidationError, AuthenticationError } from "@/lib/errors";
 
 export interface CreatePaymentIntentInput {
@@ -322,6 +323,9 @@ export async function processPaymentWebhook(params: {
           paymentStatus: PaymentStatus.PAID,
         },
       });
+
+      // Finalize any pending coupon redemptions now that payment is verified
+      await markOrderRedemptionsPaidInTx(tx, order.id);
 
       // Enqueue Outbox notifications (WhatsApp, Email, SMS)
       await tx.outboxJob.create({

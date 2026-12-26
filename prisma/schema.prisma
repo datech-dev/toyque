@@ -88,12 +88,15 @@ model Customer {
   createdAt            DateTime        @default(now()) @map("created_at")
   updatedAt            DateTime        @updatedAt @map("updated_at")
 
-  user           User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  addresses      CustomerAddress[]
-  children       CustomerChild[]
-  consentHistory CustomerConsentHistory[]
-  orders         Order[]
-  conversations  Conversation[]
+  user              User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  addresses         CustomerAddress[]
+  children          CustomerChild[]
+  consentHistory    CustomerConsentHistory[]
+  orders            Order[]
+  conversations     Conversation[]
+  couponRules       CouponCustomerRule[]
+  couponRedemptions CouponRedemption[]
+  couponAssignments CustomerCouponAssignment[]
 
   @@index([phone])
   @@index([userId])
@@ -223,6 +226,7 @@ model ProductCategory {
   subcategoryProducts  Product[]                     @relation("ProductSubcategory")
   attributeDefinitions CategoryAttributeDefinition[]
   childInterests       CustomerChildInterest[]
+  couponCategoryRules  CouponCategoryRule[]
 
   @@index([slug])
   @@index([code])
@@ -317,8 +321,9 @@ model Product {
   faqs            ProductFaq[]
   channelListings ChannelListing[]
   bundleItems     ProductBundleItem[]     @relation("BundleParent")
-  reviews         ProductReview[]
-  wishlistItems   WishlistItem[]
+  reviews            ProductReview[]
+  wishlistItems      WishlistItem[]
+  couponProductRules CouponProductRule[]
 
   @@index([categoryId])
   @@index([subcategoryId])
@@ -476,6 +481,8 @@ model Order {
   returns             Return[]
   outboxJobs          OutboxJob[]
   whatsappMessageLogs WhatsappMessageLog[]
+  couponRedemptions   CouponRedemption[]
+  discountDetails     OrderDiscountDetail[]
 
   @@unique([channel, channelOrderId])
   @@index([orderNumber])
@@ -903,31 +910,283 @@ model MessageAttachment {
 
 
 // ============================================================
-// 10. COUPONS, REVIEWS, WISHLIST & RATE LIMITING
+// 10. COUPONS, PROMOTIONS, REVIEWS, WISHLIST & RATE LIMITING
 // ============================================================
 
 enum CouponDiscountType {
   PERCENTAGE
   FIXED
+  FREE_SHIPPING
+  BUY_X_GET_Y
+  CATEGORY
+  PRODUCT
+  FIRST_ORDER
+  MIN_CART_VALUE
+  BUNDLE
+  CUSTOMER_SPECIFIC
+}
+
+enum CouponStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  EXPIRED
+  ARCHIVED
+}
+
+enum PromotionType {
+  COUPON
+  AUTOMATIC
+  TARGETED
+}
+
+enum RuleMatchMode {
+  ALL
+  ANY
+}
+
+enum CouponRedemptionStatus {
+  PENDING_PAYMENT
+  REDEEMED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum CampaignType {
+  WELCOME
+  BIRTHDAY
+  REPEAT_PURCHASE
+  WIN_BACK
+  FESTIVAL
+  CART_RECOVERY
+  CUSTOM
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
 }
 
 model Coupon {
-  id                String             @id @default(cuid())
-  code              String             @unique
-  description       String?
-  discountType      CouponDiscountType @map("discount_type")
-  discountValue     Decimal            @map("discount_value") @db.Decimal(12, 2)
-  minOrderAmount    Decimal            @default(0) @map("min_order_amount") @db.Decimal(12, 2)
-  maxDiscountAmount Decimal?           @map("max_discount_amount") @db.Decimal(12, 2)
-  usageLimit        Int?               @map("usage_limit")
-  usedCount         Int                @default(0) @map("used_count")
-  expiresAt         DateTime?          @map("expires_at")
-  isActive          Boolean            @default(true) @map("is_active")
-  createdAt         DateTime           @default(now()) @map("created_at")
-  updatedAt         DateTime           @updatedAt @map("updated_at")
+  id                    String             @id @default(cuid())
+  name                  String             @default("")
+  code                  String             @unique
+  description           String?
+  internalDescription   String?            @map("internal_description")
+  promotionType         PromotionType      @default(COUPON) @map("promotion_type")
+  discountType          CouponDiscountType @map("discount_type")
+  discountValue         Decimal            @map("discount_value") @db.Decimal(12, 2)
+  minOrderAmount        Decimal            @default(0) @map("min_order_amount") @db.Decimal(12, 2)
+  maxDiscountAmount     Decimal?           @map("max_discount_amount") @db.Decimal(12, 2)
+  minEligibleQuantity   Int?               @map("min_eligible_quantity")
+  maxEligibleQuantity   Int?               @map("max_eligible_quantity")
+  buyQuantity           Int?               @map("buy_quantity")
+  getQuantity           Int?               @map("get_quantity")
+  usageLimit            Int?               @map("usage_limit")
+  usageLimitPerCustomer Int?               @map("usage_limit_per_customer")
+  usedCount             Int                @default(0) @map("used_count")
+  firstOrderOnly        Boolean            @default(false) @map("first_order_only")
+  newCustomersOnly      Boolean            @default(false) @map("new_customers_only")
+  existingCustomersOnly Boolean            @default(false) @map("existing_customers_only")
+  startsAt              DateTime?          @map("starts_at")
+  expiresAt             DateTime?          @map("expires_at")
+  status                CouponStatus       @default(ACTIVE)
+  isActive              Boolean            @default(true) @map("is_active")
+  isStackable           Boolean            @default(false) @map("is_stackable")
+  isExclusive           Boolean            @default(false) @map("is_exclusive")
+  priority              Int                @default(0)
+  ruleMatchMode         RuleMatchMode      @default(ALL) @map("rule_match_mode")
+  targetingConfig       Json?              @map("targeting_config")
+  codePrefix            String?            @map("code_prefix")
+  createdById           String?            @map("created_by_id")
+  createdAt             DateTime           @default(now()) @map("created_at")
+  updatedAt             DateTime           @updatedAt @map("updated_at")
+
+  conditions          CouponCondition[]
+  productRules        CouponProductRule[]
+  categoryRules       CouponCategoryRule[]
+  customerRules       CouponCustomerRule[]
+  redemptions         CouponRedemption[]
+  assignments         CustomerCouponAssignment[]
+  campaignLinks       PromotionCampaignCoupon[]
+  orderDiscountDetail OrderDiscountDetail[]
 
   @@index([code])
+  @@index([status, isActive])
+  @@index([promotionType, isActive])
+  @@index([startsAt, expiresAt])
   @@map("coupons")
+}
+
+model CouponCondition {
+  id         String   @id @default(cuid())
+  couponId   String   @map("coupon_id")
+  field      String
+  operator   String
+  valueJson  Json     @map("value_json")
+  groupIndex Int      @default(0) @map("group_index")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  @@index([couponId])
+  @@map("coupon_conditions")
+}
+
+model CouponProductRule {
+  id         String   @id @default(cuid())
+  couponId   String   @map("coupon_id")
+  productId  String   @map("product_id")
+  isExcluded Boolean  @default(false) @map("is_excluded")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  coupon  Coupon  @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, productId])
+  @@index([couponId])
+  @@index([productId])
+  @@map("coupon_product_rules")
+}
+
+model CouponCategoryRule {
+  id         String   @id @default(cuid())
+  couponId   String   @map("coupon_id")
+  categoryId String   @map("category_id")
+  isExcluded Boolean  @default(false) @map("is_excluded")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  coupon   Coupon          @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  category ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, categoryId])
+  @@index([couponId])
+  @@index([categoryId])
+  @@map("coupon_category_rules")
+}
+
+model CouponCustomerRule {
+  id         String   @id @default(cuid())
+  couponId   String   @map("coupon_id")
+  customerId String   @map("customer_id")
+  isExcluded Boolean  @default(false) @map("is_excluded")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  coupon   Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, customerId])
+  @@index([couponId])
+  @@index([customerId])
+  @@map("coupon_customer_rules")
+}
+
+model CouponRedemption {
+  id              String                 @id @default(cuid())
+  couponId        String                 @map("coupon_id")
+  orderId         String                 @map("order_id")
+  customerId      String                 @map("customer_id")
+  status          CouponRedemptionStatus @default(PENDING_PAYMENT)
+  discountAmount  Decimal                @map("discount_amount") @db.Decimal(12, 2)
+  grossOrderValue Decimal                @default(0) @map("gross_order_value") @db.Decimal(12, 2)
+  netOrderValue   Decimal                @default(0) @map("net_order_value") @db.Decimal(12, 2)
+  isFirstOrder    Boolean                @default(false) @map("is_first_order")
+  idempotencyKey  String?                @unique @map("idempotency_key")
+  failureReason   String?                @map("failure_reason")
+  redeemedAt      DateTime?              @map("redeemed_at")
+  releasedAt      DateTime?              @map("released_at")
+  createdAt       DateTime               @default(now()) @map("created_at")
+  updatedAt       DateTime               @updatedAt @map("updated_at")
+
+  coupon   Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, orderId])
+  @@index([couponId, status])
+  @@index([customerId, couponId])
+  @@index([orderId])
+  @@map("coupon_redemptions")
+}
+
+model PromotionCampaign {
+  id             String         @id @default(cuid())
+  name           String
+  description    String?
+  campaignType   CampaignType   @default(CUSTOM) @map("campaign_type")
+  status         CampaignStatus @default(DRAFT)
+  triggerConfig  Json?          @map("trigger_config")
+  audienceConfig Json?          @map("audience_config")
+  startsAt       DateTime?      @map("starts_at")
+  endsAt         DateTime?      @map("ends_at")
+  createdById    String?        @map("created_by_id")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  coupons PromotionCampaignCoupon[]
+
+  @@index([campaignType, status])
+  @@map("promotion_campaigns")
+}
+
+model PromotionCampaignCoupon {
+  id         String   @id @default(cuid())
+  campaignId String   @map("campaign_id")
+  couponId   String   @map("coupon_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  campaign PromotionCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  coupon   Coupon            @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, couponId])
+  @@index([campaignId])
+  @@index([couponId])
+  @@map("promotion_campaign_coupons")
+}
+
+model CustomerCouponAssignment {
+  id         String    @id @default(cuid())
+  customerId String    @map("customer_id")
+  couponId   String    @map("coupon_id")
+  source     String    @default("ADMIN")
+  note       String?
+  expiresAt  DateTime? @map("expires_at")
+  usedAt     DateTime? @map("used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  coupon   Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, couponId])
+  @@index([customerId])
+  @@index([couponId])
+  @@map("customer_coupon_assignments")
+}
+
+model OrderDiscountDetail {
+  id             String             @id @default(cuid())
+  orderId        String             @map("order_id")
+  couponId       String?            @map("coupon_id")
+  couponCode     String?            @map("coupon_code")
+  promotionName  String             @map("promotion_name")
+  promotionType  PromotionType      @default(COUPON) @map("promotion_type")
+  discountType   CouponDiscountType @map("discount_type")
+  discountValue  Decimal            @map("discount_value") @db.Decimal(12, 2)
+  discountAmount Decimal            @map("discount_amount") @db.Decimal(12, 2)
+  snapshotJson   Json?              @map("snapshot_json")
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  order  Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  coupon Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([couponId])
+  @@map("order_discount_details")
 }
 
 enum ReviewStatus {

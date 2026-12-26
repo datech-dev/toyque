@@ -6,7 +6,8 @@ import { NotFoundError, ValidationError } from "@/lib/errors";
 import { createOrder } from "./order.service";
 import { getInstagramAccountMetrics } from "./instagram.service";
 import { buildProductSearchWhere, scoreProductSearchMatch } from "@/lib/storefront-search";
-import { validateCouponCode } from "./coupon.service";
+import { evaluatePromotions } from "./promotion-engine.service";
+import { createPendingRedemptionInTx } from "./promotion-redemption.service";
 import { createPaymentIntent } from "./payment.service";
 import { trackDelhiveryShipment } from "./delhivery.service";
 import { resolveOrCreateCustomerForUser } from "./customer-account.service";
@@ -755,33 +756,24 @@ export async function createStorefrontOrder(
     return sum + (variant ? Number(variant.sellingPrice) * item.quantity : 0);
   }, 0);
 
-  // Strict server-side coupon validation (never trust client discount amounts)
-  let discountAmount = 0;
-  let validatedCouponCode: string | null = null;
-  if (couponCode && couponCode.trim()) {
-    const couponResult = await validateCouponCode(couponCode, computedSubtotal);
-    discountAmount = couponResult.discountAmount;
-    validatedCouponCode = couponResult.code;
+  // Strict authoritative server-side promotion & coupon evaluation
+  const promoEval = await evaluatePromotions({
+    items: resolvedItems.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+    couponCode: couponCode?.trim() || null,
+    userId: options?.authenticatedUserId ?? null,
+    customerId: customer.id,
+    shippingState: cInput.state.trim(),
+    shippingPincode: cInput.pincode.trim(),
+  });
+
+  if (couponCode && couponCode.trim() && !promoEval.valid) {
+    throw new ValidationError(promoEval.error || "Invalid or ineligible coupon code.");
   }
 
-  // GST calculation across line items (respecting gstIncluded vs GST extra)
-  const taxAmount = Math.round(
-    resolvedItems.reduce((sum, item) => {
-      const variant = resolvedVariants.find((v) => v.id === item.variantId);
-      if (!variant) return sum;
-      const lineTotal = Number(variant.sellingPrice) * item.quantity;
-      const gstRate = Number(variant.product?.gstRate ?? 12);
-      const isIncluded = Boolean(variant.product?.gstIncluded);
-      const itemTax = isIncluded
-        ? (lineTotal * gstRate) / (100 + gstRate)
-        : (lineTotal * gstRate) / 100;
-      return sum + itemTax;
-    }, 0) * 100
-  ) / 100;
-
-  const netSubtotal = Math.max(0, computedSubtotal - discountAmount);
-  const shippingAmount =
-    netSubtotal >= freeThreshold || netSubtotal === 0 ? 0 : standardCharge;
+  const discountAmount = promoEval.discountAmount;
+  const validatedCouponCode = promoEval.appliedPromotions[0]?.code ?? null;
+  const taxAmount = promoEval.taxAmount;
+  const shippingAmount = promoEval.shippingFee;
 
   if (paymentMethod === "COD") {
     throw new ValidationError("Cash on Delivery is not available.");
@@ -811,10 +803,20 @@ export async function createStorefrontOrder(
     isCod,
   });
 
-  if (validatedCouponCode) {
-    await prisma.coupon.update({
-      where: { code: validatedCouponCode },
-      data: { usedCount: { increment: 1 } },
+  // Record transaction-safe PENDING_PAYMENT redemption(s) & immutable OrderDiscountDetail snapshots
+  if (promoEval.appliedPromotions.length > 0) {
+    await prisma.$transaction(async (tx) => {
+      for (const appliedPromo of promoEval.appliedPromotions) {
+        await createPendingRedemptionInTx(tx, {
+          couponId: appliedPromo.promotionId,
+          orderId: order.id,
+          customerId: customer.id,
+          discountResult: appliedPromo,
+          grossOrderValue: Number(order.subtotalAmount),
+          netOrderValue: Number(order.totalAmount),
+          isFirstOrder: customer.totalOrders === 0,
+        });
+      }
     });
   }
 

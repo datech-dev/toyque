@@ -241,17 +241,36 @@ export default function CheckoutPage() {
     if (!code) return;
     setCouponLoading(true);
     try {
-      const res = await validateStorefrontCouponAction(code, subtotal);
-      if (!res.success || !res.data) {
-        toast.error(res.error || "Invalid coupon code.");
+      const response = await fetch("/api/promotions/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          couponCode: code,
+          items: items.map((i) => ({
+            productId: i.productId,
+            variantId: i.sku || i.productId,
+            sku: i.sku,
+            quantity: i.quantity,
+          })),
+          shippingState: formData.state.trim() || null,
+          shippingPincode: formData.pincode.trim() || null,
+        }),
+      });
+      const json = await response.json();
+      if (!response.ok || !json.success || !json.data) {
+        toast.error(json?.error || "Invalid or ineligible coupon code.");
         setAppliedCoupon(null);
       } else {
+        const firstPromo = json.data.appliedPromotions?.[0];
+        const appliedTotal = Number(json.data.totalDiscount ?? 0);
         setAppliedCoupon({
-          code: res.data.code,
-          discountAmount: res.data.discountAmount,
-          description: res.data.description,
+          code: firstPromo?.code || code.toUpperCase(),
+          discountAmount: appliedTotal,
+          description: firstPromo?.description || null,
         });
-        toast.success(`Coupon ${res.data.code} applied (-${formatCurrency(res.data.discountAmount)})`);
+        toast.success(
+          `Coupon ${firstPromo?.code || code.toUpperCase()} applied (-${formatCurrency(appliedTotal)})`
+        );
       }
     } finally {
       setCouponLoading(false);

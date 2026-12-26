@@ -22,6 +22,10 @@ import {
   MessageSquare,
   Boxes,
   Activity,
+  TicketPercent,
+  Sparkles,
+  Megaphone,
+  TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -39,6 +43,10 @@ const navItems = [
   { href: "/scan-to-pack", label: "Scan to Pack", icon: Barcode },
   { href: "/returns", label: "Returns & Restock", icon: RotateCcw },
   { href: "/customers", label: "Customers & CRM", icon: Users },
+  { href: "/marketing/coupons", label: "Coupons", icon: TicketPercent },
+  { href: "/marketing/promotions", label: "Promotions", icon: Sparkles },
+  { href: "/marketing/campaigns", label: "Campaigns", icon: Megaphone },
+  { href: "/marketing/analytics", label: "Offer Analytics", icon: TrendingUp },
   { href: "/payments", label: "Payments", icon: CreditCard },
   { href: "/reports", label: "Profitability Reports", icon: BarChart3 },
   { href: "/staff", label: "Staff & RBAC", icon: UserCog },

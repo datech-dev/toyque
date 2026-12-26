@@ -1,18 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { User, Baby, MapPin, Package } from "lucide-react";
+import { User, Baby, MapPin, Package, TicketPercent } from "lucide-react";
 
-type TabId = "account" | "children" | "addresses" | "orders";
+type TabId = "account" | "children" | "offers" | "addresses" | "orders";
 
 interface AccountDashboardTabsProps {
   initialTab?: TabId;
   accountContent: React.ReactNode;
   childrenContent: React.ReactNode;
+  offersContent?: React.ReactNode;
   addressesContent: React.ReactNode;
   ordersContent: React.ReactNode;
   counts: {
     children: number;
+    offers?: number;
     addresses: number;
     orders: number;
   };
@@ -22,6 +24,7 @@ export function AccountDashboardTabs({
   initialTab = "account",
   accountContent,
   childrenContent,
+  offersContent,
   addressesContent,
   ordersContent,
   counts,
@@ -36,6 +39,16 @@ export function AccountDashboardTabs({
       icon: <Baby className="w-4 h-4" />,
       count: counts.children,
     },
+    ...(offersContent
+      ? [
+          {
+            id: "offers" as TabId,
+            label: "My Offers",
+            icon: <TicketPercent className="w-4 h-4" />,
+            count: counts.offers,
+          },
+        ]
+      : []),
     {
       id: "addresses",
       label: "My Addresses",
@@ -87,6 +100,7 @@ export function AccountDashboardTabs({
       <div>
         {activeTab === "account" && accountContent}
         {activeTab === "children" && childrenContent}
+        {activeTab === "offers" && offersContent}
         {activeTab === "addresses" && addressesContent}
         {activeTab === "orders" && ordersContent}
       </div>

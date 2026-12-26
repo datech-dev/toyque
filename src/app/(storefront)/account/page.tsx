@@ -18,6 +18,7 @@ import { SignOutButton } from "@/components/storefront/sign-out-button";
 import { SavedAddressesManager } from "@/components/storefront/saved-addresses-manager";
 import { ChildProfilesManager } from "@/components/storefront/ChildProfilesManager";
 import { RecommendedForLittleOne } from "@/components/storefront/RecommendedForLittleOne";
+import { CustomerOffersSection } from "@/components/storefront/CustomerOffersSection";
 import { CustomerProfileSection } from "@/components/storefront/CustomerProfileSection";
 import { AccountDashboardTabs } from "@/components/storefront/AccountDashboardTabs";
 import { CustomerOrderActions } from "@/components/storefront/customer-order-actions";
@@ -28,6 +29,7 @@ import {
   isPhonePlaceholderEmail,
 } from "@/services/customer-account.service";
 import { getRecommendationsForChild } from "@/services/recommendation.service";
+import { getCustomerOffersDashboard } from "@/services/promotion-engine.service";
 import type { SavedAddressRecord } from "@/components/storefront/AddressFormModal";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +44,7 @@ export default async function AccountPage({
   const tabParam = resolvedParams?.tab;
   const initialTab =
     tabParam === "children" ||
+    tabParam === "offers" ||
     tabParam === "addresses" ||
     tabParam === "orders" ||
     tabParam === "account"
@@ -148,7 +151,7 @@ export default async function AccountPage({
     },
   });
 
-  const [interestCategories, initialRecommendations] = await Promise.all([
+  const [interestCategories, initialRecommendations, customerOffers] = await Promise.all([
     prisma.productCategory.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -159,6 +162,11 @@ export default async function AccountPage({
           () => null
         )
       : Promise.resolve(null),
+    getCustomerOffersDashboard(dbUser.id).catch(() => ({
+      available: [],
+      used: [],
+      expired: [],
+    })),
   ]);
 
   const customerOrders = customerRecord?.orders ?? [];
@@ -442,6 +450,7 @@ export default async function AccountPage({
           initialTab={initialTab}
           counts={{
             children: childProfiles.length,
+            offers: customerOffers.available.length,
             addresses: savedAddresses.length,
             orders: customerOrders.length,
           }}
@@ -452,6 +461,7 @@ export default async function AccountPage({
               availableCategories={interestCategories}
             />
           }
+          offersContent={<CustomerOffersSection offers={customerOffers} />}
           addressesContent={<SavedAddressesManager initialAddresses={savedAddresses} />}
           ordersContent={ordersContent}
         />
