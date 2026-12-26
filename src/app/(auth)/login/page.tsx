@@ -48,13 +48,13 @@ function LoginForm() {
 
     try {
       const result = await signIn("credentials", {
-        email: email.toLowerCase().trim(),
+        email: email.trim(),
         password,
         redirect: false,
       });
 
       if (result?.error) {
-        setError("Invalid email or password. Please verify your credentials.");
+        setError("Invalid email/mobile number or password. Please verify your credentials.");
       } else {
         toast.success("Signed in successfully!");
         const session = await getSession();
@@ -217,16 +217,16 @@ function LoginForm() {
                 htmlFor="email"
                 className="text-xs font-semibold text-[#3e2934]"
               >
-                Email Address
+                Email Address or Mobile Number
               </label>
               <input
                 id="email"
-                type="email"
+                type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder="you@example.com or 10-digit mobile"
                 required
-                autoComplete="email"
+                autoComplete="username"
                 className="w-full px-3.5 py-2.5 text-xs bg-[#FAF6EE] border border-[#ebdcd0] rounded-xl focus:outline-none focus:border-[#460329] transition-colors"
               />
             </div>

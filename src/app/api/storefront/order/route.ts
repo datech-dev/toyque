@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth";
+import { AuthenticationError } from "@/lib/errors";
 import { createStorefrontOrder } from "@/services/storefront.service";
 import { storefrontOrderSchema } from "@/lib/validations/storefront";
 import {
@@ -9,9 +11,12 @@ import {
 
 export async function POST(request: NextRequest) {
   try {
+    // Enforce mandatory customer authentication before order placement
+    const user = await requireAuth();
+
     const ip = getClientIp(request.headers);
     const rate = await checkPersistentRateLimit(
-      `checkout:${ip}`,
+      `checkout:${user.id}:${ip}`,
       RateLimits.CHECKOUT_INTENT.limit,
       RateLimits.CHECKOUT_INTENT.windowSeconds
     );
@@ -34,10 +39,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const orderResult = await createStorefrontOrder(parsed.data);
+    const orderResult = await createStorefrontOrder(parsed.data, {
+      authenticatedUserId: user.id,
+    });
 
     return NextResponse.json(orderResult);
   } catch (error: unknown) {
+    if (error instanceof AuthenticationError) {
+      return NextResponse.json(
+        {
+          error: "Please sign in or create an account to place your order.",
+          code: "AUTHENTICATION_REQUIRED",
+        },
+        { status: 401 }
+      );
+    }
     console.error("Storefront order creation error:", error);
     return NextResponse.json(
       {

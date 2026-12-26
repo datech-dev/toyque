@@ -17,12 +17,17 @@ import {
 import { SignOutButton } from "@/components/storefront/sign-out-button";
 import { SavedAddressesManager } from "@/components/storefront/saved-addresses-manager";
 import { ChildProfilesManager } from "@/components/storefront/ChildProfilesManager";
+import { RecommendedForLittleOne } from "@/components/storefront/RecommendedForLittleOne";
 import { CustomerProfileSection } from "@/components/storefront/CustomerProfileSection";
 import { AccountDashboardTabs } from "@/components/storefront/AccountDashboardTabs";
 import { CustomerOrderActions } from "@/components/storefront/customer-order-actions";
 import { formatCurrency } from "@/lib/utils";
-import { calculateChildAge } from "@/lib/child-age";
-import { formatSerializedAddress } from "@/services/customer-account.service";
+import { calculateChildAge, getChildAgeSegment } from "@/lib/child-age";
+import {
+  formatSerializedAddress,
+  isPhonePlaceholderEmail,
+} from "@/services/customer-account.service";
+import { getRecommendationsForChild } from "@/services/recommendation.service";
 import type { SavedAddressRecord } from "@/components/storefront/AddressFormModal";
 
 export const dynamic = "force-dynamic";
@@ -131,28 +136,61 @@ export default async function AccountPage({
       },
       children: {
         orderBy: [{ dateOfBirth: "desc" }, { createdAt: "desc" }],
+        include: {
+          interests: {
+            include: {
+              category: { select: { id: true, name: true, slug: true } },
+            },
+            orderBy: { createdAt: "asc" },
+          },
+        },
       },
     },
   });
+
+  const [interestCategories, initialRecommendations] = await Promise.all([
+    prisma.productCategory.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      select: { id: true, name: true, slug: true },
+    }),
+    customerRecord && customerRecord.children.length > 0
+      ? getRecommendationsForChild(dbUser.id, customerRecord.children[0].id, 8).catch(
+          () => null
+        )
+      : Promise.resolve(null),
+  ]);
 
   const customerOrders = customerRecord?.orders ?? [];
   const savedAddresses: SavedAddressRecord[] = (customerRecord?.addresses ?? []).map(
     (addr) => formatSerializedAddress(addr)
   );
-  const childProfiles = (customerRecord?.children ?? []).map((child) => ({
-    id: child.id,
-    childName: child.childName,
-    gender: child.gender,
-    dateOfBirth: child.dateOfBirth.toISOString(),
-    age: calculateChildAge(child.dateOfBirth),
-  }));
+  const childProfiles = (customerRecord?.children ?? []).map((child) => {
+    const age = calculateChildAge(child.dateOfBirth);
+    const segment = getChildAgeSegment(child.dateOfBirth);
+    return {
+      id: child.id,
+      childName: child.childName,
+      gender: child.gender,
+      dateOfBirth: child.dateOfBirth.toISOString(),
+      age,
+      ageSegment: {
+        key: segment.key,
+        label: segment.label,
+        rangeLabel: segment.rangeLabel,
+      },
+      interests: child.interests.map((i) => i.category),
+      interestCategoryIds: child.interests.map((i) => i.categoryId),
+    };
+  });
 
+  const rawEmail = customerRecord?.email ?? dbUser.email;
   const profileData = {
     id: customerRecord?.id ?? dbUser.id,
     userId: dbUser.id,
     fullName: customerRecord?.fullName ?? dbUser.name,
     mobileNumber: customerRecord?.phone ?? dbUser.phone ?? "",
-    email: customerRecord?.email ?? dbUser.email,
+    email: isPhonePlaceholderEmail(rawEmail) ? "" : rawEmail,
     gender: customerRecord?.gender ?? null,
     dateOfBirth: customerRecord?.dateOfBirth
       ? customerRecord.dateOfBirth.toISOString()
@@ -317,8 +355,9 @@ export default async function AccountPage({
                 </span>
               </div>
               <p className="text-xs text-[#4A4F78] mt-1">
-                {profileData.email}{" "}
-                {profileData.mobileNumber && `· +91 ${profileData.mobileNumber}`}
+                {profileData.email || ""}
+                {profileData.email && profileData.mobileNumber && " · "}
+                {profileData.mobileNumber && `+91 ${profileData.mobileNumber}`}
               </p>
             </div>
           </div>
@@ -407,9 +446,25 @@ export default async function AccountPage({
             orders: customerOrders.length,
           }}
           accountContent={<CustomerProfileSection initialProfile={profileData} />}
-          childrenContent={<ChildProfilesManager initialChildren={childProfiles} />}
+          childrenContent={
+            <ChildProfilesManager
+              initialChildren={childProfiles}
+              availableCategories={interestCategories}
+            />
+          }
           addressesContent={<SavedAddressesManager initialAddresses={savedAddresses} />}
           ordersContent={ordersContent}
+        />
+
+        {/* Personalised Toy Recommendations */}
+        <RecommendedForLittleOne
+          childrenList={childProfiles.map((c) => ({
+            id: c.id,
+            childName: c.childName,
+            ageFormatted: c.age.formatted,
+            ageSegmentLabel: c.ageSegment.label,
+          }))}
+          initialData={initialRecommendations}
         />
       </div>
     </div>

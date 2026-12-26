@@ -182,7 +182,9 @@ export function CustomerProfileSection({
             </div>
             <div className="p-3 rounded-xl bg-[#EDF3FF]/40 border border-[#E2E5F0] sm:col-span-2">
               <dt className="text-[#4A4F78] font-medium">Email Address</dt>
-              <dd className="text-sm font-bold text-[#1E2251] mt-0.5">{profile.email}</dd>
+              <dd className="text-sm font-bold text-[#1E2251] mt-0.5">
+                {profile.email || "Not provided"}
+              </dd>
             </div>
             <div className="p-3 rounded-xl bg-[#EDF3FF]/40 border border-[#E2E5F0]">
               <dt className="text-[#4A4F78] font-medium">Gender</dt>
@@ -239,11 +241,10 @@ export function CustomerProfileSection({
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#1E2251] mb-1">
-                  Email Address <span className="text-[#E8473D]">*</span>
+                  Email Address <span className="text-[#4A4F78] font-normal">(Optional)</span>
                 </label>
                 <input
                   type="email"
-                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-[#E2E5F0] rounded-xl text-[#1E2251]"

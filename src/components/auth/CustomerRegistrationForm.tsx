@@ -52,7 +52,7 @@ export function CustomerRegistrationForm({
     if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
       errors.mobileNumber = "Enter a valid 10-digit Indian mobile number.";
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       errors.email = "Enter a valid email address.";
     }
     if (!isStrongPassword(password)) {
@@ -82,7 +82,7 @@ export function CustomerRegistrationForm({
         body: JSON.stringify({
           fullName: fullName.trim(),
           mobileNumber: mobileNumber.trim(),
-          email: email.trim().toLowerCase(),
+          email: email.trim() ? email.trim().toLowerCase() : null,
           password,
           gender: gender || null,
           dateOfBirth: dateOfBirth || null,
@@ -98,7 +98,9 @@ export function CustomerRegistrationForm({
       }
 
       const signinResult = await signIn("credentials", {
-        email: email.trim().toLowerCase(),
+        email: email.trim()
+          ? email.trim().toLowerCase()
+          : normalizeMobileNumber(mobileNumber),
         password,
         redirect: false,
       });
@@ -181,11 +183,10 @@ export function CustomerRegistrationForm({
 
         <div>
           <label className="block text-xs font-semibold text-[#1E2251] mb-1.5">
-            Email Address <span className="text-[#E8473D]">*</span>
+            Email Address <span className="text-[#4A4F78] font-normal">(Optional)</span>
           </label>
           <input
             type="email"
-            required
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);

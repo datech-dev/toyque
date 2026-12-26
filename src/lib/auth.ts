@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { authConfig } from "@/lib/auth.config";
 import { AuthenticationError, AuthorizationError } from "@/lib/errors";
 import { UserRole } from "@prisma/client";
+import { normalizeMobileNumber } from "@/lib/validations/customer-account";
 import {
   checkPersistentRateLimit,
   resetPersistentRateLimit,
@@ -13,7 +14,7 @@ import {
 } from "@/lib/rate-limiter";
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().min(3),
   password: z.string().min(6),
 });
 
@@ -24,16 +25,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Credentials({
       name: "credentials",
       credentials: {
-        email: { label: "Email", type: "email" },
+        email: { label: "Email or Mobile Number", type: "text" },
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) return null;
 
-        const { email, password } = parsed.data;
-        const normalizedEmail = email.toLowerCase();
-        const rateKey = `login:${normalizedEmail}`;
+        const { email: rawIdentifier, password } = parsed.data;
+        const trimmed = rawIdentifier.trim();
+        const isEmail = trimmed.includes("@");
+        const normalizedPhone = !isEmail ? normalizeMobileNumber(trimmed) : "";
+        const isValidPhone = !isEmail && /^[6-9]\d{9}$/.test(normalizedPhone);
+
+        if (!isEmail && !isValidPhone) return null;
+
+        const normalizedIdentifier = isEmail
+          ? trimmed.toLowerCase()
+          : normalizedPhone;
+        const rateKey = `login:${normalizedIdentifier}`;
 
         const rate = await checkPersistentRateLimit(
           rateKey,
@@ -44,18 +54,31 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: normalizedEmail },
-          select: {
-            id: true,
-            email: true,
-            name: true,
-            hashedPassword: true,
-            role: true,
-            isActive: true,
-            tokenVersion: true,
-          },
-        });
+        const user = isEmail
+          ? await prisma.user.findUnique({
+              where: { email: normalizedIdentifier },
+              select: {
+                id: true,
+                email: true,
+                name: true,
+                hashedPassword: true,
+                role: true,
+                isActive: true,
+                tokenVersion: true,
+              },
+            })
+          : await prisma.user.findFirst({
+              where: { phone: normalizedPhone },
+              select: {
+                id: true,
+                email: true,
+                name: true,
+                hashedPassword: true,
+                role: true,
+                isActive: true,
+                tokenVersion: true,
+              },
+            });
 
         if (!user || !user.isActive) return null;
 

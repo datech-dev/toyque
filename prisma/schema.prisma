@@ -110,10 +110,27 @@ model CustomerChild {
   createdAt            DateTime     @default(now()) @map("created_at")
   updatedAt            DateTime     @updatedAt @map("updated_at")
 
-  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customer  Customer                @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  interests CustomerChildInterest[]
 
   @@index([customerId])
+  @@index([dateOfBirth])
   @@map("customer_children")
+}
+
+model CustomerChildInterest {
+  id         String   @id @default(cuid())
+  childId    String   @map("child_id")
+  categoryId String   @map("category_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  child    CustomerChild   @relation(fields: [childId], references: [id], onDelete: Cascade)
+  category ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, categoryId])
+  @@index([childId])
+  @@index([categoryId])
+  @@map("customer_child_interests")
 }
 
 model CustomerAddress {
@@ -205,6 +222,7 @@ model ProductCategory {
   products             Product[]
   subcategoryProducts  Product[]                     @relation("ProductSubcategory")
   attributeDefinitions CategoryAttributeDefinition[]
+  childInterests       CustomerChildInterest[]
 
   @@index([slug])
   @@index([code])

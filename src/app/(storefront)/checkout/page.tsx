@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getSavedAddressesAction, createSavedAddressAction } from "@/actions/address.actions";
+import { getCustomerProfileAction } from "@/actions/customer-account.actions";
 import { checkPincodeServiceability, PincodeCheckResult } from "@/actions/delivery.actions";
 import { validateStorefrontCouponAction } from "@/actions/coupon.actions";
 import {
@@ -79,6 +80,7 @@ export default function CheckoutPage() {
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [isAuthenticatedCustomer, setIsAuthenticatedCustomer] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
   const [saveToAccount, setSaveToAccount] = useState(false);
   const [whatsappConsent, setWhatsappConsent] = useState(false); // Unchecked by default
   const [marketingConsent, setMarketingConsent] = useState(false); // Unchecked by default
@@ -108,36 +110,59 @@ export default function CheckoutPage() {
     notes: "",
   });
 
-  // Load saved addresses for authenticated customer
+  // Require authentication and load saved profile/addresses for authenticated customer
   useEffect(() => {
     let mounted = true;
-    getSavedAddressesAction().then((res) => {
-      if (!mounted) return;
-      if (res.success) {
-        setIsAuthenticatedCustomer(true);
-      }
-      if (res.success && res.data && res.data.length > 0) {
-        setSavedAddresses(res.data as SavedAddressRecord[]);
-        const defaultAddr = res.data.find((a: any) => a.isDefault) || res.data[0];
-        if (defaultAddr) {
-          setSelectedAddressId(defaultAddr.id);
-          setFormData((prev) => ({
-            ...prev,
-            fullName: defaultAddr.recipientName || prev.fullName,
-            phone: defaultAddr.phone || prev.phone,
-            line1: defaultAddr.line1,
-            line2: defaultAddr.line2 || "",
-            city: defaultAddr.city,
-            state: defaultAddr.state,
-            pincode: defaultAddr.pincode,
-          }));
+    Promise.all([getCustomerProfileAction(), getSavedAddressesAction()])
+      .then(([profileRes, addrRes]) => {
+        if (!mounted) return;
+
+        if (!profileRes.success || !profileRes.data) {
+          router.replace("/login?callbackUrl=%2Fcheckout");
+          return;
         }
-      }
-    });
+
+        setIsAuthenticatedCustomer(true);
+        const profile = profileRes.data;
+        setFormData((prev) => ({
+          ...prev,
+          fullName: prev.fullName || profile.fullName || "",
+          phone: prev.phone || profile.mobileNumber || "",
+          email:
+            prev.email ||
+            (profile.email && !profile.email.endsWith("@phone.toyque.local")
+              ? profile.email
+              : ""),
+        }));
+
+        if (addrRes.success && addrRes.data && addrRes.data.length > 0) {
+          setSavedAddresses(addrRes.data as SavedAddressRecord[]);
+          const defaultAddr = addrRes.data.find((a: any) => a.isDefault) || addrRes.data[0];
+          if (defaultAddr) {
+            setSelectedAddressId(defaultAddr.id);
+            setFormData((prev) => ({
+              ...prev,
+              fullName: defaultAddr.recipientName || prev.fullName,
+              phone: defaultAddr.phone || prev.phone,
+              line1: defaultAddr.line1,
+              line2: defaultAddr.line2 || "",
+              city: defaultAddr.city,
+              state: defaultAddr.state,
+              pincode: defaultAddr.pincode,
+            }));
+          }
+        }
+        setAuthChecking(false);
+      })
+      .catch(() => {
+        if (mounted) {
+          router.replace("/login?callbackUrl=%2Fcheckout");
+        }
+      });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [router]);
 
   // Validate pincode serviceability dynamically
   useEffect(() => {
@@ -236,7 +261,18 @@ export default function CheckoutPage() {
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (items.length === 0) {
+    if (authChecking) {
+    return (
+      <div className="bg-[#FAF8F4] min-h-[65vh] flex flex-col items-center justify-center p-8 text-center border-b border-[#EAE4DC]">
+        <Loader2 className="w-6 h-6 animate-spin text-[#202321] mb-3" />
+        <p className="text-xs text-slate-600 font-medium">
+          Preparing your secure checkout...
+        </p>
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
       toast.error("Your shopping bag is empty.");
       router.push("/shop");
       return;
@@ -291,6 +327,12 @@ export default function CheckoutPage() {
       });
 
       const data = await res.json();
+
+      if (res.status === 401) {
+        toast.error("Please sign in to complete your order.");
+        router.push("/login?callbackUrl=%2Fcheckout");
+        return;
+      }
 
       if (!res.ok) {
         throw new Error(data.error || "Order creation failed.");
@@ -408,6 +450,17 @@ export default function CheckoutPage() {
       setLoading(false);
     }
   };
+
+  if (authChecking) {
+    return (
+      <div className="bg-[#FAF8F4] min-h-[65vh] flex flex-col items-center justify-center p-8 text-center border-b border-[#EAE4DC]">
+        <Loader2 className="w-6 h-6 animate-spin text-[#202321] mb-3" />
+        <p className="text-xs text-slate-600 font-medium">
+          Preparing your secure checkout...
+        </p>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (

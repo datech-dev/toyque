@@ -1,7 +1,11 @@
 import bcrypt from "bcryptjs";
 import { Prisma, UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { calculateChildAge } from "@/lib/child-age";
+import {
+  calculateChildAge,
+  getChildAgeSegment,
+  getBirthdayMonth,
+} from "@/lib/child-age";
 import { validateEmailWithMx } from "@/lib/email-validation";
 import {
   AuthenticationError,
@@ -145,8 +149,16 @@ export async function resolveOrCreateCustomerForUser(
   });
 }
 
+export function formatPhonePlaceholderEmail(mobileNumber: string): string {
+  return `${mobileNumber}@phone.toyque.local`;
+}
+
+export function isPhonePlaceholderEmail(email: string | null | undefined): boolean {
+  return Boolean(email && email.toLowerCase().endsWith("@phone.toyque.local"));
+}
+
 /**
- * Register a new customer account with strict email + mobile uniqueness.
+ * Register a new customer account with strict mobile uniqueness (and optional email).
  */
 export async function registerCustomerAccount(input: CustomerRegisterInput) {
   const parsed = customerRegisterSchema.safeParse(input);
@@ -157,22 +169,31 @@ export async function registerCustomerAccount(input: CustomerRegisterInput) {
   }
 
   const { fullName, mobileNumber, email, password, gender, dateOfBirth } = parsed.data;
-  const emailCheck = await validateEmailWithMx(email);
-  if (!emailCheck.valid) {
-    throw new ValidationError(
-      emailCheck.error || "Please provide a valid email address."
-    );
+  const hasRealEmail = Boolean(email);
+  let normalizedCustomerEmail: string | null = null;
+  let userEmail = formatPhonePlaceholderEmail(mobileNumber);
+
+  if (hasRealEmail && email) {
+    const emailCheck = await validateEmailWithMx(email);
+    if (!emailCheck.valid) {
+      throw new ValidationError(
+        emailCheck.error || "Please provide a valid email address."
+      );
+    }
+    normalizedCustomerEmail = emailCheck.normalizedEmail;
+    userEmail = emailCheck.normalizedEmail;
   }
-  const normalizedEmail = emailCheck.normalizedEmail;
 
   const [existingUserByEmail, existingUserByPhone, existingCustomerByEmail, existingCustomerByPhone] =
     await Promise.all([
-      prisma.user.findUnique({ where: { email: normalizedEmail }, select: { id: true } }),
+      prisma.user.findUnique({ where: { email: userEmail }, select: { id: true } }),
       prisma.user.findFirst({ where: { phone: mobileNumber }, select: { id: true } }),
-      prisma.customer.findUnique({
-        where: { email: normalizedEmail },
-        select: { id: true, userId: true, phone: true },
-      }),
+      normalizedCustomerEmail
+        ? prisma.customer.findUnique({
+            where: { email: normalizedCustomerEmail },
+            select: { id: true, userId: true, phone: true, email: true },
+          })
+        : Promise.resolve(null),
       prisma.customer.findUnique({
         where: { phone: mobileNumber },
         select: { id: true, userId: true, email: true },
@@ -195,7 +216,12 @@ export async function registerCustomerAccount(input: CustomerRegisterInput) {
     throw new ConflictError("This email address is already associated with another customer account.");
   }
 
-  if (existingCustomerByPhone && existingCustomerByPhone.email && existingCustomerByPhone.email !== normalizedEmail) {
+  if (
+    normalizedCustomerEmail &&
+    existingCustomerByPhone &&
+    existingCustomerByPhone.email &&
+    existingCustomerByPhone.email !== normalizedCustomerEmail
+  ) {
     throw new ConflictError("This mobile number is already associated with another email address.");
   }
 
@@ -204,7 +230,7 @@ export async function registerCustomerAccount(input: CustomerRegisterInput) {
   const result = await prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
       data: {
-        email: normalizedEmail,
+        email: userEmail,
         name: fullName.trim(),
         phone: mobileNumber,
         hashedPassword,
@@ -228,7 +254,7 @@ export async function registerCustomerAccount(input: CustomerRegisterInput) {
           data: {
             userId: user.id,
             fullName: fullName.trim(),
-            email: normalizedEmail,
+            email: normalizedCustomerEmail ?? reusableCustomer.email ?? null,
             gender: gender ?? undefined,
             dateOfBirth: dateOfBirth instanceof Date ? dateOfBirth : undefined,
             isActive: true,
@@ -239,7 +265,7 @@ export async function registerCustomerAccount(input: CustomerRegisterInput) {
             userId: user.id,
             fullName: fullName.trim(),
             phone: mobileNumber,
-            email: normalizedEmail,
+            email: normalizedCustomerEmail,
             gender: gender ?? null,
             dateOfBirth: dateOfBirth instanceof Date ? dateOfBirth : null,
             isActive: true,
@@ -255,7 +281,7 @@ export async function registerCustomerAccount(input: CustomerRegisterInput) {
     id: result.user.id,
     customerId: result.customer.id,
     fullName: result.customer.fullName,
-    email: result.user.email,
+    email: result.customer.email,
     mobileNumber: result.customer.phone,
     gender: result.customer.gender,
     dateOfBirth: result.customer.dateOfBirth,
@@ -299,12 +325,13 @@ export async function getCustomerProfile(userId: string) {
     });
   }
 
+  const rawEmail = customer?.email ?? user.email;
   return {
     id: customer?.id ?? user.id,
     userId: user.id,
     fullName: customer?.fullName ?? user.name,
     mobileNumber: customer?.phone ?? user.phone ?? "",
-    email: customer?.email ?? user.email,
+    email: isPhonePlaceholderEmail(rawEmail) ? "" : rawEmail,
     gender: customer?.gender ?? null,
     dateOfBirth: customer?.dateOfBirth ?? null,
     isActive: customer?.isActive ?? user.isActive,
@@ -330,13 +357,19 @@ export async function updateCustomerProfile(
   }
 
   const { fullName, mobileNumber, email, gender, dateOfBirth } = parsed.data;
-  const emailCheck = await validateEmailWithMx(email);
-  if (!emailCheck.valid) {
-    throw new ValidationError(
-      emailCheck.error || "Please provide a valid email address."
-    );
+  let normalizedCustomerEmail: string | null = null;
+  let userEmail = formatPhonePlaceholderEmail(mobileNumber);
+
+  if (email) {
+    const emailCheck = await validateEmailWithMx(email);
+    if (!emailCheck.valid) {
+      throw new ValidationError(
+        emailCheck.error || "Please provide a valid email address."
+      );
+    }
+    normalizedCustomerEmail = emailCheck.normalizedEmail;
+    userEmail = emailCheck.normalizedEmail;
   }
-  const normalizedEmail = emailCheck.normalizedEmail;
 
   const currentUser = await prisma.user.findUnique({
     where: { id: userId },
@@ -350,17 +383,19 @@ export async function updateCustomerProfile(
 
   const [dupUserEmail, dupUserPhone, dupCustEmail, dupCustPhone] = await Promise.all([
     prisma.user.findFirst({
-      where: { email: normalizedEmail, id: { not: userId } },
+      where: { email: userEmail, id: { not: userId } },
       select: { id: true },
     }),
     prisma.user.findFirst({
       where: { phone: mobileNumber, id: { not: userId } },
       select: { id: true },
     }),
-    prisma.customer.findFirst({
-      where: { email: normalizedEmail, id: { not: customer.id } },
-      select: { id: true },
-    }),
+    normalizedCustomerEmail
+      ? prisma.customer.findFirst({
+          where: { email: normalizedCustomerEmail, id: { not: customer.id } },
+          select: { id: true },
+        })
+      : Promise.resolve(null),
     prisma.customer.findFirst({
       where: { phone: mobileNumber, id: { not: customer.id } },
       select: { id: true },
@@ -374,14 +409,14 @@ export async function updateCustomerProfile(
     throw new ConflictError("Another account is already using this mobile number.");
   }
 
-  const emailChanged = normalizedEmail !== currentUser.email.toLowerCase();
+  const emailChanged = userEmail !== currentUser.email.toLowerCase();
 
   const updated = await prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: userId },
       data: {
         name: fullName.trim(),
-        email: normalizedEmail,
+        email: userEmail,
         phone: mobileNumber,
         ...(emailChanged ? { tokenVersion: { increment: 1 } } : {}),
       },
@@ -391,7 +426,7 @@ export async function updateCustomerProfile(
       where: { id: customer.id },
       data: {
         fullName: fullName.trim(),
-        email: normalizedEmail,
+        email: normalizedCustomerEmail,
         phone: mobileNumber,
         gender: gender ?? null,
         dateOfBirth: dateOfBirth instanceof Date ? dateOfBirth : null,
@@ -412,27 +447,86 @@ export async function updateCustomerProfile(
     userId,
     fullName: updated.fullName,
     mobileNumber: updated.phone,
-    email: updated.email ?? normalizedEmail,
+    email: updated.email ?? "",
     gender: updated.gender,
     dateOfBirth: updated.dateOfBirth,
     emailChanged,
   };
 }
 
+function serializeChildProfile(child: {
+  id: string;
+  customerId: string;
+  childName: string | null;
+  gender: "BOY" | "GIRL" | "PREFER_NOT_TO_SAY" | null;
+  dateOfBirth: Date;
+  parentalConsentGiven: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  interests?: Array<{
+    categoryId: string;
+    category: { id: string; name: string; slug: string };
+  }>;
+}) {
+  const ageSegment = getChildAgeSegment(child.dateOfBirth);
+  return {
+    id: child.id,
+    customerId: child.customerId,
+    childName: child.childName,
+    gender: child.gender,
+    dateOfBirth: child.dateOfBirth,
+    parentalConsentGiven: child.parentalConsentGiven,
+    createdAt: child.createdAt,
+    updatedAt: child.updatedAt,
+    age: calculateChildAge(child.dateOfBirth),
+    ageSegment: {
+      key: ageSegment.key,
+      label: ageSegment.label,
+      rangeLabel: ageSegment.rangeLabel,
+    },
+    birthdayMonth: getBirthdayMonth(child.dateOfBirth),
+    interests: (child.interests ?? []).map((item) => ({
+      id: item.category.id,
+      name: item.category.name,
+      slug: item.category.slug,
+    })),
+    interestCategoryIds: (child.interests ?? []).map((item) => item.categoryId),
+  };
+}
+
 /**
- * List child profiles for the authenticated customer with dynamically computed ages.
+ * Resolve valid active ProductCategory IDs for child toy interests.
+ */
+async function resolveValidInterestCategoryIds(rawIds: string[] = []): Promise<string[]> {
+  const uniqueIds = Array.from(new Set(rawIds.map((id) => id.trim()).filter(Boolean)));
+  if (uniqueIds.length === 0) return [];
+  const validCategories = await prisma.productCategory.findMany({
+    where: { id: { in: uniqueIds }, isActive: true },
+    select: { id: true },
+  });
+  return validCategories.map((c) => c.id);
+}
+
+/**
+ * List child profiles for the authenticated customer with dynamically computed ages,
+ * age segments, and selected toy interest categories.
  */
 export async function listCustomerChildren(userId: string) {
   const customer = await resolveOrCreateCustomerForUser(userId);
   const children = await prisma.customerChild.findMany({
     where: { customerId: customer.id },
+    include: {
+      interests: {
+        include: {
+          category: { select: { id: true, name: true, slug: true } },
+        },
+        orderBy: { createdAt: "asc" },
+      },
+    },
     orderBy: [{ dateOfBirth: "desc" }, { createdAt: "desc" }],
   });
 
-  return children.map((child) => ({
-    ...child,
-    age: calculateChildAge(child.dateOfBirth),
-  }));
+  return children.map(serializeChildProfile);
 }
 
 export async function createCustomerChild(userId: string, input: CustomerChildInput) {
@@ -445,11 +539,14 @@ export async function createCustomerChild(userId: string, input: CustomerChildIn
 
   if (!parsed.data.parentalConsentGiven) {
     throw new ValidationError(
-      "Parental consent is required before saving a child profile."
+      "Verifiable parental consent is required before saving a child profile."
     );
   }
 
   const customer = await resolveOrCreateCustomerForUser(userId);
+  const validCategoryIds = await resolveValidInterestCategoryIds(
+    parsed.data.interestCategoryIds
+  );
 
   const created = await prisma.customerChild.create({
     data: {
@@ -458,13 +555,24 @@ export async function createCustomerChild(userId: string, input: CustomerChildIn
       gender: parsed.data.gender ?? null,
       dateOfBirth: parsed.data.dateOfBirth,
       parentalConsentGiven: true,
+      ...(validCategoryIds.length > 0
+        ? {
+            interests: {
+              create: validCategoryIds.map((categoryId) => ({ categoryId })),
+            },
+          }
+        : {}),
+    },
+    include: {
+      interests: {
+        include: {
+          category: { select: { id: true, name: true, slug: true } },
+        },
+      },
     },
   });
 
-  return {
-    ...created,
-    age: calculateChildAge(created.dateOfBirth),
-  };
+  return serializeChildProfile(created);
 }
 
 export async function updateCustomerChild(
@@ -488,19 +596,40 @@ export async function updateCustomerChild(
     throw new NotFoundError("Child profile not found.");
   }
 
-  const updated = await prisma.customerChild.update({
-    where: { id: existing.id },
-    data: {
-      childName: parsed.data.childName,
-      gender: parsed.data.gender ?? null,
-      dateOfBirth: parsed.data.dateOfBirth,
-    },
+  const validCategoryIds = await resolveValidInterestCategoryIds(
+    parsed.data.interestCategoryIds
+  );
+
+  const updated = await prisma.$transaction(async (tx) => {
+    await tx.customerChildInterest.deleteMany({
+      where: { childId: existing.id },
+    });
+
+    return tx.customerChild.update({
+      where: { id: existing.id },
+      data: {
+        childName: parsed.data.childName,
+        gender: parsed.data.gender ?? null,
+        dateOfBirth: parsed.data.dateOfBirth,
+        ...(validCategoryIds.length > 0
+          ? {
+              interests: {
+                create: validCategoryIds.map((categoryId) => ({ categoryId })),
+              },
+            }
+          : {}),
+      },
+      include: {
+        interests: {
+          include: {
+            category: { select: { id: true, name: true, slug: true } },
+          },
+        },
+      },
+    });
   });
 
-  return {
-    ...updated,
-    age: calculateChildAge(updated.dateOfBirth),
-  };
+  return serializeChildProfile(updated);
 }
 
 export async function deleteCustomerChild(userId: string, childId: string) {

@@ -9,6 +9,7 @@ import { buildProductSearchWhere, scoreProductSearchMatch } from "@/lib/storefro
 import { validateCouponCode } from "./coupon.service";
 import { createPaymentIntent } from "./payment.service";
 import { trackDelhiveryShipment } from "./delhivery.service";
+import { resolveOrCreateCustomerForUser } from "./customer-account.service";
 import type { ValidatedStorefrontOrderInput } from "@/lib/validations/storefront";
 
 export interface StorefrontFilterParams {
@@ -636,7 +637,10 @@ export async function getStorefrontConfig() {
 
 export type StorefrontOrderCreationInput = ValidatedStorefrontOrderInput;
 
-export async function createStorefrontOrder(input: StorefrontOrderCreationInput) {
+export async function createStorefrontOrder(
+  input: StorefrontOrderCreationInput,
+  options?: { authenticatedUserId?: string }
+) {
   const {
     customer: cInput,
     items,
@@ -650,9 +654,14 @@ export async function createStorefrontOrder(input: StorefrontOrderCreationInput)
   const marketingOptIn = Boolean(cInput.marketingOptIn);
 
   const cleanPhone = cInput.phone.trim().replace(/\D/g, "");
-  let customer = await prisma.customer.findUnique({
-    where: { phone: cleanPhone },
-  });
+  let customer = options?.authenticatedUserId
+    ? await resolveOrCreateCustomerForUser(
+        options.authenticatedUserId,
+        cleanPhone
+      )
+    : await prisma.customer.findUnique({
+        where: { phone: cleanPhone },
+      });
 
   if (!customer) {
     customer = await prisma.customer.create({

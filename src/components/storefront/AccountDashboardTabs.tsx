@@ -29,10 +29,10 @@ export function AccountDashboardTabs({
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
 
   const tabs: Array<{ id: TabId; label: string; icon: React.ReactNode; count?: number }> = [
-    { id: "account", label: "My Account", icon: <User className="w-4 h-4" /> },
+    { id: "account", label: "My Profile", icon: <User className="w-4 h-4" /> },
     {
       id: "children",
-      label: "My Children",
+      label: "My Little Ones",
       icon: <Baby className="w-4 h-4" />,
       count: counts.children,
     },

@@ -83,6 +83,16 @@ export const authConfig: NextAuthConfig = {
         }
       }
 
+      // Checkout requires customer authentication (guest browsing & cart remain public)
+      if (pathname === "/checkout" || pathname.startsWith("/checkout/")) {
+        if (!isLoggedIn) {
+          const loginUrl = new URL("/login", nextUrl);
+          loginUrl.searchParams.set("callbackUrl", `${pathname}${nextUrl.search}`);
+          return Response.redirect(loginUrl);
+        }
+        return true;
+      }
+
       // Public storefront routes and customer shopping are accessible
       return true;
     },

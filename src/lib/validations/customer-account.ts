@@ -51,6 +51,18 @@ const optionalDobSchema = z
     message: "Date of birth cannot be in the future.",
   });
 
+const optionalEmailSchema = z
+  .union([z.string(), z.null(), z.undefined()])
+  .transform((val) => {
+    if (!val) return null;
+    const trimmed = val.trim().toLowerCase();
+    return trimmed ? trimmed : null;
+  })
+  .refine(
+    (val) => val === null || z.string().email().safeParse(val).success,
+    { message: "Please enter a valid email address." }
+  );
+
 export const customerRegisterSchema = z.object({
   fullName: z
     .string()
@@ -58,7 +70,7 @@ export const customerRegisterSchema = z.object({
     .min(2, "Full name must be at least 2 characters.")
     .max(100, "Full name must be under 100 characters."),
   mobileNumber: indianMobileSchema,
-  email: z.string().trim().toLowerCase().email("Please enter a valid email address."),
+  email: optionalEmailSchema.optional(),
   password: strongPasswordSchema,
   gender: customerGenderSchema.optional().nullable(),
   dateOfBirth: optionalDobSchema.optional(),
@@ -71,7 +83,7 @@ export const customerProfileUpdateSchema = z.object({
     .min(2, "Full name must be at least 2 characters.")
     .max(100, "Full name must be under 100 characters."),
   mobileNumber: indianMobileSchema,
-  email: z.string().trim().toLowerCase().email("Please enter a valid email address."),
+  email: optionalEmailSchema.optional(),
   gender: customerGenderSchema.optional().nullable(),
   dateOfBirth: optionalDobSchema.optional(),
 });
@@ -98,6 +110,11 @@ export const customerChildSchema = z.object({
       message: "Please enter a valid child date of birth.",
     }),
   parentalConsentGiven: z.boolean().optional().default(true),
+  interestCategoryIds: z
+    .array(z.string().trim().min(1))
+    .max(12, "You can select up to 12 toy interest categories.")
+    .optional()
+    .default([]),
 });
 
 const optionalCoordSchema = (min: number, max: number, label: string) =>
