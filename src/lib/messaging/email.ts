@@ -25,7 +25,7 @@ export async function sendTransactionalEmail(params: {
   }
 
   const from =
-    process.env.RESEND_FROM_EMAIL?.trim() || "Toyque <orders@toyque.in>";
+    process.env.RESEND_FROM_EMAIL?.trim() || "Toyque <orders@toyque.com>";
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -68,7 +68,7 @@ export function buildOrderEmailContent(params: {
     params;
   const greeting = customerName ? `Hi ${customerName},` : "Hi,";
   const siteUrl =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://toyque.in";
+    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://toyque.com";
   const trackUrl = `${siteUrl}/track-order`;
 
   if (event === "DISPATCH") {
